@@ -39,6 +39,7 @@
     padding: 10px 16px; background: var(--carte); border-bottom: 1px solid var(--ligne); }
   .bandeau summary { cursor: pointer; color: var(--muet); font-size: 13px; margin-top: 2px; }
   #majNotes { white-space: pre-line; max-height: 150px; overflow: auto; font-size: 13px; margin-top: 6px; }
+  #majBetaAide { margin: 2px 0 0; }
 
   .vue { flex: 1; min-height: 0; overflow: auto; padding: 22px 20px 28px; }
   .colonne { max-width: 760px; margin: 0 auto; display: grid; gap: 14px; }
@@ -91,6 +92,8 @@
   <div>
     <b id="majTitre"></b>
     <details id="majDetails"><summary data-en="What’s new">Nouveautés</summary><div id="majNotes"></div></details>
+    <label class="case"><input type="checkbox" id="majBeta" aria-describedby="majBetaAide"><span data-en="Receive beta versions">Recevoir les versions bêta</span></label>
+    <p class="muet" id="majBetaAide" data-en="Beta versions arrive before the others, so you can try them. They may contain bugs.">Les versions bêta arrivent avant les autres, pour les essayer. Elles peuvent contenir des erreurs.</p>
     <p class="message" id="majMessage" role="status"></p>
   </div>
   <div class="ligne">
@@ -141,6 +144,8 @@
         <option value="coreonel_indx">CORE One L INDX</option>
       </select></label>
       <label class="champ">Version<select id="version"><option data-en="Reading the versions on GitHub…">Lecture des versions sur GitHub…</option></select></label>
+      <label class="case"><input type="checkbox" id="firmwareBeta" aria-describedby="firmwareBetaAide"><span data-en="Allow beta versions">Autoriser les versions bêta</span></label>
+      <p class="muet" id="firmwareBetaAide" data-en="Beta firmwares are published before being tried on a printer: install them only to test. Unchecked, only normal versions are offered.">Les firmwares bêta sont publiés avant d’avoir été essayés sur une imprimante : ne les installez que pour tester. Case décochée, seules les versions normales sont proposées.</p>
       <div class="ligne"><button class="bouton" id="actualiserVersions" data-en="Refresh the list">Actualiser la liste</button></div>
       <p class="message" id="msgVersions" role="status"></p>
     </section>

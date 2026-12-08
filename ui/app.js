@@ -126,12 +126,15 @@ $('#enregistrer').onclick = async (ev) => {
 /* ---------- Firmware ---------- */
 // Les versions de l'imprimante ou du MMU dans leur liste : les nôtres, puis les officielles.
 let versions = [], versionsMmu = [];
+// « Autoriser les versions bêta » (firmwares de l'imprimante et du MMU, nôtres et officiels) : gardé sur cet ordinateur,
+// décoché au départ ; une bêta n'est alors jamais proposée
+const betaPermise = () => $('#firmwareBeta').checked;
 // garder : pour l'imprimante, les versions du modèle choisi ; pour le MMU, toutes
 function remplir(liste, lues, garder = () => true) {
   liste.replaceChildren(...[['OneDrop3D', 'OneDrop3D'], ['Prusa', L('Officiel Prusa', 'Official Prusa')]].map(([source, titre]) => {
     const groupe = document.createElement('optgroup');
     groupe.label = titre;
-    lues.forEach((v, i) => { if (v.source === source && garder(v)) groupe.append(new Option(v.version + (v.beta ? L(' (bêta)', ' (beta)') : ''), i)); });
+    lues.forEach((v, i) => { if (v.source === source && garder(v) && (!v.beta || betaPermise())) groupe.append(new Option(v.version + (v.beta ? L(' (bêta)', ' (beta)') : ''), i)); });
     return groupe;
   }).filter((g) => g.children.length));
 }
@@ -158,6 +161,7 @@ function afficherModele(lue = '') {
   remplir($('#version'), versions, duModele);
   const nom = $('#modele').selectedOptions[0].textContent;
   if ($('#version').options.length) dire($('#msgVersions'), lue);
+  else if (!betaPermise() && versions.some((v) => v.beta && duModele(v))) dire($('#msgVersions'), L(`Seules des versions bêta sont publiées pour la ${nom} : cochez « Autoriser les versions bêta ».`, `Only beta versions are published for the ${nom}: check “Allow beta versions”.`), 'ko');
   else dire($('#msgVersions'), L(`Aucune version n’est publiée pour la ${nom}.`, `No version is published for the ${nom}.`), 'ko');
 }
 function choisirModele(m) {
@@ -189,6 +193,12 @@ async function actualiserVersions() {
   if (versionsMmu.length) dire($('#msgMmu'), lue);
 }
 $('#actualiserVersions').onclick = actualiserVersions;
+$('#firmwareBeta').checked = memoire.lire('pf-fw-beta') === 'oui';
+$('#firmwareBeta').onchange = () => {
+  memoire.ecrire('pf-fw-beta', $('#firmwareBeta').checked ? 'oui' : 'non');
+  afficherModele(); // les listes déjà lues, sans relire GitHub
+  if (versionsMmu.length) remplir($('#versionMmu'), versionsMmu);
+};
 $('#actualiserMmu').onclick = actualiserVersions;
 
 let occupe = false;
@@ -362,18 +372,22 @@ function bandeau(titre, notes = '', installer = false) {
 async function verifierMaj(manuel) {
   if (manuel) bandeau(L('Recherche d’une mise à jour…', 'Looking for an update…'));
   try {
-    const m = await invoke('maj_verifier');
-    if (m) bandeau(L(`OneDrop PrintForge ${m.version} est disponible.`, `OneDrop PrintForge ${m.version} is available.`), String(m.notes || '').replace(/^#.*\n+/, '').replace(/\*\*/g, ''), true);
+    const m = await invoke('maj_verifier', { beta: $('#majBeta').checked });
+    const v = m && m.version + (m.beta ? L(' (bêta)', ' (beta)') : '');
+    if (m) bandeau(L(`OneDrop PrintForge ${v} est disponible.`, `OneDrop PrintForge ${v} is available.`), String(m.notes || '').replace(/^#.*\n+/, '').replace(/\*\*/g, ''), true);
     else if (manuel) bandeau(L('OneDrop PrintForge est à jour', 'OneDrop PrintForge is up to date') + (versionApp ? ` (version ${versionApp}).` : '.'));
   } catch (e) { if (manuel) bandeau(L(`Vérification impossible : ${e}`, `Could not check: ${e}`)); }
 }
 $('#majVerifier').onclick = () => verifierMaj(true);
+// « Recevoir les versions bêta » : gardé sur cet ordinateur ; le changer relance la vérification
+$('#majBeta').checked = memoire.lire('pf-beta') === 'oui';
+$('#majBeta').onchange = () => { memoire.ecrire('pf-beta', $('#majBeta').checked ? 'oui' : 'non'); verifierMaj(true); };
 $('#majFermer').onclick = () => { $('#bandeau').hidden = true; };
 $('#majInstaller').onclick = async (ev) => {
   const m = $('#majMessage');
   ev.target.disabled = true; dire(m, L('Téléchargement de la mise à jour…', 'Downloading the update…'));
   try {
-    const chemin = await invoke('maj_installer');
+    const chemin = await invoke('maj_installer', { beta: $('#majBeta').checked });
     dire(m, nomDe(chemin) + L(' est téléchargé et vérifié, et s’ouvre. Sur Mac, glissez OneDrop PrintForge dans Applications pour remplacer cette version ; sur Windows, suivez l’installateur.',
       ' is downloaded and verified, and is opening. On Mac, drag OneDrop PrintForge into Applications to replace this version; on Windows, follow the installer.'), 'ok');
   } catch (e) { dire(m, String(e), 'ko'); ev.target.disabled = false; }

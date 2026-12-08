@@ -6,4 +6,5 @@
   Mets aussi à jour le README / la documentation si une fonction change.
   Ne mets pas de numéro de version : le Publieur le gère. Il vide ce fichier après la publication.
 -->
-- **Musique** : le fichier MIDI est joué à trois voix (la mélodie et une 2e voix sur les deux moteurs du haut, la basse sur le plateau) au lieu d’une seule note sur l’axe X, et les accords de moins de 40 ms d’un morceau joué par un humain sont lissés : la mélodie se reconnaît bien mieux. Sur une clé USB, le fichier MIDI est copié à côté du G-code, pour l’écran Musique des moteurs de l’imprimante. L’imprimante n’affiche plus l’avertissement « pas tranché pour l’input shaping » en lançant la musique.
+- **Versions bêta** : sous « Mises à jour », la case « Recevoir les versions bêta » (décochée au départ) propose les nouvelles versions avant les autres, pour les essayer ; elles sont marquées « (bêta) » et peuvent contenir des erreurs.
+- **Firmware** : nouvelle case « Autoriser les versions bêta » sous la liste des versions (décochée au départ). Décochée, PrintForge ne propose que les firmwares normaux, de l'imprimante comme du MMU ; cochée, les firmwares bêta apparaissent aussi, marqués « (bêta) ».

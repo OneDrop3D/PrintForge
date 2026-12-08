@@ -40,7 +40,7 @@ function pont(scenario) {
   };
 }
 
-const version = (source, v, beta, nom) => ({ source, version: v, beta, nom, taille: 10, sha256: 'ab',
+const version = (source, v, beta, nom) => ({ source, version: v, beta, nom, modele: 'coreone', taille: 10, sha256: 'ab',
   url: `https://github.com/${source === 'Prusa' ? 'prusa3d' : 'OneDrop3D'}/Prusa-Firmware-Buddy/releases/download/${v}/${nom}` });
 const VERSIONS = [version('OneDrop3D', 'od3d-8.0.3', true, 'COREONE_firmware_8.0.3-OD3D.bbf'),
   version('OneDrop3D', 'od3d-8.0.2', false, 'COREONE_firmware_8.0.2-OD3D.bbf'),
@@ -122,9 +122,17 @@ try {
   await essai('Firmware : versions, clé déjà là, clé branchée, clé refusée', async () => {
     const p = await ouvrir({});
     await p.click('#onglet-firmware');
-    await p.waitForFunction(() => document.querySelectorAll('#version option').length === 3);
+    // sans « Autoriser les versions bêta » (par défaut) : la bêta n'est pas proposée
+    await p.waitForFunction(() => document.querySelectorAll('#version option').length === 2);
+    assert.equal(await p.isChecked('#firmwareBeta'), false);
     assert.deepEqual(await p.$$eval('#version optgroup', (g) => g.map((x) => x.label)), ['OneDrop3D', 'Officiel Prusa']);
+    assert.deepEqual(await p.$$eval('#version option', (o) => o.map((x) => x.textContent)), ['od3d-8.0.2', 'v8.0.2']);
+    // cochée : la bêta apparaît, marquée, sans relire GitHub ; le choix est gardé
+    const lectures = (await appels(p, 'firmware_versions')).length;
+    await p.check('#firmwareBeta');
     assert.deepEqual(await p.$$eval('#version option', (o) => o.map((x) => x.textContent)), ['od3d-8.0.3 (bêta)', 'od3d-8.0.2', 'v8.0.2']);
+    assert.equal((await appels(p, 'firmware_versions')).length, lectures);
+    assert.equal(await p.evaluate(() => localStorage.getItem('pf-fw-beta')), 'oui');
     // une clé déjà branchée attend le bouton
     await p.waitForFunction(() => document.querySelector('#cle').textContent.includes('CLE-A'), null, { timeout: 6000 });
     assert.equal(await texte(p, '#cle'), 'Clé « CLE-A » branchée.');
@@ -168,7 +176,7 @@ try {
   await essai('Firmware : installation par le réseau', async () => {
     const p = await ouvrir({ firmware_reseau: { erreur: 'Le firmware de votre imprimante ne permet pas encore l’installation par le réseau : utilisez une clé USB (ci-dessus).' } });
     await p.click('#onglet-firmware');
-    await p.waitForFunction(() => document.querySelectorAll('#version option').length === 3);
+    await p.waitForFunction(() => document.querySelectorAll('#version option').length === 2);
     await changer(p, { dialogue_oui: false });
     await p.click('#reseau');
     await p.waitForTimeout(200);
@@ -178,7 +186,7 @@ try {
     await p.click('#reseau');
     await p.waitForFunction(() => document.querySelector('#msgReseau').className.includes('ko'));
     assert.match(await texte(p, '#msgReseau'), /ne permet pas encore/);
-    assert.equal((await appels(p, 'firmware_reseau'))[0].version.version, 'od3d-8.0.3');
+    assert.equal((await appels(p, 'firmware_reseau'))[0].version.version, 'od3d-8.0.2', 'la bêta n’est pas choisie sans « Autoriser les versions bêta »');
     await changer(p, { firmware_reseau: { firmware: '8.0.3-OD3D+11900' } });
     await p.click('#reseau');
     await p.waitForFunction(() => document.querySelector('#msgReseau').className.includes('ok'));
@@ -229,6 +237,7 @@ try {
     await p.click('#majInstaller');
     await p.waitForFunction(() => document.querySelector('#majMessage').className.includes('ok'));
     assert.match(await texte(p, '#majMessage'), /^OneDrop-PrintForge-0\.2\.0-mac-arm64\.dmg est téléchargé et vérifié/);
+    assert.deepEqual((await appels(p, 'maj_installer'))[0], { beta: false }, 'sans les versions bêta par défaut');
     await capture(p, 'mise-a-jour-sombre');
     await p.click('#majFermer');
     assert.ok(await p.locator('#bandeau').isHidden());
@@ -245,6 +254,15 @@ try {
     await horsLigne.click('#majVerifier');
     await horsLigne.waitForFunction(() => document.querySelector('#majTitre').textContent.includes('à jour'));
     assert.equal(await texte(horsLigne, '#majTitre'), 'OneDrop PrintForge est à jour (version 0.1.0).');
+    // versions bêta : le choix part avec la vérification qu'il relance, est gardé, et la version bêta est marquée
+    assert.deepEqual((await appels(horsLigne, 'maj_verifier'))[0], { beta: false });
+    await changer(horsLigne, { maj_verifier: { version: '0.2.0', notes: '', page: '', beta: true } });
+    await horsLigne.check('#majBeta');
+    await horsLigne.waitForFunction(() => document.querySelector('#majTitre').textContent.includes('bêta'));
+    assert.equal(await texte(horsLigne, '#majTitre'), 'OneDrop PrintForge 0.2.0 (bêta) est disponible.');
+    assert.deepEqual((await appels(horsLigne, 'maj_verifier')).at(-1), { beta: true });
+    assert.equal(await horsLigne.evaluate(() => localStorage.getItem('pf-beta')), 'oui');
+    await capture(horsLigne, 'mise-a-jour-beta');
     await horsLigne.context().close();
   });
 
