@@ -19,6 +19,7 @@ mod imprimante;
 mod maj;
 mod mmu;
 mod musique;
+mod themes;
 
 use sha2::{Digest, Sha256};
 use std::time::Duration;
@@ -80,6 +81,17 @@ fn main() {
             mmu::mmu_flasher,
             maj::maj_verifier,
             maj::maj_installer,
+            themes::themes_bibliotheque,
+            themes::theme_enregistrer,
+            themes::theme_sources,
+            themes::theme_fichier,
+            themes::theme_supprimer,
+            themes::themes_categories,
+            themes::theme_exporter,
+            themes::themes_imprimante,
+            themes::theme_envoyer,
+            themes::theme_retirer,
+            themes::themes_cle,
             langue
         ])
         .run(tauri::generate_context!())

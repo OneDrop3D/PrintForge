@@ -16,8 +16,23 @@ fn plateforme() -> Option<&'static str> {
         Some("macos-arm64")
     } else if cfg!(all(windows, target_arch = "x86_64")) {
         Some("windows-x64")
+    } else if cfg!(all(target_os = "linux", target_arch = "x86_64")) {
+        linux()
     } else {
         None
+    }
+}
+
+/// Linux : le paquet d’où vient l’application, que Tauri inscrit dans le programme en le construisant. Lancée hors
+/// paquet (cargo run) : pas de mise à jour.
+fn linux() -> Option<&'static str> {
+    use tauri::utils::{config::BundleType, platform::bundle_type};
+    match bundle_type() {
+        Some(BundleType::Deb) => Some("linux-x64-deb"),
+        Some(BundleType::Rpm) => Some("linux-x64-rpm"),
+        Some(BundleType::AppImage) => Some("linux-x64-appimage"),
+        _ if std::env::var_os("APPIMAGE").is_some() => Some("linux-x64-appimage"),
+        _ => None,
     }
 }
 
@@ -71,21 +86,67 @@ pub fn maj_verifier(app: AppHandle, beta: bool) -> Result<Value, String> {
     Ok(json!({ "version": nouvelle, "notes": m["notes"], "page": m["page"], "beta": m["channel"] == "beta" }))
 }
 
-/// Télécharge l’installateur dans Téléchargements, vérifie sa taille et son empreinte, puis l’ouvre.
+/// Télécharge l’installateur dans Téléchargements, vérifie sa taille et son empreinte, puis l’ouvre. Une AppImage
+/// remplace celle qui tourne, puis l’application redémarre (`redemarre`). `chemin` : le fichier écrit.
 #[tauri::command(async)]
-pub fn maj_installer(app: AppHandle, beta: bool) -> Result<String, String> {
+pub fn maj_installer(app: AppHandle, beta: bool) -> Result<Value, String> {
     let m = manifeste(beta)?.ok_or_else(|| tr!("Aucune mise à jour n’est publiée.", "No update is published."))?;
-    let f = &m["files"][plateforme().ok_or_else(|| tr!("Pas de mise à jour pour ce système.", "No update for this system."))?];
+    let systeme = plateforme().ok_or_else(|| tr!("Pas de mise à jour pour ce système.", "No update for this system."))?;
+    let f = &m["files"][systeme];
     let nom = f["name"].as_str().unwrap_or("");
     if nom.is_empty() || nom.starts_with('.') || nom.contains(['/', '\\']) {
         return Err(tr!("Manifeste de mise à jour invalide.", "Invalid update manifest."));
     }
     let octets = telecharger(f["url"].as_str().unwrap_or(""), f["size"].as_u64().unwrap_or(0), f["sha256"].as_str().unwrap_or(""))?;
+    #[cfg(target_os = "linux")]
+    if systeme == "linux-x64-appimage" {
+        if let Some(cible) = remplacer_appimage(&octets) {
+            // le temps que la page affiche le message
+            let app = app.clone();
+            std::thread::spawn(move || {
+                std::thread::sleep(Duration::from_millis(2500));
+                app.restart();
+            });
+            return Ok(json!({ "chemin": cible, "redemarre": true }));
+        }
+    }
     let chemin = app.path().download_dir().map_err(|e| e.to_string())?.join(nom);
     fs::write(&chemin, &octets).map_err(|e| tr!("Enregistrement impossible dans Téléchargements : {e}", "Could not save to Downloads: {e}"))?;
+    #[cfg(target_os = "linux")]
+    if systeme == "linux-x64-appimage" {
+        // pas remplaçable sur place (dossier en lecture seule) : la nouvelle, prête à lancer, montrée dans son dossier
+        use std::os::unix::fs::PermissionsExt;
+        let _ = fs::set_permissions(&chemin, fs::Permissions::from_mode(0o755));
+        let _ = tauri_plugin_opener::reveal_item_in_dir(&chemin);
+        return Ok(json!({ "chemin": chemin, "redemarre": false }));
+    }
     tauri_plugin_opener::open_path(&chemin, None::<&str>)
         .map_err(|e| tr!("L’installateur est dans Téléchargements, mais n’a pas pu être ouvert : {e}", "The installer is in Downloads, but could not be opened: {e}"))?;
-    Ok(chemin.to_string_lossy().into_owned())
+    Ok(json!({ "chemin": chemin, "redemarre": false }))
+}
+
+/// La nouvelle AppImage à la place de celle qui tourne (même fichier, donc mêmes raccourcis) : écrite à côté puis
+/// renommée, jamais à moitié écrite. Le programme en cours garde l’ancienne jusqu’à sa fermeture. None : dossier où
+/// l’on ne peut pas écrire, ou ce n’est pas une AppImage.
+#[cfg(target_os = "linux")]
+fn remplacer_appimage(octets: &[u8]) -> Option<String> {
+    use std::os::unix::fs::PermissionsExt;
+    // « \x7fELF », puis « AI » et 2 (AppImage de type 2) aux octets 8 à 10
+    if !octets.starts_with(b"\x7fELF") || octets.get(8..11) != Some(b"AI\x02".as_slice()) {
+        return None;
+    }
+    let cible = std::path::PathBuf::from(std::env::var_os("APPIMAGE")?);
+    let neuf = cible.with_file_name(".OneDrop-PrintForge-mise-a-jour.AppImage");
+    let ecrire = || -> std::io::Result<()> {
+        fs::write(&neuf, octets)?;
+        fs::set_permissions(&neuf, fs::Permissions::from_mode(0o755))?;
+        fs::rename(&neuf, &cible)
+    };
+    if ecrire().is_err() {
+        let _ = fs::remove_file(&neuf);
+        return None;
+    }
+    Some(cible.to_string_lossy().into_owned())
 }
 
 #[cfg(test)]

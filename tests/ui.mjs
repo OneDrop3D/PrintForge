@@ -1,10 +1,14 @@
 // Banc de l'interface dans WebKit, sans l'application : ui/ est servi en HTTP et window.__TAURI__ remplacé par un faux
 // pont qui répond selon un scénario. Vérifie chaque vue, la copie automatique sur clé USB et le bandeau de mise à jour.
-// Lancer : node tests/ui.mjs   (BANC = dossier du banc Playwright de OneDrop3D ; CAPTURES = dossier des captures, facultatif)
+// Lancer : node tests/ui.mjs   (BANC = dossier du banc Playwright de OneDrop3D ; CAPTURES = dossier des captures, facultatif ;
+// OD3D_FIRMWARE = dossier du firmware OneDrop3D : son outil utils/od3d/theme_perso.py relit les thèmes fabriqués ici,
+// relecture sautée sans lui)
 import { createRequire } from 'node:module';
-import { spawn } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import net from 'node:net';
+import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -33,7 +37,8 @@ function pont(scenario) {
     core: { invoke: async (cmd, args = {}) => { window.__appels.push([cmd, args]); return repondre(cmd); } },
     dialog: {
       open: async (o) => { window.__appels.push(['dialog.open', o]); return window.__s.dialogue_fichier; },
-      ask: async (texte) => { window.__appels.push(['dialog.ask', texte]); return window.__s.dialogue_oui; }
+      ask: async (texte) => { window.__appels.push(['dialog.ask', texte]); return window.__s.dialogue_oui; },
+      save: async (o) => { window.__appels.push(['dialog.save', o]); return window.__s.dialogue_enregistrer; }
     },
     opener: { openUrl: async (u) => { window.__appels.push(['openUrl', u]); } },
     app: { getVersion: async () => '0.1.0' }
@@ -46,6 +51,26 @@ const VERSIONS = [version('OneDrop3D', 'od3d-8.0.3', true, 'COREONE_firmware_8.0
   version('OneDrop3D', 'od3d-8.0.2', false, 'COREONE_firmware_8.0.2-OD3D.bbf'),
   version('Prusa', 'v8.0.2', false, 'COREONE_COREONE+GEN2_firmware_8.0.2.bbf')];
 const cle = (nom, probleme = '') => ({ chemin: `/Volumes/${nom}`, nom, probleme });
+
+// Thèmes : l'outil de référence du firmware relit un .od3t comme l'imprimante (null : outil absent, relecture sautée)
+const OUTIL = process.env.OD3D_FIRMWARE && path.join(process.env.OD3D_FIRMWARE, 'utils/od3d/theme_perso.py');
+let outilSignale = false;
+function relire(octets) {
+  if (!OUTIL || !fs.existsSync(OUTIL)) {
+    if (!outilSignale) console.log('    (outil de référence absent : relecture sautée ; OD3D_FIRMWARE=<dossier du firmware OneDrop3D>)');
+    outilSignale = true;
+    return null;
+  }
+  const f = path.join(os.tmpdir(), `printforge-${process.pid}.od3t`);
+  fs.writeFileSync(f, octets);
+  try {
+    const r = spawnSync('python3', ['-I', OUTIL, 'read', f], { encoding: 'utf8' });
+    assert.equal(r.status, 0, 'refusé par l’outil de référence : ' + r.stderr);
+    return JSON.parse(r.stdout);
+  } finally { fs.rmSync(f, { force: true }); }
+}
+const couleursTheme = { accent: '#FF5764', page_top: '#16171B', page_bottom: '#060708', surface: '#292B2F', tab_bar: '#090A0B' };
+const fiche = (id, nom, categorie, empreinte) => ({ id, nom, categorie, couleurs: couleursTheme, led: null, sons: {}, recherche: '', apercu: '', empreinte });
 const BASE = {
   imprimante_config: { adresse: '192.168.1.50', motDePasse: true },
   imprimante_etat: { version: { hostname: 'coreone-atelier', firmware: '8.0.2-OD3D+11843', printer: '7.1.0' },
@@ -100,11 +125,21 @@ try {
   });
 
   await essai('Imprimante : recherche Bonjour puis enregistrement', async () => {
-    const p = await ouvrir({ imprimante_config: { adresse: '', motDePasse: false }, imprimantes_chercher: [{ nom: 'Prusa CORE One', adresse: '192.168.1.77' }],
+    const p = await ouvrir({ imprimante_config: { adresse: '', motDePasse: false },
+      imprimantes_chercher: { imprimantes: [], ordinateur: ['192.168.97.31', '10.20.40.12'] },
       imprimante_enregistrer: { hostname: 'coreone', firmware: '8.0.2' } });
     await p.waitForFunction(() => window.__appels.some(([c]) => c === 'imprimante_config'));
     assert.ok(await p.locator('#sansImprimante').isVisible());
     assert.ok(await p.locator('#etat').isHidden());
+    // rien trouvé : les réseaux de l'ordinateur, pour les comparer à l'adresse de l'imprimante, et le champ de l'adresse
+    await p.click('#chercher');
+    await p.waitForFunction(() => document.querySelector('#msgChercher').textContent.includes('Aucune'));
+    assert.match(await texte(p, '#msgChercher'), /réseau 192\.168\.97\.x et 10\.20\.40\.x : .*PrusaLink est activé/);
+    assert.equal(await p.evaluate(() => document.activeElement.id), 'adresse');
+    await changer(p, { imprimantes_chercher: { imprimantes: [], ordinateur: [] } });
+    await p.click('#chercher');
+    await p.waitForFunction(() => document.querySelector('#msgChercher').textContent.includes('aucun réseau'));
+    await changer(p, { imprimantes_chercher: { imprimantes: [{ nom: 'Prusa CORE One', adresse: '192.168.1.77' }], ordinateur: ['192.168.1.20'] } });
     await p.click('#chercher');
     await p.click('#trouvees button');
     assert.equal(await p.inputValue('#adresse'), '192.168.1.77');
@@ -230,7 +265,7 @@ try {
   await essai('Mise à jour : bandeau, installation, hors ligne, à jour', async () => {
     const notes = '# OneDrop PrintForge 0.2.0 — nouveautés\n\n- **Musique** : plus fidèle.\n- **Firmware** : installation par le réseau.';
     const p = await ouvrir({ maj_verifier: { version: '0.2.0', notes, page: 'https://github.com/OneDrop3D/mises-a-jour/releases' },
-      maj_installer: '/Users/moi/Downloads/OneDrop-PrintForge-0.2.0-mac-arm64.dmg' }, true);
+      maj_installer: { chemin: '/Users/moi/Downloads/OneDrop-PrintForge-0.2.0-mac-arm64.dmg', redemarre: false } }, true);
     await p.waitForSelector('#bandeau:not([hidden])');
     assert.equal(await texte(p, '#majTitre'), 'OneDrop PrintForge 0.2.0 est disponible.');
     assert.equal(await p.locator('#majNotes').textContent(), '- Musique : plus fidèle.\n- Firmware : installation par le réseau.');
@@ -238,6 +273,16 @@ try {
     await p.waitForFunction(() => document.querySelector('#majMessage').className.includes('ok'));
     assert.match(await texte(p, '#majMessage'), /^OneDrop-PrintForge-0\.2\.0-mac-arm64\.dmg est téléchargé et vérifié/);
     assert.deepEqual((await appels(p, 'maj_installer'))[0], { beta: false }, 'sans les versions bêta par défaut');
+    // Linux, AppImage : remplacée sur place, l'application redémarre ; pas remplaçable : laissée dans Téléchargements
+    await changer(p, { maj_installer: { chemin: '/home/moi/Applications/OneDrop_PrintForge.AppImage', redemarre: true } });
+    await p.evaluate(() => { document.querySelector('#majInstaller').disabled = false; });
+    await p.click('#majInstaller');
+    await p.waitForFunction(() => /redémarre/.test(document.querySelector('#majMessage').textContent));
+    await changer(p, { maj_installer: { chemin: '/home/moi/Téléchargements/OneDrop PrintForge_0.2.0_amd64.AppImage', redemarre: false } });
+    await p.evaluate(() => { document.querySelector('#majInstaller').disabled = false; });
+    await p.click('#majInstaller');
+    await p.waitForFunction(() => /dans Téléchargements : lancez-le/.test(document.querySelector('#majMessage').textContent));
+    assert.match(await texte(p, '#majMessage'), /^OneDrop PrintForge_0\.2\.0_amd64\.AppImage est téléchargé et vérifié/);
     await capture(p, 'mise-a-jour-sombre');
     await p.click('#majFermer');
     assert.ok(await p.locator('#bandeau').isHidden());
@@ -264,6 +309,191 @@ try {
     assert.equal(await horsLigne.evaluate(() => localStorage.getItem('pf-beta')), 'oui');
     await capture(horsLigne, 'mise-a-jour-beta');
     await horsLigne.context().close();
+  });
+
+  let themeFabrique = null; // le .od3t fabriqué par la page au premier essai des thèmes
+  await essai('Thèmes : modèle, image, contraste refusé puis corrigé, fichier accepté par l’outil de référence', async () => {
+    const p = await ouvrir({ themes_bibliotheque: { themes: [], categories: ['Paysages'] }, theme_enregistrer: null });
+    await p.click('#onglet-themes');
+    await p.waitForFunction(() => document.querySelector('#themesListe').textContent.includes('Aucun thème'));
+    // un modèle à compléter : couleurs de nos thèmes, catégorie, sons, et la recherche d'image dans le navigateur
+    await p.locator('#modelesListe .tuile', { hasText: 'Ferrari' }).getByRole('button', { name: 'Utiliser ce modèle' }).click();
+    assert.ok(await p.locator('#editeur').isVisible());
+    assert.ok(await p.locator('#bibliotheque').isHidden());
+    assert.equal(await p.inputValue('#edNom'), 'Ferrari');
+    assert.equal(await p.inputValue('#edCategorie'), 'Mes écuries F1');
+    assert.equal(await p.inputValue('#c-accent'), '#ff5764');
+    assert.equal(await p.locator('#sons select').first().inputValue(), 'feux');
+    await p.click('#chercherImage');
+    assert.equal((await appels(p, 'openUrl'))[0], 'https://www.google.com/search?tbm=isch&q=' + encodeURIComponent('Ferrari F1 fond d’écran'));
+    // l'image de l'utilisateur, claire : le pire cas pour les zones calmes
+    const png = await p.evaluate(() => {
+      const c = Object.assign(document.createElement('canvas'), { width: 900, height: 600 }), x = c.getContext('2d');
+      const g = x.createLinearGradient(0, 0, 900, 600);
+      g.addColorStop(0, '#ffe08a'); g.addColorStop(1, '#ff5a14');
+      x.fillStyle = g; x.fillRect(0, 0, 900, 600);
+      x.fillStyle = '#fff';
+      for (let i = 0; i < 60; i++) x.fillRect((i * 53) % 900, (i * 37) % 600, 14, 14);
+      return c.toDataURL('image/png').split(',')[1];
+    });
+    await p.setInputFiles('#fichierImage', { name: 'fond.png', mimeType: 'image/png', buffer: Buffer.from(png, 'base64') });
+    await p.waitForSelector('#depotFond img');
+    // des couleurs que l'imprimante refuserait : dit avant, enregistrement refusé, correction proposée
+    await p.fill('#c-surface', '#b0b0b0');
+    await p.waitForSelector('#contrastes li.ko');
+    assert.match(await texte(p, '#contrastes'), /Texte gris sur les cartes : [\d,]+:1, trop faible \(4,5:1 au moins\)/);
+    await p.click('#edEnregistrer');
+    assert.match(await texte(p, '#msgEditeur'), /refuserait ces couleurs/);
+    assert.equal((await appels(p, 'theme_enregistrer')).length, 0);
+    await p.click('#corriger');
+    assert.equal(await p.locator('#contrastes li.ko').count(), 0);
+    assert.ok(await p.locator('#corriger').isHidden());
+    await p.check('#voirZones');
+    await capture(p, 'themes-editeur');
+    await p.click('#edEnregistrer');
+    await attendreAppel(p, 'theme_enregistrer');
+    const { id, meta, sources, od3t } = (await appels(p, 'theme_enregistrer'))[0];
+    assert.match(id, /^[0-9a-f]{16}$/);
+    assert.deepEqual([meta.id, meta.nom, meta.categorie], [id, 'Ferrari', 'Mes écuries F1']);
+    assert.match(meta.apercu, /^data:image\/jpeg/);
+    assert.match(sources.fond.image, /^data:image\/jpeg/);
+    assert.equal(sources.demarrage, null);
+    themeFabrique = Buffer.from(od3t);
+    assert.equal(themeFabrique.subarray(0, 5).toString('latin1'), 'OD3T\x01');
+    const ref = relire(themeFabrique);
+    if (ref) {
+      assert.deepEqual([ref.name, ref.category, ref.id, ref.crc, ref.size], ['Ferrari', 'Mes écuries F1', meta.empreinte.id, meta.empreinte.crc, themeFabrique.length]);
+      assert.deepEqual(Object.keys(ref.sections), ['art', 'tile', 'sounds']);
+      assert.deepEqual(ref.sounds.boot, [[880, 150], [0, 350], [880, 150], [0, 350], [880, 150], [0, 350], [1760, 500]]);
+      console.log(`    relu par l’outil de référence : ${ref.id}, ${ref.size} octets, accepté`);
+    }
+    await p.waitForFunction(() => document.querySelector('#msgThemes').className.includes('ok'));
+    assert.match(await texte(p, '#msgThemes'), /^« Ferrari » est enregistré/);
+    await p.context().close();
+  });
+
+  await essai('Thèmes : import, fichiers abîmés refusés sans erreur, exemples du firmware', async () => {
+    const p = await ouvrir({ themes_bibliotheque: { themes: [], categories: [] }, theme_enregistrer: null });
+    await p.click('#onglet-themes');
+    await p.waitForFunction(() => document.querySelector('#themesListe').textContent.includes('Aucun thème'));
+    const abime = Buffer.from(themeFabrique);
+    abime[300] ^= 0xFF;
+    await p.setInputFiles('#themeFichier', { name: 'abime.od3t', mimeType: 'application/octet-stream', buffer: abime });
+    await p.waitForFunction(() => document.querySelector('#msgThemes').className.includes('ko'));
+    assert.equal(await texte(p, '#msgThemes'), '« abime.od3t » est refusé : fichier abîmé ou coupé.');
+    await p.setInputFiles('#themeFichier', { name: 'gros.od3t', mimeType: 'application/octet-stream', buffer: Buffer.alloc(409601) });
+    await p.waitForFunction(() => document.querySelector('#msgThemes').textContent.includes('plus de 400 Ko'));
+    assert.equal((await appels(p, 'theme_enregistrer')).length, 0);
+    // un bon fichier : rangé tel quel, avec ses images pour le modifier ensuite
+    await p.setInputFiles('#themeFichier', { name: 'ferrari.od3t', mimeType: 'application/octet-stream', buffer: themeFabrique });
+    await attendreAppel(p, 'theme_enregistrer');
+    const r = (await appels(p, 'theme_enregistrer'))[0];
+    assert.ok(Buffer.from(r.od3t).equals(themeFabrique), 'rangé octet pour octet');
+    assert.deepEqual([r.meta.nom, r.meta.categorie, r.meta.sons.boot.length], ['Ferrari', 'Mes écuries F1', 7]);
+    assert.match(r.sources.fond.image, /^data:image\/png/);
+    // des fichiers abîmés au hasard (somme refaite une fois sur trois, pour éprouver les contrôles suivants) : jamais
+    // autre chose qu'un refus de l'imprimante
+    const fuzz = await p.evaluate((b) => {
+      const bon = Uint8Array.from(b), codes = new Set();
+      let autres = 0;
+      for (let i = 0; i < 600; i++) {
+        const d = Uint8Array.from(bon);
+        for (let k = 0; k <= i % 4; k++) d[Math.floor(Math.random() * (i % 2 ? 128 : d.length))] = Math.floor(Math.random() * 256);
+        if (i % 3 === 0) new DataView(d.buffer).setUint32(12, OD3T.crc32(d.subarray(16)), true);
+        try { OD3T.lire(i % 7 ? d : d.subarray(0, Math.floor(Math.random() * d.length))); } catch (e) { if (e instanceof OD3T.Refus) codes.add(e.code); else autres++; }
+      }
+      return { autres, codes: codes.size };
+    }, [...themeFabrique]);
+    assert.equal(fuzz.autres, 0, 'une erreur autre qu’un refus');
+    assert.ok(fuzz.codes >= 4, `codes de refus variés (${fuzz.codes})`);
+    // les exemples du firmware : même résumé que l'outil de référence, et réassemblés à l'octet près
+    for (const n of ['aube', 'circuit']) {
+      const f = OUTIL && path.join(path.dirname(OUTIL), 'themes_perso', n + '.od3t');
+      if (!f || !fs.existsSync(f)) continue;
+      const ref = relire(fs.readFileSync(f));
+      const lu = await p.evaluate((b) => {
+        const d = Uint8Array.from(b), r = OD3T.lire(d), v = new DataView(d.buffer), sections = {};
+        ['art', 'tile', 'boot', 'sounds'].forEach((k, i) => { const a = v.getUint32(96 + 8 * i, true), m = v.getUint32(100 + 8 * i, true); if (m) sections[k] = d.subarray(a, a + m); });
+        const refait = OD3T.assembler(r, sections);
+        return { id: r.id, crc: r.crc, sons: r.sons, sections: r.sections, identique: refait.length === d.length && refait.every((x, i) => x === d[i]) };
+      }, [...fs.readFileSync(f)]);
+      assert.deepEqual([lu.id, lu.crc, lu.sections, lu.sons], [ref.id, ref.crc, ref.sections, ref.sounds || {}], n);
+      assert.ok(lu.identique, `${n} réassemblé à l’octet près`);
+      console.log(`    exemple ${n}.od3t : même lecture que l’outil de référence, réassemblé à l’identique`);
+    }
+    await p.context().close();
+  });
+
+  await essai('Thèmes : imprimante (liste, envoi, synchronisation, retrait), clé USB, export, catégories', async () => {
+    const aube = fiche('0a0a0a0a0a0a0a0a', 'Aube', 'Paysages', { id: '19cc98a3', crc: 'b67270c7', taille: 27510 });
+    const circuit = fiche('0b0b0b0b0b0b0b0b', 'Circuit de nuit', '', { id: '716f7e5b', crc: '0badf00d', taille: 26746 });
+    const imprimanteThemes = { version: 1, budget: 2097152, used: 54256, free: 2042896, max: 32, count: 2,
+      themes: [{ id: '19cc98a3', slot: 0, name: 'Aube', category: 'Paysages', size: 27510, crc: 'b67270c7', active: true },
+        { id: '716f7e5b', slot: 1, name: 'Circuit de nuit', category: '', size: 26746, crc: '64ece554', active: false }] };
+    const p = await ouvrir({ themes_bibliotheque: { themes: [aube, circuit], categories: [] }, themes_imprimante: imprimanteThemes,
+      theme_envoyer: { id: '716f7e5b' }, theme_retirer: null, themes_cle: { ecrits: 1, total: 1, ejectee: true }, theme_exporter: null,
+      dialogue_enregistrer: '/Users/moi/Aube.od3t', theme_fichier: [...themeFabrique], theme_enregistrer: null, themes_categories: null });
+    await p.click('#onglet-themes');
+    await p.waitForFunction(() => document.querySelectorAll('#themesListe .tuile').length === 2);
+    assert.deepEqual(await p.$$eval('#themesListe h3', (h) => h.map((x) => x.textContent)), ['Mes thèmes', 'Paysages']);
+    // la liste de l'imprimante, sa place, et l'état de chaque thème de l'ordinateur
+    await p.click('#imprimanteLire');
+    await p.waitForFunction(() => document.querySelector('#placeImprimante').textContent);
+    assert.equal(await texte(p, '#placeImprimante'), 'Place libre : 1,9 Mo sur 2 Mo. Thèmes : 2 sur 32 au plus.');
+    assert.match(await texte(p, '#imprimanteListe'), /Aube · Paysages · 27 Ko · en place/);
+    assert.match(await texte(p, '#themesListe'), /Sur l’imprimante, à jour/);
+    assert.match(await texte(p, '#themesListe'), /Sur l’imprimante, ancienne version/);
+    // Synchroniser : seul le thème qui n'est pas à jour part
+    await p.click('#synchroniser');
+    await p.waitForFunction(() => document.querySelector('#msgImprimanteThemes').className.includes('ok'));
+    assert.deepEqual(await appels(p, 'theme_envoyer'), [{ id: '0b0b0b0b0b0b0b0b' }]);
+    assert.equal(await texte(p, '#msgImprimanteThemes'), '1 thème envoyé : l’imprimante a tous vos thèmes.');
+    // un refus de l'imprimante (message de themes.rs), puis un firmware qui ne connaît pas les thèmes
+    await changer(p, { theme_envoyer: { erreur: 'Plus de place pour les thèmes sur l’imprimante (2 Mo) : retirez-en un, ou choisissez des images plus simples.' } });
+    await p.locator('#themesListe .tuile', { hasText: 'Aube' }).getByRole('button', { name: 'Envoyer' }).click();
+    await p.waitForFunction(() => document.querySelector('#msgThemes').className.includes('ko'));
+    assert.match(await texte(p, '#msgThemes'), /^Plus de place/);
+    await p.locator('#imprimanteListe > div', { hasText: 'Aube' }).getByRole('button', { name: 'Retirer' }).click();
+    await attendreAppel(p, 'theme_retirer');
+    assert.deepEqual((await appels(p, 'theme_retirer'))[0], { idImprimante: '19cc98a3' });
+    await changer(p, { themes_imprimante: { erreur: 'Le firmware de l’imprimante ne connaît pas encore les thèmes personnels : installez la dernière version OneDrop3D (onglet Firmware).' } });
+    await p.click('#imprimanteLire');
+    await p.waitForFunction(() => document.querySelector('#msgImprimanteThemes').className.includes('ko'));
+    assert.match(await texte(p, '#msgImprimanteThemes'), /ne connaît pas encore/);
+    // clé USB : rien sans thème coché, puis le thème coché dans OD3D_THEMES
+    await p.waitForFunction(() => document.querySelector('#cleThemes').textContent === 'Clé « CLE-A » branchée.', null, { timeout: 6000 });
+    await p.click('#themesCle');
+    assert.match(await texte(p, '#msgCleThemes'), /Cochez d’abord/);
+    await p.locator('#cleChoix label', { hasText: 'Aube' }).locator('input').check();
+    await p.click('#themesCle');
+    await p.waitForFunction(() => document.querySelector('#msgCleThemes').className.includes('ok'));
+    assert.deepEqual(await appels(p, 'themes_cle'), [{ cle: '/Volumes/CLE-A', ids: ['0a0a0a0a0a0a0a0a'] }]);
+    assert.match(await texte(p, '#msgCleThemes'), /^1 thème sur la clé, qui est éjectée : .*Importer depuis la clé\.$/);
+    // export d'un fichier .od3t
+    await p.locator('#themesListe .tuile', { hasText: 'Aube' }).getByRole('button', { name: 'Exporter…' }).click();
+    await attendreAppel(p, 'theme_exporter');
+    assert.deepEqual((await appels(p, 'theme_exporter'))[0], { id: '0a0a0a0a0a0a0a0a', chemin: '/Users/moi/Aube.od3t' });
+    assert.deepEqual((await appels(p, 'dialog.save'))[0].filters, [{ name: 'Thème OneDrop3D', extensions: ['od3t'] }]);
+    // catégories : une de trop longue refusée, une ajoutée, une renommée (l'en-tête du fichier change, les images restent)
+    await p.fill('#categorieNouvelle', 'Une catégorie bien trop longue');
+    await p.click('#categorieAjouter');
+    assert.match(await texte(p, '#msgCategories'), /23 octets au plus/);
+    await p.fill('#categorieNouvelle', 'Voyages');
+    await p.click('#categorieAjouter');
+    await attendreAppel(p, 'themes_categories');
+    assert.deepEqual((await appels(p, 'themes_categories'))[0], { categories: ['Paysages', 'Voyages'] });
+    const ligne = p.locator('#categoriesListe > div').filter({ has: p.locator('input[aria-label*="Paysages"]') });
+    await ligne.locator('input').fill('Mes paysages');
+    await ligne.getByRole('button', { name: 'Renommer' }).click();
+    await attendreAppel(p, 'theme_enregistrer');
+    const r = (await appels(p, 'theme_enregistrer'))[0];
+    assert.deepEqual([r.id, r.meta.nom, r.meta.categorie, r.sources], ['0a0a0a0a0a0a0a0a', 'Aube', 'Mes paysages', null]);
+    const renomme = Buffer.from(r.od3t);
+    assert.equal(renomme.subarray(48, 60).toString(), 'Mes paysages');
+    const ref = relire(renomme);
+    if (ref) assert.deepEqual([ref.name, ref.category, ref.id], ['Aube', 'Mes paysages', r.meta.empreinte.id]);
+    await capture(p, 'themes-bibliotheque');
+    await p.context().close();
   });
 
   assert.deepEqual(erreurs, [], 'erreurs JavaScript dans la page');

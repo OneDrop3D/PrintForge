@@ -34,12 +34,14 @@ function duree(s) {
 }
 
 /* ---------- Vues ---------- */
-const VUES = ['imprimante', 'firmware', 'envoyer'];
+const VUES = ['imprimante', 'firmware', 'envoyer', 'themes'];
 function ouvrir(vue) {
   for (const b of document.querySelectorAll('[data-vue]')) b.setAttribute('aria-selected', String(b.dataset.vue === vue));
   for (const v of VUES) $('#' + v).hidden = v !== vue;
   memoire.ecrire('pf-vue', vue);
   lireEtat();
+  // themes.js, chargé après ce fichier, lit sa bibliothèque à l'ouverture de l'onglet (et à son chargement s'il est ouvert)
+  if (vue === 'themes' && typeof ouvrirThemes === 'function') ouvrirThemes();
   // Une nouvelle version a pu sortir depuis l'ouverture de l'application : liste relue si elle a plus de 5 min
   if (vue === 'firmware' && Date.now() - versionsLues > 5 * 60e3) actualiserVersions();
 }
@@ -97,10 +99,16 @@ $('#chercher').onclick = async (ev) => {
   const m = $('#msgChercher');
   ev.target.disabled = true; dire(m, L('Recherche sur le réseau…', 'Searching the network…')); $('#trouvees').replaceChildren();
   try {
-    const liste = await invoke('imprimantes_chercher');
+    const { imprimantes: liste, ordinateur } = await invoke('imprimantes_chercher');
+    // les réseaux de l'ordinateur (192.168.1.x) : l'utilisateur les compare à l'adresse affichée par l'imprimante
+    const reseaux = ordinateur.map((ip) => ip.replace(/\.\d+$/, '.x')).join(L(' et ', ' and '));
+    const verifier = L(' Vérifiez aussi que PrusaLink est activé sur l’imprimante (Réglages › Réseau › PrusaLink) et, sur Mac, que OneDrop PrintForge est autorisé dans Réglages Système › Confidentialité et sécurité › Réseau local.',
+      ' Also check that PrusaLink is enabled on the printer (Settings › Network › PrusaLink) and, on Mac, that OneDrop PrintForge is allowed in System Settings › Privacy & Security › Local Network.');
     dire(m, liste.length ? L('Choisissez votre imprimante, puis saisissez son mot de passe.', 'Choose your printer, then enter its code or password.')
-      : L('Aucune imprimante trouvée. Vérifiez qu’elle est allumée et sur le même réseau ; sur Mac, autorisez OneDrop PrintForge dans Réglages Système › Confidentialité et sécurité › Réseau local. Vous pouvez aussi saisir son adresse IP, affichée dans Réglages › Réseau sur l’imprimante.',
-        'No printer found. Check that it is on and on the same network; on Mac, allow OneDrop PrintForge in System Settings › Privacy & Security › Local Network. You can also enter its IP address, shown in Settings › Network on the printer.'));
+      : !reseaux ? L('Aucune imprimante trouvée : cet ordinateur n’est relié à aucun réseau local (Wi-Fi ou câble).', 'No printer found: this computer is not connected to any local network (Wi-Fi or cable).')
+      : L(`Aucune imprimante trouvée. Cet ordinateur est sur le réseau ${reseaux} : l’adresse de l’imprimante, sur son écran dans Réglages › Réseau, doit commencer pareil. Sinon, ils sont sur deux réseaux différents : reliez-les à la même box, ou saisissez l’adresse de l’imprimante ci-dessous.`,
+        `No printer found. This computer is on the ${reseaux} network: the printer’s address, on its screen in Settings › Network, must start the same way. Otherwise they are on two different networks: connect them to the same router, or enter the printer’s address below.`) + verifier);
+    if (!liste.length) $('#adresse').focus();
     $('#trouvees').replaceChildren(...liste.map((t) => {
       const b = document.createElement('button');
       b.className = 'bouton'; b.textContent = `${t.nom} (${t.adresse})`;
@@ -387,9 +395,13 @@ $('#majInstaller').onclick = async (ev) => {
   const m = $('#majMessage');
   ev.target.disabled = true; dire(m, L('Téléchargement de la mise à jour…', 'Downloading the update…'));
   try {
-    const chemin = await invoke('maj_installer', { beta: $('#majBeta').checked });
-    dire(m, nomDe(chemin) + L(' est téléchargé et vérifié, et s’ouvre. Sur Mac, glissez OneDrop PrintForge dans Applications pour remplacer cette version ; sur Windows, suivez l’installateur.',
-      ' is downloaded and verified, and is opening. On Mac, drag OneDrop PrintForge into Applications to replace this version; on Windows, follow the installer.'), 'ok');
+    const r = await invoke('maj_installer', { beta: $('#majBeta').checked });
+    // AppImage (Linux) : remplacée sur place, l'application redémarre seule ; sinon montrée dans Téléchargements
+    if (r.redemarre) dire(m, L('La mise à jour est téléchargée, vérifiée et installée : OneDrop PrintForge redémarre.', 'The update is downloaded, verified and installed: OneDrop PrintForge is restarting.'), 'ok');
+    else if (/\.AppImage$/i.test(r.chemin)) dire(m, nomDe(r.chemin) + L(' est téléchargé et vérifié, dans Téléchargements : lancez-le, et gardez-le à la place de cette version.',
+      ' is downloaded and verified, in Downloads: start it, and keep it instead of this version.'), 'ok');
+    else dire(m, nomDe(r.chemin) + L(' est téléchargé et vérifié, et s’ouvre. Sur Mac, glissez OneDrop PrintForge dans Applications pour remplacer cette version ; sur Windows, suivez l’installateur ; sous Linux, installez le paquet avec l’outil de logiciels qui s’ouvre.',
+      ' is downloaded and verified, and is opening. On Mac, drag OneDrop PrintForge into Applications to replace this version; on Windows, follow the installer; on Linux, install the package with the software tool that opens.'), 'ok');
   } catch (e) { dire(m, String(e), 'ko'); ev.target.disabled = false; }
 };
 

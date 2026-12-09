@@ -1,22 +1,24 @@
-# OneDrop PrintForge : installateurs Mac (.dmg) et Windows (.exe NSIS), construits à la demande
-# (onglet Actions › « Construction » › Run workflow, en choisissant les systèmes).
+# OneDrop PrintForge : installateurs Mac (.dmg), Windows (.exe NSIS) et Linux (.deb, .rpm, AppImage), construits à la
+# demande (onglet Actions › « Construction » › Run workflow, en listant les systèmes).
 #
-# Comme celle de SecondMonitor : chaque système sur sa machine, tests Rust compris. Les installateurs restent en
-# artefacts (printforge-mac, printforge-windows) ; rien n'est publié d'ici.
+# Comme celle de SecondMonitor : chaque système sur sa machine, tests Rust compris. Mac et Windows restent en
+# artefacts (printforge-mac, printforge-windows). Linux part dans une release provisoire « ci-<run>-printforge-linux »
+# (archive printforge-linux.tar), que le Publieur télécharge puis supprime : le stockage des artefacts, compté sur tout
+# le compte, s'est déjà rempli (voir Multibook). Rien n'est publié d'ici.
 name: Construction
 on:
   workflow_dispatch:
     inputs:
+      # liste libre et non un choix : le Publieur demande ceux qu'il ne construit pas sur le Mac (« windows,linux »)
       systemes:
-        description: "Systèmes à construire"
-        type: choice
-        options: [tous, mac, windows]
-        default: tous
+        description: "Systèmes à construire (mac, windows, linux), séparés par des virgules"
+        required: false
+        default: "mac,windows,linux"
 permissions:
   contents: read
 jobs:
   mac:
-    if: inputs.systemes != 'windows'
+    if: inputs.systemes == 'tous' || contains(inputs.systemes, 'mac')
     runs-on: macos-latest
     timeout-minutes: 45
     steps:
@@ -66,7 +68,7 @@ jobs:
           compression-level: 0
 
   windows:
-    if: inputs.systemes != 'mac'
+    if: inputs.systemes == 'tous' || contains(inputs.systemes, 'windows')
     runs-on: windows-latest
     timeout-minutes: 45
     steps:
@@ -87,3 +89,55 @@ jobs:
           path: src-tauri/target/release/bundle/nsis/*.exe
           retention-days: 7
           compression-level: 0
+
+  # Ubuntu 22.04 : la glibc la plus ancienne qui a WebKitGTK 4.1, donc des paquets qui marchent sur Ubuntu 22.04,
+  # Debian 12, Fedora 36 et plus récents. x86_64 seulement (les clés « linux-x64-* » du manifeste).
+  linux:
+    if: inputs.systemes == 'tous' || contains(inputs.systemes, 'linux')
+    runs-on: ubuntu-22.04
+    timeout-minutes: 45
+    permissions:
+      contents: write   # créer la release provisoire
+    steps:
+      - uses: actions/checkout@v5
+      # GStreamer : la musique des thèmes jouée sur l'ordinateur (Web Audio de WebKitGTK), embarqué dans l'AppImage
+      - name: Dépendances système
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev librsvg2-dev patchelf file \
+            gstreamer1.0-plugins-base gstreamer1.0-plugins-good
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with: { workspaces: src-tauri }
+      - name: Outil Tauri
+        run: cargo install tauri-cli --version '^2' --locked
+      - name: Tests
+        working-directory: src-tauri
+        run: cargo test
+      - name: Construction
+        env:
+          APPIMAGE_EXTRACT_AND_RUN: 1   # linuxdeploy sans FUSE
+        run: cargo tauri build --bundles deb,rpm,appimage
+      - name: Envoi des paquets (release provisoire)
+        # l'archive garde les sous-dossiers deb/, rpm/ et appimage/ attendus par le Publieur
+        working-directory: src-tauri/target/release/bundle
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          NOM: printforge-linux
+        run: |
+          shopt -s nullglob
+          fichiers=( deb/*.deb rpm/*.rpm appimage/*.AppImage )
+          if [ ${#fichiers[@]} -ne 3 ]; then
+            echo "::error::paquets attendus : .deb, .rpm et .AppImage ; produits : ${fichiers[*]}"; exit 1
+          fi
+          tar -cf "$NOM.tar" "${fichiers[@]}"
+          tar -tvf "$NOM.tar"
+          tag="ci-$GITHUB_RUN_ID-$NOM"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            gh release upload "$tag" "$NOM.tar" --clobber
+          else
+            gh release create "$tag" "$NOM.tar" --target "$GITHUB_SHA" --prerelease \
+              --title "Construction $GITHUB_RUN_ID ($NOM)" \
+              --notes "Transit vers le Publieur : supprimée dès qu'elle est téléchargée."
+          fi

@@ -157,6 +157,28 @@ mod tests {
     }
 
     #[test]
+    fn cles_linux() {
+        // réponse de lsblk -J -p : une clé FAT32/MBR, une clé exFAT/GPT non montée puis montée, un disque interne,
+        // une clé formatée sans table de partition
+        let arbre = serde_json::json!({ "blockdevices": [
+            { "name": "/dev/sdb", "type": "disk", "tran": "usb", "fstype": null, "pttype": "dos", "label": null, "mountpoint": null, "children": [
+                { "name": "/dev/sdb1", "type": "part", "tran": null, "fstype": "vfat", "pttype": "dos", "label": "PRUSA", "mountpoint": "/media/moi/PRUSA" } ] },
+            { "name": "/dev/sdc", "type": "disk", "tran": "usb", "fstype": null, "pttype": "gpt", "label": null, "mountpoint": null, "children": [
+                { "name": "/dev/sdc1", "type": "part", "tran": null, "fstype": "vfat", "pttype": "gpt", "label": null, "mountpoint": null },
+                { "name": "/dev/sdc2", "type": "part", "tran": null, "fstype": "exfat", "pttype": "gpt", "label": null, "mountpoint": "/run/media/moi/1234-ABCD" } ] },
+            { "name": "/dev/nvme0n1", "type": "disk", "tran": "nvme", "fstype": null, "pttype": "gpt", "label": null, "mountpoint": null, "children": [
+                { "name": "/dev/nvme0n1p2", "type": "part", "tran": null, "fstype": "vfat", "pttype": "gpt", "label": null, "mountpoint": "/boot/efi" } ] },
+            { "name": "/dev/sdd", "type": "disk", "tran": "usb", "fstype": "vfat", "pttype": null, "label": "CLE", "mountpoint": "/media/moi/CLE" }
+        ]});
+        let cles = super::cles_lsblk(&arbre);
+        let vu: Vec<(&str, &str, bool)> =
+            cles.iter().map(|c| (c["chemin"].as_str().unwrap(), c["nom"].as_str().unwrap(), c["probleme"] == "")).collect();
+        assert_eq!(vu, [("/media/moi/PRUSA", "PRUSA", true), ("/run/media/moi/1234-ABCD", "1234-ABCD", false), ("/media/moi/CLE", "CLE", false)]);
+        assert!(cles[1]["probleme"].as_str().unwrap().contains("exfat"));
+        assert!(cles[2]["probleme"].as_str().unwrap().contains("MBR"));
+    }
+
+    #[test]
     fn la_plus_recente_d_abord() {
         let v = |t: &str, beta: bool| serde_json::json!({ "version": t, "beta": beta });
         assert!(super::numeros(&v("od3d-8.0.2.10", false)) > super::numeros(&v("od3d-8.0.2.9", false)));
@@ -235,17 +257,83 @@ fn cles() -> Vec<Value> {
         .collect()
 }
 
-// shortcut: pas de détection des clés sous Linux ; à écrire si l’application y est publiée.
-#[cfg(not(any(target_os = "macos", windows)))]
+/// Linux : les disques et leurs volumes vus par lsblk (util-linux, présent sur toutes les distributions). Sans lsblk :
+/// null, donc aucune clé.
+#[cfg(target_os = "linux")]
+fn lsblk() -> Value {
+    let sortie = std::process::Command::new("lsblk").args(["-J", "-p", "-o", "NAME,TYPE,TRAN,FSTYPE,PTTYPE,LABEL,MOUNTPOINT"]).output().ok();
+    sortie.filter(|s| s.status.success()).and_then(|s| serde_json::from_slice(&s.stdout).ok()).unwrap_or(Value::Null)
+}
+
+/// Les volumes montés d’un disque de lsblk : le disque lui-même (système de fichiers sans table de partition) puis
+/// ses partitions.
+#[cfg(any(target_os = "linux", test))]
+fn volumes(disque: &Value) -> impl Iterator<Item = &Value> {
+    std::iter::once(disque).chain(disque["children"].as_array().into_iter().flatten()).filter(|v| v["mountpoint"].as_str().is_some_and(|m| m.starts_with('/')))
+}
+
+#[cfg(target_os = "linux")]
+fn cles() -> Vec<Value> {
+    cles_lsblk(&lsblk())
+}
+
+/// Les volumes montés des disques USB, avec ce qui empêcherait l’imprimante de les lire, comme sur Mac. lsblk donne le
+/// schéma de partition du disque sur chaque partition (« dos » : MBR) ; vide, il n’est pas connu et pas reproché.
+#[cfg(any(target_os = "linux", test))]
+fn cles_lsblk(arbre: &Value) -> Vec<Value> {
+    let texte = |v: &Value, k: &str| v[k].as_str().unwrap_or("").to_string();
+    let disques = arbre["blockdevices"].as_array().into_iter().flatten().filter(|d| texte(d, "tran") == "usb");
+    disques
+        .flat_map(volumes)
+        .map(|v| {
+            let chemin = texte(v, "mountpoint");
+            let probleme = if texte(v, "fstype") != "vfat" {
+                let format = Some(texte(v, "fstype")).filter(|f| !f.is_empty()).unwrap_or_else(|| tr!("format inconnu", "unknown"));
+                tr!("elle est en {format}, et l’imprimante ne lit que le FAT32", "its format is {format}, and the printer only reads FAT32")
+            } else if texte(v, "type") == "disk" || !["dos", ""].contains(&texte(v, "pttype").as_str()) {
+                tr!("son schéma de partition n’est pas MBR", "its partition scheme is not MBR")
+            } else {
+                String::new()
+            };
+            let dossier = Path::new(&chemin).file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_else(|| chemin.clone());
+            let nom = Some(texte(v, "label")).filter(|n| !n.is_empty()).unwrap_or(dossier);
+            json!({ "chemin": chemin, "nom": nom, "probleme": probleme })
+        })
+        .collect()
+}
+
+#[cfg(not(any(target_os = "macos", target_os = "linux", windows)))]
 fn cles() -> Vec<Value> {
     vec![]
 }
 
-/// macOS : la clé éjectée, ou false si elle n’a pas pu l’être. Ailleurs : None, l’utilisateur l’éjecte lui-même.
+/// Linux : le volume démonté puis le disque mis hors tension par udisks, comme « Éjecter » du gestionnaire de
+/// fichiers. Sans udisksctl : None, l’utilisateur l’éjecte lui-même.
+#[cfg(target_os = "linux")]
+fn ejecter_linux(cle: &str) -> Option<bool> {
+    let arbre = lsblk();
+    let nom = |v: &Value| v["name"].as_str().unwrap_or("").to_string();
+    let (volume, disque) = arbre["blockdevices"].as_array()?.iter().find_map(|d| volumes(d).find(|v| v["mountpoint"] == cle).map(|v| (nom(v), nom(d))))?;
+    let udisksctl = |args: &[&str]| std::process::Command::new("udisksctl").args(args).arg("--no-user-interaction").output();
+    match udisksctl(&["unmount", "-b", &volume]) {
+        Err(_) => None,
+        Ok(s) if !s.status.success() => Some(false),
+        Ok(_) => {
+            // démontée, donc déjà sûre à retirer : un refus de la mise hors tension ne change rien
+            let _ = udisksctl(&["power-off", "-b", &disque]);
+            Some(true)
+        }
+    }
+}
+
+/// macOS et Linux : la clé éjectée, ou false si elle n’a pas pu l’être. Ailleurs (ou Linux sans udisks) : None,
+/// l’utilisateur l’éjecte lui-même.
 pub(crate) fn ejecter(cle: &str) -> Option<bool> {
     #[cfg(target_os = "macos")]
     return Some(std::process::Command::new("diskutil").args(["eject", cle]).output().is_ok_and(|s| s.status.success()));
-    #[cfg(not(target_os = "macos"))]
+    #[cfg(target_os = "linux")]
+    return ejecter_linux(cle);
+    #[cfg(not(any(target_os = "macos", target_os = "linux")))]
     {
         let _ = cle;
         None

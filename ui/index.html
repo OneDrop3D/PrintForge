@@ -23,7 +23,7 @@
   .marque img { width: 38px; height: 38px; display: block; }
   .marque b { display: block; font-size: 15px; line-height: 1.2; }
   .marque span { display: block; font-size: 12px; color: var(--sur-plaque); }
-  .selecteur { flex: 1; max-width: 520px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; padding: 4px; border-radius: 13px; background: var(--plaque-2); }
+  .selecteur { flex: 1; max-width: 620px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; padding: 4px; border-radius: 13px; background: var(--plaque-2); }
   .selecteur button { font: inherit; font-size: 15px; font-weight: 650; min-height: 40px; padding: 6px 12px; border: 0; border-radius: 10px;
     background: none; color: var(--sur-plaque); cursor: pointer; }
   .selecteur button:hover { color: #fff; background: rgba(255, 255, 255, .08); }
@@ -72,6 +72,37 @@
   dl.etat { display: grid; grid-template-columns: max-content 1fr; gap: 4px 18px; margin: 0; }
   dl.etat dt { color: var(--muet); }
   dl.etat dd { margin: 0; font-weight: 600; }
+  /* Thèmes : bibliothèque en tuiles, éditeur avec l’aperçu de l’écran à l’échelle 1 */
+  h3 { margin: 16px 0 0; font-size: 14px; }
+  .tuiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; margin-top: 10px; }
+  .tuile { display: flex; flex-direction: column; gap: 6px; border: 1px solid var(--ligne); border-radius: 12px; padding: 10px; background: var(--bg); }
+  .tuile img { display: block; width: 100%; aspect-ratio: 3 / 2; border-radius: 8px; background: #000; }
+  .tuile b { overflow-wrap: anywhere; }
+  .tuile .ligne { gap: 6px; margin-top: auto; }
+  .tuile .bouton, .liste .bouton { padding: 5px 10px; font-size: 13px; }
+  .pastilles { display: flex; gap: 4px; }
+  .pastilles span { width: 22px; height: 22px; border-radius: 6px; border: 1px solid var(--ligne); }
+  .liste { display: grid; gap: 6px; margin-top: 10px; }
+  .liste > div { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; padding: 8px 10px; border: 1px solid var(--ligne); border-radius: 10px; }
+  .liste > div > span { flex: 1; min-width: 160px; }
+  .liste input[type=text] { display: inline-block; margin: 0; flex: 1; min-width: 160px; }
+  #apercu { display: block; width: 480px; height: 320px; max-width: 100%; border-radius: 10px; background: #000; touch-action: none; cursor: grab; }
+  .depot { margin-top: 10px; padding: 16px; border: 2px solid var(--ligne); border-radius: 12px; text-align: center; }
+  .depot.survol { border-color: var(--orange); background: var(--bg); }
+  .depot + .ligne { margin-top: 10px; }
+  .depot img { display: block; max-width: 100%; max-height: 120px; margin: 0 auto 8px; border-radius: 8px; }
+  .couleurs { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 4px 16px; }
+  .couleurs label { display: flex; gap: 10px; align-items: center; margin-top: 8px; }
+  input[type=color] { flex: none; width: 46px; height: 32px; padding: 2px; border: 1px solid var(--ligne); border-radius: 8px; background: var(--bg); cursor: pointer; }
+  input[type=range] { display: block; width: 100%; max-width: 360px; margin-top: 4px; accent-color: var(--orange); }
+  #contrastes { list-style: none; padding: 0; margin: 12px 0 0; }
+  #contrastes li { margin: 3px 0; }
+  #contrastes li.ko { color: var(--ko); font-weight: 600; }
+  .son { display: grid; grid-template-columns: minmax(130px, 170px) 1fr auto auto; gap: 8px; align-items: center; margin-top: 8px; }
+  .son select { margin: 0; max-width: none; }
+  .notes { grid-column: 1 / -1; display: grid; gap: 6px; padding: 8px 0 4px 16px; }
+  .notes .ligne { margin: 0; flex-wrap: nowrap; }
+  .notes select { display: inline-block; width: auto; margin: 0; }
   [hidden] { display: none !important; }
   @media (max-width: 860px) { .marque span, #versionApp { display: none; } .selecteur button { font-size: 14px; } }
 </style>
@@ -83,6 +114,7 @@
     <button role="tab" id="onglet-imprimante" aria-controls="imprimante" data-vue="imprimante" data-en="Printer">Imprimante</button>
     <button role="tab" id="onglet-firmware" aria-controls="firmware" data-vue="firmware">Firmware</button>
     <button role="tab" id="onglet-envoyer" aria-controls="envoyer" data-vue="envoyer" data-en="Send">Envoyer</button>
+    <button role="tab" id="onglet-themes" aria-controls="themes" data-vue="themes" data-en="Themes">Thèmes</button>
   </nav>
   <button id="majVerifier" title="Rechercher une mise à jour de l’application" data-en-title="Look for an app update"><span data-en="Updates">Mises à jour</span><span id="versionApp"></span></button>
   <button id="langue" title="Switch to English" data-en-title="Passer en français" data-en="FR">EN</button>
@@ -173,7 +205,7 @@
         <li data-en="For the same or an older version: press reset then, as soon as the logo appears, press the knob once, and choose <b>FLASH</b>.">Pour une version identique ou plus ancienne : appuyez sur reset puis, dès que le logo apparaît, une fois sur la molette, et choisissez <b>FLASH</b>.</li>
         <li data-en="Check the version in <b>Info › Version Info</b>.">Vérifiez la version dans <b>Info › Infos Version</b>.</li>
       </ol>
-      <p class="muet" data-en="The drive must be FAT32 with the MBR scheme. On Mac: Disk Utility › View › Show All Devices, choose the drive itself, then Erase, with “MS-DOS (FAT)” and “Master Boot Record”. On Windows: right-click the drive › Format › FAT32 (32 GB drive at most).">La clé doit être en FAT32 avec le schéma MBR. Sur Mac : Utilitaire de disque › Présentation › Afficher tous les appareils, choisissez la clé elle-même puis Effacer, avec « MS-DOS (FAT) » et « Master Boot Record ». Sur Windows : clic droit sur la clé › Formater › FAT32 (clé de 32 Go au plus).</p>
+      <p class="muet" data-en="The drive must be FAT32 with the MBR scheme. On Mac: Disk Utility › View › Show All Devices, choose the drive itself, then Erase, with “MS-DOS (FAT)” and “Master Boot Record”. On Windows: right-click the drive › Format › FAT32 (32 GB drive at most). On Linux: in Disks, choose the drive, ⋮ › Format Disk with “Compatible with all systems and devices (MBR/DOS)”, then + › “For use with all systems and devices (FAT)”.">La clé doit être en FAT32 avec le schéma MBR. Sur Mac : Utilitaire de disque › Présentation › Afficher tous les appareils, choisissez la clé elle-même puis Effacer, avec « MS-DOS (FAT) » et « Master Boot Record ». Sur Windows : clic droit sur la clé › Formater › FAT32 (clé de 32 Go au plus). Sous Linux : dans Disques, choisissez la clé, ⋮ › Formater le disque avec « Compatible avec tous les systèmes et périphériques (MBR/DOS) », puis + › « Pour tous les systèmes et périphériques (FAT) ».</p>
       <div class="ligne"><button class="bouton" data-lien="https://help.prusa3d.com/article/flashing-custom-firmware-core-one-l-core-one-mk4-s-mk3-9-s-mk3-5-s_814967" data-en="Prusa article, with a photo of the seal">Article Prusa, avec la photo du sceau</button></div>
     </section>
 
@@ -223,6 +255,115 @@
   </div>
 </main>
 
+<main class="vue" id="themes" role="tabpanel" aria-labelledby="onglet-themes" hidden>
+  <div class="colonne" id="bibliotheque">
+    <section class="carte">
+      <h2 data-en="Your themes">Vos thèmes</h2>
+      <p class="muet" data-en="A theme changes the colours, the background image, the start-up image and the sounds of the printer (OneDrop3D firmware). Your themes are kept on this computer.">Un thème change les couleurs, l’image de fond, l’image de démarrage et les sons de l’imprimante (firmware OneDrop3D). Vos thèmes sont gardés sur cet ordinateur.</p>
+      <div class="ligne"><button class="bouton principal" id="themeNouveau" data-en="New theme">Nouveau thème</button><button class="bouton" id="themeImporter" data-en="Import a .od3t file…">Importer un fichier .od3t…</button></div>
+      <input type="file" id="themeFichier" accept=".od3t" hidden>
+      <div id="themesListe"></div>
+      <p class="message" id="msgThemes" role="status"></p>
+    </section>
+
+    <section class="carte">
+      <h2 data-en="Categories">Catégories</h2>
+      <p class="muet" data-en="On the printer, each category becomes a tile after ours (5 at most, 12 themes in each). A theme without a category goes into “My themes”.">Sur l’imprimante, chaque catégorie devient une tuile après les nôtres (5 au plus, 12 thèmes dans chacune). Un thème sans catégorie va dans « Mes thèmes ».</p>
+      <div class="liste" id="categoriesListe"></div>
+      <div class="ligne"><input type="text" id="categorieNouvelle" maxlength="23" autocomplete="off" placeholder="Nouvelle catégorie" data-en-placeholder="New category" aria-label="Nouvelle catégorie" data-en-aria-label="New category"><button class="bouton" id="categorieAjouter" data-en="Add">Ajouter</button></div>
+      <p class="message" id="msgCategories" role="status"></p>
+    </section>
+
+    <section class="carte">
+      <h2 data-en="Templates to complete">Modèles à compléter</h2>
+      <p class="muet" data-en="Colours and sounds are ready, without an image: add yours. “Search for an image” opens an image search in your browser; download the image you like yourself, then drop it into the editor. PrintForge never downloads an image for you.">Couleurs et sons prêts, sans image : ajoutez la vôtre. « Chercher une image » ouvre une recherche d’images dans votre navigateur ; téléchargez vous-même l’image qui vous plaît, puis glissez-la dans l’éditeur. PrintForge ne télécharge jamais d’image à votre place.</p>
+      <div id="modelesListe"></div>
+    </section>
+
+    <section class="carte">
+      <h2 data-en="On the printer">Sur l’imprimante</h2>
+      <p class="muet" data-en="Over the network, with the key saved in the Printer tab. “Synchronise” sends the themes the printer doesn’t have yet, or has in an older version.">Par le réseau, avec la clé enregistrée dans l’onglet Imprimante. « Synchroniser » envoie les thèmes que l’imprimante n’a pas encore, ou dans une ancienne version.</p>
+      <div class="ligne"><button class="bouton" id="imprimanteLire" data-en="Read the printer’s themes">Lire les thèmes de l’imprimante</button><button class="bouton principal" id="synchroniser" data-en="Synchronise">Synchroniser</button></div>
+      <p class="muet" id="placeImprimante"></p>
+      <div class="liste" id="imprimanteListe"></div>
+      <p class="message" id="msgImprimanteThemes" role="status"></p>
+    </section>
+
+    <section class="carte">
+      <h2 data-en="By USB drive">Par clé USB</h2>
+      <p class="muet" data-en="The ticked themes go into the OD3D_THEMES folder of the drive. On the printer: <b>Settings › Display › Theme › Import from the drive</b> (11 files are shown at most).">Les thèmes cochés vont dans le dossier OD3D_THEMES de la clé. Sur l’imprimante : <b>Réglages › Écran › Thème › Importer depuis la clé</b> (11 fichiers sont montrés au plus).</p>
+      <div class="liste" id="cleChoix"></div>
+      <div class="ligne"><span id="cleThemes" data-en="Looking for a USB drive…">Recherche d’une clé USB…</span><button class="bouton principal" id="themesCle" hidden data-en="Put on this drive">Mettre sur cette clé</button></div>
+      <p class="message" id="msgCleThemes" role="status"></p>
+    </section>
+  </div>
+
+  <div class="colonne" id="editeur" hidden>
+    <section class="carte">
+      <h2 id="editeurTitre"></h2>
+      <label class="champ"><span data-en="Name (shown on the printer)">Nom (affiché sur l’imprimante)</span><input type="text" id="edNom" autocomplete="off"></label>
+      <label class="champ"><span data-en="Category">Catégorie</span><select id="edCategorie"></select></label>
+      <p class="message" id="msgNom" role="status"></p>
+    </section>
+
+    <section class="carte">
+      <h2 data-en="Preview at real size">Aperçu en taille réelle</h2>
+      <canvas id="apercu" width="480" height="320" role="img" aria-label="Aperçu de l’écran de l’imprimante" data-en-aria-label="Preview of the printer’s screen"></canvas>
+      <div class="ligne">
+        <label class="case"><input type="radio" name="vueApercu" value="accueil" checked><span data-en="Home screen">Accueil</span></label>
+        <label class="case"><input type="radio" name="vueApercu" value="demarrage"><span data-en="Start-up">Démarrage</span></label>
+        <label class="case"><input type="checkbox" id="voirZones"><span data-en="Show the calm zones">Montrer les zones calmes</span></label>
+      </div>
+      <p class="muet" data-en="Drag the preview to move the image. The calm zones are where the home screen writes text: the image is darkened there so the text stays readable.">Glissez l’aperçu pour déplacer l’image. Les zones calmes sont les endroits où l’accueil écrit du texte : l’image y est assombrie pour que le texte reste lisible.</p>
+    </section>
+
+    <section class="carte">
+      <h2 data-en="Background image">Image de fond</h2>
+      <div class="depot" id="depotFond" data-image="fond"><div></div><span data-en="Add your image: drop it here, or">Ajoutez votre image : glissez-la ici, ou</span> <button class="bouton" data-choisir="fond" data-en="Choose an image…">Choisir une image…</button></div>
+      <div class="ligne"><button class="bouton" id="chercherImage" hidden data-en="Search for an image">Chercher une image</button><span class="muet" id="motsCles"></span></div>
+      <label class="champ">Zoom<input type="range" id="zoomFond" min="100" max="400" value="100"></label>
+      <div class="ligne"><button class="bouton" id="retirerFond" data-en="Remove the image">Retirer l’image</button></div>
+    </section>
+
+    <section class="carte">
+      <h2 data-en="Start-up image (optional)">Image de démarrage (facultatif)</h2>
+      <p class="muet" data-en="Shown while the firmware starts, above the progress band (the bottom 44 rows). Without it: the background image. The very first “ORIGINAL PRUSA” screen belongs to Prusa’s bootloader and never changes.">Montrée pendant le démarrage du firmware, au-dessus de la bande de progression (les 44 lignes du bas). Sans elle : l’image de fond. Le tout premier écran « ORIGINAL PRUSA » appartient au chargeur de Prusa et ne change jamais.</p>
+      <div class="depot" id="depotDemarrage" data-image="demarrage"><div></div><span data-en="Drop an image here, or">Glissez une image ici, ou</span> <button class="bouton" data-choisir="demarrage" data-en="Choose an image…">Choisir une image…</button></div>
+      <label class="champ">Zoom<input type="range" id="zoomDemarrage" min="100" max="400" value="100"></label>
+      <div class="ligne"><button class="bouton" id="retirerDemarrage" data-en="Remove the image">Retirer l’image</button></div>
+    </section>
+    <input type="file" id="fichierImage" accept="image/*" hidden>
+
+    <section class="carte">
+      <h2 data-en="Colours">Couleurs</h2>
+      <p class="muet" data-en="The printer’s texts stay white and light grey: the colours must leave them readable (4.5:1 at least), or the printer refuses the theme.">Les textes de l’imprimante restent blancs et gris clair : les couleurs doivent les laisser lisibles (4,5:1 au moins), sinon l’imprimante refuse le thème.</p>
+      <div class="couleurs">
+        <label><input type="color" id="c-accent"><span data-en="Accent (main buttons, active tab)">Accent (boutons principaux, onglet actif)</span></label>
+        <label><input type="color" id="c-page_top"><span data-en="Background, top">Fond, en haut</span></label>
+        <label><input type="color" id="c-page_bottom"><span data-en="Background, bottom">Fond, en bas</span></label>
+        <label><input type="color" id="c-surface"><span data-en="Cards and buttons">Cartes et boutons</span></label>
+        <label><input type="color" id="c-tab_bar"><span data-en="Tab bar">Barre d’onglets</span></label>
+        <label><input type="checkbox" id="edLed"><input type="color" id="c-led"><span data-en="LED colour (otherwise the accent)">Couleur des LED (sinon l’accent)</span></label>
+      </div>
+      <ul id="contrastes"></ul>
+      <div class="ligne"><button class="bouton principal" id="corriger" hidden data-en="Fix the colours">Corriger les couleurs</button></div>
+    </section>
+
+    <section class="carte">
+      <h2 data-en="Sounds">Sons</h2>
+      <p class="muet" data-en="One melody per moment. “Listen” plays it on this computer, close to the printer’s buzzer. “Original sound” keeps the printer’s sound.">Une mélodie par moment. « Écouter » la joue sur cet ordinateur, proche du buzzer de l’imprimante. « Son d’origine » garde le son de l’imprimante.</p>
+      <div id="sons"></div>
+    </section>
+
+    <section class="carte">
+      <div class="ligne"><button class="bouton principal" id="edEnregistrer" data-en="Save">Enregistrer</button><button class="bouton" id="edFermer" data-en="Close without saving">Fermer sans enregistrer</button></div>
+      <p class="message" id="msgEditeur" role="status"></p>
+    </section>
+  </div>
+</main>
+
 <script src="app.js"></script>
+<script src="od3t.js"></script>
+<script src="themes.js"></script>
 </body>
 </html>

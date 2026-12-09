@@ -24,6 +24,18 @@ fn reprise() -> String {
     )
 }
 
+/// Un port qui refuse de s’ouvrir. Sous Linux, un refus d’accès vient presque toujours du groupe : les ports série
+/// (/dev/ttyACM…) sont au groupe dialout (uucp sur Arch), où un compte n’est pas d’office.
+fn ouverture(e: serialport::Error) -> String {
+    if cfg!(target_os = "linux") && e.kind() == serialport::ErrorKind::Io(std::io::ErrorKind::PermissionDenied) {
+        return tr!(
+            "Linux refuse à votre compte l’accès au port du MMU : rien n’a été écrit. Ajoutez le compte au groupe des ports série dans un terminal (sudo usermod -aG dialout $USER, ou uucp au lieu de dialout sur Arch), fermez la session, rouvrez-la, puis réessayez.",
+            "Linux denies your account access to the MMU port: nothing was written. Add the account to the serial-port group in a terminal (sudo usermod -aG dialout $USER, or uucp instead of dialout on Arch), log out, log back in, then try again."
+        );
+    }
+    tr!("Le port du MMU ne s’ouvre pas ({e}). {}", "The MMU port won’t open ({e}). {}", reprise())
+}
+
 /// Le .hex du MMU3 d’une release (« MMU3_FW3.0.4+936.hex », « MMU2S_MMU3_FW3.0.4+940.hex »).
 fn mmu3(_: &str, nom: &str) -> bool {
     nom.contains("MMU3") && nom.ends_with(".hex")
@@ -97,9 +109,14 @@ fn chargeur(app: &AppHandle) -> Result<String, String> {
         _ => return Err(tr!("Plusieurs MMU sont reliés à cet ordinateur : n’en gardez qu’un.", "Several MMUs are connected to this computer: keep only one.")),
     };
     dire(app, &tr!("Redémarrage du MMU dans son mode de mise à jour…", "Restarting the MMU in its update mode…"));
-    if let Ok(p) = serialport::new(&port, 1200).open() {
-        sleep(Duration::from_millis(50));
-        drop(p);
+    match serialport::new(&port, 1200).open() {
+        Ok(p) => {
+            sleep(Duration::from_millis(50));
+            drop(p);
+        }
+        // sans droit sur le port, ni le redémarrage ni l’écriture ne marcheront : le dire tout de suite
+        Err(e) if e.kind() == serialport::ErrorKind::Io(std::io::ErrorKind::PermissionDenied) => return Err(ouverture(e)),
+        Err(_) => {}
     }
     if let Some(port) = attendre(CHARGEUR, 5) {
         return Ok(port);
@@ -126,15 +143,16 @@ pub fn mmu_flasher(app: AppHandle, version: Value) -> Result<Value, String> {
     let port = chargeur(&app)?;
     dire(&app, &tr!("Écriture du firmware, puis relecture : ne débranchez rien…", "Writing the firmware, then reading it back: don’t unplug anything…"));
     // le port du chargeur peut mettre un instant à s’ouvrir après son apparition
-    let mut ouvert = Err("".to_string());
-    for _ in 0..5 {
-        ouvert = serialport::new(&port, 57600).timeout(Duration::from_secs(3)).open().map_err(|e| e.to_string());
+    let ouvrir = || serialport::new(&port, 57600).timeout(Duration::from_secs(3)).open();
+    let mut ouvert = ouvrir();
+    for _ in 0..4 {
         if ouvert.is_ok() {
             break;
         }
         sleep(Duration::from_millis(400));
+        ouvert = ouvrir();
     }
-    let mut p = ouvert.map_err(|e| tr!("Le port du MMU ne s’ouvre pas ({e}). {}", "The MMU port won’t open ({e}). {}", reprise()))?;
+    let mut p = ouvert.map_err(ouverture)?;
     p.vider();
     flasher(&mut p, &image, &pages, |fait, total| {
         let _ = app.emit("mmu", json!({ "fait": fait, "total": total }));

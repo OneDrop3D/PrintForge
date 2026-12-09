@@ -4,6 +4,7 @@ use crate::client;
 use serde_json::{json, Value};
 use std::fs;
 use std::io::Write;
+use std::net::{IpAddr, Ipv4Addr};
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 use tauri::{AppHandle, Manager};
@@ -156,24 +157,104 @@ pub fn imprimante_etat(app: AppHandle) -> Result<Value, String> {
     Ok(json!({ "version": version(&imprimante)?, "statut": imprimante.lire("/api/v1/status")? }))
 }
 
-/// Les imprimantes Prusa annoncées sur le réseau local (service Bonjour de PrusaLink), écoutées 3 secondes.
+/// Les imprimantes Prusa du réseau local, et les adresses IPv4 de cet ordinateur (la page s'en sert pour montrer, quand
+/// rien n'est trouvé, que l'imprimante est peut-être sur un autre réseau). Deux recherches en même temps : l'annonce
+/// Bonjour de PrusaLink, et le port 80 de chaque voisin. Le firmware n'annonce que `_prusalink._tcp`, et seulement si
+/// PrusaLink était activé à son démarrage (lib/WUI/wui.cpp) ; les Wi-Fi maillés ou « invités » filtrent souvent Bonjour.
 #[tauri::command(async)]
-pub fn imprimantes_chercher() -> Result<Vec<Value>, String> {
-    let mdns = mdns_sd::ServiceDaemon::new().map_err(|e| tr!("Recherche impossible : {e}", "Search failed: {e}"))?;
-    let annonces = mdns.browse("_prusalink._tcp.local.").map_err(|e| tr!("Recherche impossible : {e}", "Search failed: {e}"))?;
-    let fin = Instant::now() + Duration::from_secs(3);
-    let mut trouvees: Vec<Value> = vec![];
-    while let Ok(evenement) = annonces.recv_deadline(fin) {
-        let mdns_sd::ServiceEvent::ServiceResolved(s) = evenement else { continue };
-        // l’IPv4, celle que l’imprimante affiche dans Réglages › Réseau
-        let Some(ip) = s.get_addresses_v4().into_iter().next() else { continue };
-        let adresse = if s.get_port() == 80 { ip.to_string() } else { format!("{ip}:{}", s.get_port()) };
+pub fn imprimantes_chercher() -> Value {
+    let ordinateur = adresses_locales();
+    let voisins = {
+        let ordinateur = ordinateur.clone();
+        std::thread::spawn(move || balayer(&ordinateur))
+    };
+    let mut trouvees = chercher_bonjour();
+    for adresse in voisins.join().unwrap_or_default() {
         if !trouvees.iter().any(|t| t["adresse"] == adresse.as_str()) {
-            trouvees.push(json!({ "nom": mdns_sd::instance_name_unescaped(s.get_fullname()), "adresse": adresse }));
+            trouvees.push(json!({ "nom": tr!("Imprimante PrusaLink", "PrusaLink printer"), "adresse": adresse }));
+        }
+    }
+    json!({ "imprimantes": trouvees, "ordinateur": ordinateur })
+}
+
+/// Les imprimantes annoncées par Bonjour, écoutées 4 secondes : mdns-sd repose la question à 1 s puis à 3 s, ce qui
+/// rattrape une première question perdue (Wi-Fi qui dort, autorisation « Réseau local » de macOS donnée pendant la
+/// recherche). Sans Bonjour (port 5353 refusé), le balayage du réseau suffit : la liste reste vide.
+fn chercher_bonjour() -> Vec<Value> {
+    let Ok(mdns) = mdns_sd::ServiceDaemon::new() else { return vec![] };
+    let mut trouvees: Vec<Value> = vec![];
+    if let Ok(annonces) = mdns.browse("_prusalink._tcp.local.") {
+        let fin = Instant::now() + Duration::from_secs(4);
+        while let Ok(evenement) = annonces.recv_deadline(fin) {
+            let mdns_sd::ServiceEvent::ServiceResolved(s) = evenement else { continue };
+            // l’IPv4, celle que l’imprimante affiche dans Réglages › Réseau
+            let Some(ip) = s.get_addresses_v4().into_iter().next() else { continue };
+            let adresse = if s.get_port() == 80 { ip.to_string() } else { format!("{ip}:{}", s.get_port()) };
+            if !trouvees.iter().any(|t| t["adresse"] == adresse.as_str()) {
+                trouvees.push(json!({ "nom": mdns_sd::instance_name_unescaped(s.get_fullname()), "adresse": adresse }));
+            }
         }
     }
     let _ = mdns.shutdown();
-    Ok(trouvees)
+    trouvees
+}
+
+/// Les adresses IPv4 privées de cet ordinateur (Wi-Fi, Ethernet), sans la boucle locale ni les VPN (point à point).
+fn adresses_locales() -> Vec<Ipv4Addr> {
+    let mut adresses: Vec<Ipv4Addr> = if_addrs::get_if_addrs()
+        .unwrap_or_default()
+        .into_iter()
+        .filter(|i| i.is_oper_up() && !i.is_p2p())
+        .filter_map(|i| match i.ip() {
+            IpAddr::V4(ip) if ip.is_private() => Some(ip),
+            _ => None,
+        })
+        .collect();
+    adresses.sort();
+    adresses.dedup();
+    adresses
+}
+
+/// Les voisins qui répondent comme PrusaLink, parmi les 254 adresses du réseau de chaque adresse de cet ordinateur.
+/// Rien ne sort du réseau local, et ni la clé ni le mot de passe ne sont envoyés.
+// shortcut: seul le /24 de chaque adresse est balayé ; sur un réseau plus large (/16), l'adresse se saisit à la main.
+fn balayer(ordinateur: &[Ipv4Addr]) -> Vec<String> {
+    let mut voisins: Vec<Ipv4Addr> = ordinateur
+        .iter()
+        .flat_map(|ip| {
+            let [a, b, c, _] = ip.octets();
+            (1..=254).map(move |d| Ipv4Addr::new(a, b, c, d))
+        })
+        .filter(|v| !ordinateur.contains(v))
+        .collect();
+    voisins.sort();
+    voisins.dedup();
+    // une adresse vide ne répond pas : 400 ms pour se connecter, puis 1,5 s au plus pour la réponse ; 4 adresses par fil
+    let agent: ureq::Agent = ureq::Agent::config_builder()
+        .timeout_connect(Some(Duration::from_millis(400)))
+        .timeout_global(Some(Duration::from_millis(1500)))
+        .http_status_as_error(false)
+        .build()
+        .into();
+    std::thread::scope(|s| {
+        let fils: Vec<_> = voisins
+            .chunks(4)
+            .map(|groupe| {
+                let agent = &agent;
+                s.spawn(move || groupe.iter().map(Ipv4Addr::to_string).filter(|ip| est_prusalink(agent, ip)).collect::<Vec<_>>())
+            })
+            .collect();
+        fils.into_iter().flat_map(|f| f.join().unwrap_or_default()).collect()
+    })
+}
+
+/// PrusaLink refuse /api/version sans mot de passe, avec son domaine d'authentification « Printer API »
+/// (lib/WUI/nhttp/status_page.h) : c'est ce refus qui le reconnaît.
+fn est_prusalink(agent: &ureq::Agent, adresse: &str) -> bool {
+    agent.get(format!("http://{adresse}/api/version")).call().is_ok_and(|r| {
+        r.status() == 401
+            && r.headers().get("www-authenticate").and_then(|v| v.to_str().ok()).is_some_and(|v| v.contains("\"Printer API\""))
+    })
 }
 
 /// Un nom que l’imprimante accepte : lettres, chiffres, « - », « _ » et « . » (le reste devient « _ »), extension
@@ -314,6 +395,23 @@ mod tests {
 
         let (adresse, _) = fausse_imprimante("HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\nConnection: close\r\n\r\n");
         assert_eq!(super::associer(&adresse, "123456").unwrap(), None);
+    }
+
+    #[test]
+    fn prusalink_reconnu_par_son_refus() {
+        let agent: ureq::Agent = ureq::Agent::config_builder().http_status_as_error(false).build().into();
+        let (adresse, fil) = fausse_imprimante(
+            "HTTP/1.1 401 Unauthorized\r\nWWW-Authenticate: Digest realm=\"Printer API\", nonce=\"0000000000000001\", stale=false\r\nContent-Length: 0\r\nConnection: close\r\n\r\n",
+        );
+        assert!(super::est_prusalink(&agent, &adresse));
+        assert_eq!(fil.join().unwrap(), "GET /api/version HTTP/1.1");
+        // une box ou un NAS qui demande aussi un mot de passe n'est pas une imprimante
+        let (adresse, _) = fausse_imprimante("HTTP/1.1 401 Unauthorized\r\nWWW-Authenticate: Basic realm=\"Freebox\"\r\nContent-Length: 0\r\nConnection: close\r\n\r\n");
+        assert!(!super::est_prusalink(&agent, &adresse));
+        let (adresse, _) = fausse_imprimante("HTTP/1.1 200 OK\r\nContent-Length: 2\r\nConnection: close\r\n\r\n{}");
+        assert!(!super::est_prusalink(&agent, &adresse));
+        // les réseaux de l'ordinateur : seulement des IPv4 privées
+        assert!(super::adresses_locales().iter().all(|ip| ip.is_private()));
     }
 
     use super::{nom_sur, USB};
