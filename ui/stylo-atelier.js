@@ -1,0 +1,222 @@
+/* L'atelier de l'onglet Stylo (plan « atelier » A1) : ce qui tient à la mise en page et ne connaît pas le projet.
+   - les icônes des boutons (attribut data-icone), dessinées ici, sans marque ni logo ;
+   - les menus : un bouton aria-haspopup="menu" ouvre son menu (aria-controls) ; Échap le ferme, les flèches y circulent ;
+   - les poignées entre la vue et les panneaux : glisser, double-clic (largeur d'origine), flèches au clavier ; de 220 px à
+     45 % de la fenêtre ; largeurs et replis gardés (« pf-stylo-largeurs ») ; sous 900 px, la scène se replie d'elle-même ;
+   - la bascule Préparer | Aperçu, et Tab quand le focus est sur la feuille ou sur le tracé (comme PrusaSlicer).
+   Page seulement (DOM). Utilise $ et memoire de app.js. */
+globalThis.StyloAtelier = (() => {
+  const ICONES = {
+    projet: '<path d="M3 6h6l2 2h10v11H3z"/>',
+    nouveau: '<path d="M6 3h8l4 4v14H6zM14 3v4h4M12 11v6M9 14h6"/>',
+    enregistrer: '<path d="M5 4h11l3 3v13H5zM8 4v5h7V4M8 20v-6h8v6"/>',
+    exporter: '<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>',
+    annuler: '<path d="M9 14L4 9l5-5M4 9h11a5 5 0 0 1 0 10h-4"/>',
+    retablir: '<path d="M15 14l5-5-5-5M20 9H9a5 5 0 0 0 0 10h4"/>',
+    ajouter: '<path d="M12 5v14M5 12h14"/>',
+    image: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 16l5-5 4 4 3-3 6 6"/><circle cx="16" cy="9" r="1.5"/>',
+    texte: '<path d="M5 7V4h14v3M12 4v16M9 20h6"/>',
+    svg: '<path d="M4 20l4-1L19 8l-3-3L5 16zM14 7l3 3"/>',
+    photo: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 16l5-5 4 4 3-3 6 6"/><circle cx="16" cy="9" r="1.5"/>',
+    dupliquer: '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M4 16V6a2 2 0 0 1 2-2h10"/>',
+    supprimer: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>',
+    centrer: '<circle cx="12" cy="12" r="3"/><path d="M12 2v5M12 17v5M2 12h5M17 12h5"/>',
+    preparer: '<path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/>',
+    apercu: '<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+    reglages: '<path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/>',
+    'chevron-g': '<path d="M15 6l-6 6 6 6"/>',
+    'chevron-d': '<path d="M9 6l6 6-6 6"/>',
+    menu: '<circle cx="5" cy="12" r="1.6" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none"/><circle cx="19" cy="12" r="1.6" fill="currentColor" stroke="none"/>',
+    oeil: '<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3" fill="currentColor"/>',
+    'oeil-ferme': '<path d="M3 3l18 18M10.6 6.1A9.8 9.8 0 0 1 12 6c6 0 10 6 10 6a17 17 0 0 1-3.2 3.8M6.2 7.6C3.6 9.5 2 12 2 12s4 6 10 6a9.6 9.6 0 0 0 4.2-1"/>',
+    cadenas: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
+    'cadenas-ouvert': '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 7.5-2"/>',
+    plateau: '<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8"/>',
+    envoyer: '<path d="M12 19V5M5 12l7-7 7 7"/>',
+    lire: '<path d="M7 4l13 8-13 8z" fill="currentColor"/>',
+    pause: '<path d="M7 4h4v16H7zM13 4h4v16h-4z" fill="currentColor"/>',
+    trier: '<path d="M4 6h16M7 12h10M10 18h4"/>',
+    renommer: '<path d="M4 20h4L18 10l-4-4L4 16zM14 6l4 4"/>',
+    monter: '<path d="M12 19V5M6 11l6-6 6 6"/>',
+    descendre: '<path d="M12 5v14M6 13l6 6 6-6"/>',
+    retirer: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>',
+    retour: '<path d="M9 5L4 10l5 5M4 10h11a5 5 0 0 1 0 10h-4"/>',
+    // A3 : les pages de réglages
+    etoile: '<path d="M12 3l2.7 5.6 6.1.8-4.4 4.3 1 6.1L12 17l-5.4 2.8 1-6.1-4.4-4.3 6.1-.8z"/>',
+    'etoile-pleine': '<path d="M12 3l2.7 5.6 6.1.8-4.4 4.3 1 6.1L12 17l-5.4 2.8 1-6.1-4.4-4.3 6.1-.8z" fill="currentColor"/>',
+    chercher: '<circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/>',
+    fermer: '<path d="M6 6l12 12M18 6L6 18"/>',
+    trace: '<path d="M3 17c3-8 6-8 8-3s5 5 10-6"/>',
+    stylo: '<path d="M4 20l2-6L16 4l4 4-10 10zM14 6l4 4"/>',
+    vitesse: '<path d="M4 17a8 8 0 1 1 16 0"/><path d="M12 17l4-5"/>',
+    chemin: '<circle cx="5" cy="18" r="2"/><circle cx="19" cy="6" r="2"/><path d="M7 18h6a3 3 0 0 0 0-6h-2a3 3 0 0 1 0-6h6"/>',
+    courbe: '<path d="M4 18C4 8 20 16 20 6"/><circle cx="4" cy="18" r="1.5"/><circle cx="20" cy="6" r="1.5"/>',
+    couleurs: '<circle cx="9" cy="9" r="5"/><circle cx="15" cy="9" r="5"/><circle cx="12" cy="15" r="5"/>',
+    cube: '<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9"/>',
+    trousse: '<rect x="3" y="8" width="18" height="11" rx="2"/><path d="M9 8V6a3 3 0 0 1 6 0v2M3 13h18"/>',
+    pointe: '<path d="M12 21l-4-7V4h8v10zM8 14h8"/>',
+    marges: '<rect x="4" y="3" width="16" height="18" rx="2"/><rect x="8" y="7" width="8" height="10"/>',
+    // A4 : les nouveaux types d'objet
+    forme: '<circle cx="9" cy="9" r="5"/><rect x="11" y="11" width="9" height="9" rx="1"/>',
+    icone: '<path d="M12 3l2.7 5.6 6.1.8-4.4 4.3 1 6.1L12 17l-5.4 2.8 1-6.1-4.4-4.3 6.1-.8z"/>',
+    '3d': '<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9"/>',
+  };
+  /** Une icône (24 × 24, trait de 2), décorative : le libellé est à côté. */
+  function icone(nom) {
+    const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    s.setAttribute('viewBox', '0 0 24 24');
+    s.setAttribute('aria-hidden', 'true');
+    s.setAttribute('fill', 'none');
+    s.setAttribute('stroke', 'currentColor');
+    s.setAttribute('stroke-width', '2');
+    s.setAttribute('stroke-linecap', 'round');
+    s.setAttribute('stroke-linejoin', 'round');
+    s.classList.add('ic');
+    s.innerHTML = ICONES[nom] || ''; // chemins fixes, écrits ici
+    return s;
+  }
+  function iconer(racine = document) {
+    for (const b of racine.querySelectorAll('[data-icone]')) if (!b.querySelector(':scope > svg.ic')) b.prepend(icone(b.dataset.icone));
+  }
+
+  /* ---------- Menus ---------- */
+  const elements = (menu) => [...menu.querySelectorAll('[role="menuitem"]')].filter((b) => !b.disabled && !b.hidden);
+  function fermerMenus(sauf = null) {
+    for (const b of document.querySelectorAll('[aria-haspopup="menu"][aria-expanded="true"]')) {
+      if (b === sauf) continue;
+      b.setAttribute('aria-expanded', 'false');
+      document.getElementById(b.getAttribute('aria-controls')).hidden = true;
+    }
+  }
+  // Un menu se pose sous son bouton (au-dessus s'il n'y a pas la place), toujours dans la fenêtre : en position fixe, il
+  // n'est pas coupé par un panneau qui défile
+  function placer(bouton, menu) {
+    const b = bouton.getBoundingClientRect(), m = menu.getBoundingClientRect();
+    const gauche = menu.classList.contains('a-droite') ? b.right - m.width : b.left;
+    let haut = b.bottom + 4;
+    if (haut + m.height > innerHeight - 4 && b.top - m.height - 4 > 4) haut = b.top - m.height - 4;
+    menu.style.left = `${Math.max(4, Math.min(gauche, innerWidth - m.width - 4))}px`;
+    menu.style.top = `${Math.max(4, haut)}px`;
+  }
+  function ouvrirMenu(bouton, focus = true) {
+    fermerMenus(bouton);
+    const menu = document.getElementById(bouton.getAttribute('aria-controls'));
+    bouton.setAttribute('aria-expanded', 'true');
+    menu.hidden = false;
+    placer(bouton, menu);
+    bouton.dispatchEvent(new CustomEvent('menu-ouvert'));
+    if (focus) elements(menu)[0]?.focus();
+  }
+  document.addEventListener('click', (e) => {
+    const bouton = e.target.closest('[aria-haspopup="menu"]');
+    if (bouton) {
+      if (bouton.getAttribute('aria-expanded') === 'true') fermerMenus();
+      else ouvrirMenu(bouton, e.detail === 0); // au clavier, le focus va au premier élément
+      return;
+    }
+    // un choix dans un menu le ferme ; un clic ailleurs aussi
+    if (!e.target.closest('[role="menu"]') || e.target.closest('[role="menuitem"]')) fermerMenus();
+  });
+  document.addEventListener('keydown', (e) => {
+    const ouvert = document.querySelector('[aria-haspopup="menu"][aria-expanded="true"]');
+    // Échap ferme d'abord un menu ouvert, où que soit le focus (ouvert à la souris, il reste sur le bouton) : pas aussi
+    // l'« Échap » de la feuille, qui défait le choix de l'objet
+    if (e.key === 'Escape' && ouvert) { e.preventDefault(); e.stopImmediatePropagation(); fermerMenus(); ouvert.focus(); return; }
+    const menu = e.target.closest('[role="menu"]');
+    if (!menu) return;
+    const liste = elements(menu), i = liste.indexOf(document.activeElement);
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); liste[(i + (e.key === 'ArrowDown' ? 1 : -1) + liste.length) % liste.length]?.focus(); }
+    else if (e.key === 'Tab') fermerMenus();
+  });
+  // ce qui bouge sous un menu ouvert le ferme (il resterait posé au mauvais endroit)
+  addEventListener('scroll', (e) => {
+    for (const b of document.querySelectorAll('[aria-haspopup="menu"][aria-expanded="true"]')) if (e.target === document || e.target.contains?.(b)) fermerMenus();
+  }, true);
+  addEventListener('resize', () => fermerMenus());
+
+  /* ---------- Largeurs et replis ---------- */
+  const CLE = 'pf-stylo-largeurs', ORIGINE = { g: 250, d: 320 }, MIN = 220, PAS = 16, ETROIT = 900;
+  let etat;
+  try { etat = { ...ORIGINE, gReplie: false, dReplie: false, ...JSON.parse(memoire.lire(CLE) || '{}') }; } catch { etat = { ...ORIGINE, gReplie: false, dReplie: false }; }
+  const atelier = $('#styloAtelier');
+  const max = () => Math.max(MIN, Math.round(window.innerWidth * 0.45));
+  const borner = (v) => Math.round(Math.min(max(), Math.max(MIN, Number(v) || MIN)));
+  const garder = () => memoire.ecrire(CLE, JSON.stringify(etat));
+  const POIGNEES = { g: [$('#styloPoigneeScene'), $('#styloScene'), $('#styloReplierScene'), 'scene-repliee'],
+    d: [$('#styloPoigneePanneau'), $('#styloPanneau'), $('#styloReplierPanneau'), 'panneau-replie'] };
+  // sous 900 px, la scène se replie d'elle-même ; dépliée à la main, elle le reste jusqu'à ce que la fenêtre s'élargisse
+  let deplieEtroite = false;
+  const etroite = () => window.innerWidth < ETROIT;
+  const replie = (cote) => (cote === 'g' ? etat.gReplie || (etroite() && !deplieEtroite) : etat.dReplie);
+  function appliquer() {
+    for (const [cote, [poignee, panneau, bouton, classe]] of Object.entries(POIGNEES)) {
+      const v = borner(etat[cote]), r = replie(cote);
+      atelier.style.setProperty('--' + cote, v + 'px');
+      atelier.classList.toggle(classe, r);
+      panneau.classList.toggle('replie', r);
+      bouton.setAttribute('aria-expanded', String(!r));
+      bouton.setAttribute('aria-label', cote === 'g' ? (r ? L('Déplier la scène', 'Unfold the scene') : L('Replier la scène', 'Fold the scene'))
+        : (r ? L('Déplier le panneau', 'Unfold the panel') : L('Replier le panneau', 'Fold the panel')));
+      poignee.setAttribute('aria-valuemin', MIN);
+      poignee.setAttribute('aria-valuemax', max());
+      poignee.setAttribute('aria-valuenow', r ? 44 : v);
+      poignee.setAttribute('aria-disabled', String(r));
+    }
+  }
+  for (const [cote, [poignee, , bouton]] of Object.entries(POIGNEES)) {
+    const poser = (v) => { etat[cote] = borner(v); appliquer(); };
+    poignee.addEventListener('pointerdown', (e) => {
+      if (replie(cote)) return;
+      e.preventDefault();
+      poignee.setPointerCapture(e.pointerId);
+      poignee.classList.add('tiree');
+      const bouger = (m) => { const r = atelier.getBoundingClientRect(); poser(cote === 'g' ? m.clientX - r.left : r.right - m.clientX); };
+      const fin = () => { poignee.classList.remove('tiree'); poignee.removeEventListener('pointermove', bouger); garder(); };
+      poignee.addEventListener('pointermove', bouger);
+      poignee.addEventListener('pointerup', fin, { once: true });
+      poignee.addEventListener('pointercancel', fin, { once: true });
+    });
+    poignee.addEventListener('dblclick', () => { if (!replie(cote)) { poser(ORIGINE[cote]); garder(); } });
+    poignee.addEventListener('keydown', (e) => {
+      if (replie(cote)) return;
+      // vers la droite : la scène s'élargit, le panneau rétrécit
+      const d = { ArrowRight: PAS, ArrowLeft: -PAS }[e.key], v = etat[cote];
+      if (d) poser(v + (cote === 'g' ? d : -d));
+      else if (e.key === 'Home') poser(MIN);
+      else if (e.key === 'End') poser(max());
+      else if (e.key === 'Enter') poser(ORIGINE[cote]);
+      else return;
+      e.preventDefault();
+      garder();
+    });
+    bouton.addEventListener('click', () => {
+      if (cote === 'g' && etroite() && !etat.gReplie) deplieEtroite = !deplieEtroite; // repli d'office : pas gardé
+      else { etat[cote + 'Replie'] = !etat[cote + 'Replie']; garder(); }
+      appliquer();
+    });
+  }
+  addEventListener('resize', () => { if (!etroite()) deplieEtroite = false; appliquer(); });
+  appliquer();
+
+  /* ---------- Préparer | Aperçu ---------- */
+  let surVue = () => {}, courante = 'preparer';
+  function vue(nom) {
+    courante = nom === 'apercu' ? 'apercu' : 'preparer';
+    $('#styloVuePreparer').hidden = courante !== 'preparer';
+    $('#styloVueApercu').hidden = courante !== 'apercu';
+    for (const b of document.querySelectorAll('[data-vue-centre]')) b.setAttribute('aria-pressed', String(b.dataset.vueCentre === courante));
+    surVue(courante);
+  }
+  for (const b of document.querySelectorAll('[data-vue-centre]')) b.addEventListener('click', () => vue(b.dataset.vueCentre));
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Tab' || e.shiftKey || e.metaKey || e.ctrlKey || e.altKey || $('#stylo').hidden) return;
+    const ici = document.activeElement;
+    if (ici !== $('#styloFeuille') && ici !== $('#styloApercu')) return;
+    e.preventDefault();
+    vue(courante === 'apercu' ? 'preparer' : 'apercu');
+    (courante === 'apercu' ? $('#styloApercu') : $('#styloFeuille')).focus();
+  });
+
+  iconer();
+  return { icone, iconer, fermerMenus, vue, courante: () => courante, surVue: (f) => { surVue = f; } };
+})();

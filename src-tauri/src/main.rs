@@ -87,6 +87,15 @@ fn main() {
             stylo::stylo_envoyer,
             stylo::stylo_enregistrer,
             stylo::stylo_projet_enregistrer,
+            stylo::stylo_projet_lire,
+            stylo::stylo_fichiers_existent,
+            stylo::stylo_sauvegarde_ecrire,
+            stylo::stylo_sauvegarde_lire,
+            stylo::stylo_sauvegarde_effacer,
+            stylo::stylo_modifie,
+            stylo::stylo_fermer,
+            stylo::stylo_fermeture_question,
+            stylo::stylo_a_ouvrir,
             firmware::firmware_versions,
             firmware::firmware_cles,
             firmware::firmware_copier,
@@ -110,6 +119,34 @@ fn main() {
             themes::themes_cle,
             langue
         ])
-        .run(tauri::generate_context!())
-        .expect("impossible de démarrer OneDrop PrintForge");
+        // un projet du Stylo pas enregistré : la fenêtre demande avant de se fermer (stylo.rs)
+        .on_window_event(|fenetre, evenement| {
+            if let tauri::WindowEvent::CloseRequested { api, .. } = evenement {
+                use tauri::Manager;
+                if !stylo::fermeture_demandee(fenetre.app_handle()) {
+                    api.prevent_close();
+                }
+            }
+        })
+        // « Ouvrir avec » sous Windows et Linux : le projet est dans la ligne de commande
+        .setup(|app| {
+            stylo::confier(app.handle(), std::env::args().skip(1).map(std::path::PathBuf::from));
+            Ok(())
+        })
+        .build(tauri::generate_context!())
+        .expect("impossible de démarrer OneDrop PrintForge")
+        .run(|app, evenement| {
+            // ⌘Q (ou quitter depuis le Dock) ne passe pas par la fermeture de la fenêtre : même question, mêmes 3 s. Une
+            // sortie voulue par l'application (mise à jour : un code est donné) n'est pas retenue, la sauvegarde garde tout.
+            if let tauri::RunEvent::ExitRequested { api, code: None, .. } = &evenement {
+                if !stylo::fermeture_demandee(app) {
+                    api.prevent_exit();
+                }
+            }
+            // « Ouvrir avec » sur Mac : le Finder confie le projet à l'application, ouverte ou non
+            #[cfg(target_os = "macos")]
+            if let tauri::RunEvent::Opened { urls } = &evenement {
+                stylo::confier(app, urls.iter().filter_map(|u| u.to_file_path().ok()));
+            }
+        });
 }

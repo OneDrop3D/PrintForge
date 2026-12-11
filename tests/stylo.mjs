@@ -6,7 +6,8 @@ import vm from 'node:vm';
 import { fileURLToPath } from 'node:url';
 
 const ici = path.dirname(fileURLToPath(import.meta.url)), ui = path.join(ici, '..', 'ui');
-for (const f of ['stylo-police.js', 'stylo-geo.js']) vm.runInThisContext(fs.readFileSync(path.join(ui, f), 'utf8'), { filename: f });
+for (const f of ['stylo-police.js', 'stylo-geo.js', 'stylo-temps.js']) vm.runInThisContext(fs.readFileSync(path.join(ui, f), 'utf8'), { filename: f });
+vm.runInThisContext(fs.readFileSync(path.join(ui, 'stylo-vignette.js'), 'utf8'), { filename: 'stylo-vignette.js' }); // les vignettes du fichier, comme dans la page
 const G = globalThis.StyloGeo;
 
 const resultats = [];
@@ -339,17 +340,32 @@ essai('composer : objets placés, tournés, rognés, rangés par stylo ; feuille
   assert.equal(G.composer({ orientation: 'portrait', objets: [{ id: 9, type: 'texte', x: 74, y: 90, echelle: 0.5, angle: 0 }], stylos: STYLOS }, new Map([[9, lourd]])).trop, true);
 });
 
-essai('Projet : relu, vérifié, et le même G-code une fois rouvert', () => {
-  const projet = { format: 'pfstylo', version: G.PROJET_VERSION, orientation: 'paysage', stylos: STYLOS, attribution: {},
-    objets: [{ id: 3, type: 'texte', texte: 'Bonjour', hauteur: 12, interligne: 1.6, alignement: 'gauche', x: 120, y: 70, echelle: 1, angle: 30, stylo: 2 }], contenus: {} };
-  const gcode = (p) => G.composer({ ...p, genere_par: 'essai' }, new Map(p.objets.map((o) => [o.id, G.formeTexte(o.texte, o)]))).resultat.texte;
-  const relu = G.lireProjet(JSON.stringify(projet));
-  assert.equal(gcode(relu), gcode(projet));
-  assert.match(gcode(relu), /^; orientation = paysage$/m);
-  for (const [faux, raison] of [['{', 'format'], [JSON.stringify({ ...projet, format: 'autre' }), 'format'], [JSON.stringify({ ...projet, version: 99 }), 'version'],
-    [JSON.stringify({ ...projet, objets: [{ ...projet.objets[0], x: 'a' }] }), 'contenu'], [JSON.stringify({ ...projet, stylos: [] }), 'contenu'],
-    [JSON.stringify({ ...projet, objets: [{ id: 4, type: 'photo', x: 0, y: 0, echelle: 1, angle: 0, contenu: 'absent' }] }), 'contenu']])
+essai('Projet : relu, vérifié, et le même G-code une fois rouvert ; version 1 en un plateau, version 2 à plusieurs plateaux', () => {
+  const objet = { id: 3, type: 'texte', texte: 'Bonjour', hauteur: 12, interligne: 1.6, alignement: 'gauche', x: 120, y: 70, echelle: 1, angle: 30, stylo: 2 };
+  const v1 = { format: 'pfstylo', version: 1, orientation: 'paysage', stylos: STYLOS, attribution: {}, objets: [objet], contenus: {} };
+  const gcode = (q) => G.composer({ ...q, genere_par: 'essai' }, new Map(q.objets.map((o) => [o.id, G.formeTexte(o.texte, o)]))).resultat.texte;
+  // un projet de la 0.1.16 (version 1) : un seul plateau, le même G-code
+  const relu = G.lireProjet(JSON.stringify(v1));
+  assert.equal(relu.version, G.PROJET_VERSION);
+  assert.equal(relu.plateaux.length, 1);
+  assert.equal(gcode(relu.plateaux[0]), gcode(v1));
+  assert.match(gcode(relu.plateaux[0]), /^; orientation = paysage$/m);
+  // version 2 : deux plateaux, chacun ses stylos et son sens ; le plateau choisi
+  const v2 = { format: 'pfstylo', version: 2, nom: 'Cartes', plateau: 8, contenus: {}, plateaux: [
+    { id: 7, nom: 'Recto', orientation: 'paysage', stylos: STYLOS, attribution: {}, objets: [objet] },
+    { id: 8, nom: 'Verso', orientation: 'portrait', stylos: [STYLOS[0]], attribution: {}, objets: [{ ...objet, id: 4, texte: 'Merci' }] }] };
+  const deux = G.lireProjet(JSON.stringify(v2));
+  assert.deepEqual([deux.nom, deux.plateau, deux.plateaux.map((q) => q.nom)], ['Cartes', 8, ['Recto', 'Verso']]);
+  assert.equal(gcode(deux.plateaux[0]), gcode(v1));
+  for (const [faux, raison] of [['{', 'format'], [JSON.stringify({ ...v1, format: 'autre' }), 'format'], [JSON.stringify({ ...v1, version: 99 }), 'version'],
+    [JSON.stringify({ ...v1, objets: [{ ...objet, x: 'a' }] }), 'contenu'], [JSON.stringify({ ...v1, stylos: [] }), 'contenu'],
+    [JSON.stringify({ ...v1, objets: [{ id: 4, type: 'photo', x: 0, y: 0, echelle: 1, angle: 0, contenu: 'absent' }] }), 'contenu'],
+    [JSON.stringify({ ...v2, plateaux: [] }), 'contenu'],
+    [JSON.stringify({ ...v2, plateaux: [v2.plateaux[0], { ...v2.plateaux[1], objets: [objet] }] }), 'contenu'], // le même objet sur deux plateaux
+    [JSON.stringify({ ...v2, plateaux: Array.from({ length: G.PLATEAUX_MAX + 1 }, (_, i) => ({ ...v2.plateaux[1], id: i, objets: [] })) }), 'contenu']])
     assert.throws(() => G.lireProjet(faux), new RegExp(raison));
+  // un plateau choisi qui n'existe pas : le premier
+  assert.equal(G.lireProjet(JSON.stringify({ ...v2, plateau: 99 })).plateau, 7);
 });
 
 essai('Paysage : le dessin tourne, son bord gauche va au fond', () => {
@@ -457,7 +473,10 @@ essai('Profils : bornés, Z et vitesses dans le contrat', () => {
 essai('Fichier : M73 tous les 5 % de la longueur, X/Y dans la boîte, trajets en G0', () => {
   const traits = Array.from({ length: 40 }, (_, i) => ({ points: [[10, 10 + i * 4], [130, 10 + i * 4]], ferme: false }));
   const { texte, plan } = G.fichier({ stylos: [{ nom: 'Noir', couleur: '000000', profil: 'feutre_fin', traits }] });
-  const pct = [...texte.matchAll(/^M73 P(\d+) R(\d+)$/gm)].map((m) => Number(m[1]));
+  // un M73 de plus juste après chaque M2021 : même P que celui d'avant, R sans le calage fait ; mis à part pour les 5 %
+  assert.ok([...texte.matchAll(/^M73 P(\d+) R(\d+)\nM2021 .*\nM73 P(\d+) R(\d+)$/gm)].every((m) => m[1] === m[3] && Number(m[4]) <= Number(m[2])));
+  assert.equal(texte.match(/^M2021 .*\nM73 /gm).length, texte.match(/^M2021 /gm).length);
+  const pct = [...texte.replace(/^(M2021 .*\n)M73 .*\n/gm, '$1').matchAll(/^M73 P(\d+) R(\d+)$/gm)].map((m) => Number(m[1]));
   assert.equal(pct[0], 0);
   assert.equal(pct.at(-1), 100);
   assert.ok(pct.length >= 20, `${pct.length} M73`);
@@ -469,23 +488,29 @@ essai('Fichier : M73 tous les 5 % de la longueur, X/Y dans la boîte, trajets en
   proche(plan.longueur, 40 * 120, 1e-9);
 });
 
-// Les lignes « ; reglage_… » (§10.5) : des commentaires en plus, juste avant M862.3 ; sans elles, le fichier d'avant
-const REGLAGE = /^; reglage_[a-z0-9_]+ = .+$/;
+// Les lignes « ; reglage_… » (§10.5), puis les blocs de vignettes (contrat §1.3) : des commentaires en plus, juste avant M862.3 ;
+// sans eux, le fichier d'avant
+const REGLAGE = /^; reglage_[a-z0-9_]+ = .+$/, VIGNETTE = /^; (thumbnail(_QOI)? (begin \d+x\d+ \d+|end)|[A-Za-z0-9+/=]{1,78})$/;
 function sansReglages(texte) {
   const l = texte.split('\n'), i = l.findIndex((x) => REGLAGE.test(x)), j = l.indexOf('M862.3 P "COREONE"');
-  assert.ok(i > 0 && /^; estimated printing time/.test(l[i - 1]) && l.slice(i, j).every((x) => REGLAGE.test(x)), 'les réglages juste après les lignes du contrat');
+  let k = i;
+  while (REGLAGE.test(l[k])) k++;
+  assert.ok(i > 0 && /^; estimated printing time/.test(l[i - 1]) && k > i, 'les réglages juste après les lignes du contrat');
+  assert.ok(l.slice(k, j).every((x) => VIGNETTE.test(x)) && (k === j || (/^; thumbnail_QOI begin 313x173 \d+$/.test(l[k]) && l[j - 1] === '; thumbnail end')),
+    'puis les vignettes, juste avant M862.3');
   assert.ok(!l.slice(j).some((x) => x.startsWith(';')), 'aucun commentaire après l’en-tête');
   return [...l.slice(0, i), ...l.slice(j)].join('\n');
 }
 const reglage = (texte, nom) => (new RegExp(`^; reglage_${nom} = (.*)$`, 'm').exec(texte) || [])[1];
 
-essai('Fichier de référence : l’exemple du contrat (§1.6), octet pour octet (les lignes « ; reglage_ » mises à part)', () => {
+essai('Fichier de référence : l’exemple du contrat (§1.6), octet pour octet (les lignes « ; reglage_ » et les vignettes mises à part)', () => {
   const P = G.PROFILS;
   const { texte } = G.fichier({ orientation: 'portrait', genere_par: 'OneDrop PrintForge 0.1.14', stylos: [
     { nom: 'Noir', couleur: '000000', profil: 'feutre_fin', ...P.feutre_fin, traits: [{ points: [[40, 60], [100, 60], [100, 120], [40, 120], [40, 60]], ferme: true }] },
     { nom: 'Rouge', couleur: 'E53935', profil: 'bille', ...P.bille, traits: [{ points: [[100, 120], [40, 60]], ferme: false }] },
   ] });
   assert.equal(sansReglages(texte), fs.readFileSync(path.join(ici, 'stylo-exemple.gcode'), 'utf8'));
+  assert.match(texte, /^; thumbnail_QOI begin 313x173 \d+$/m, 'avec ses vignettes');
   // les valeurs d'origine, écrites en clair
   assert.deepEqual(texte.split('\n').filter((l) => REGLAGE.test(l)).slice(0, 9), ['; reglage_profil_trace = normal', '; reglage_allure = normal', '; reglage_raccord = oui',
     '; reglage_distance_raccord_pointes = 1.00', '; reglage_trait_minimal_pointes = 1.00', '; reglage_precision_mm = 0.05', '; reglage_ordre = plus_court_chemin',

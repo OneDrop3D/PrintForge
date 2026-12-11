@@ -4,7 +4,8 @@
    Les calculs sont dans stylo-geo.js ; l'état (objets, formes, stylos) et l'annulation sont dans stylo.js, qui donne
    « api » : cadre(), objets(), forme(id), choisi(), choisir(id), couleur(objet, couleur d'origine), image(objet) (l'image
    à montrer dessous, ou null), changer(id, valeurs) pendant un geste, fin(genre) à la fin d'un geste, ecrire(id) au
-   double-clic d'un texte. */
+   double-clic d'un texte. Un objet verrouillé (o.bloque) n'est ni choisi ni déplacé sur la feuille : on le choisit dans la
+   scène, son cadre est alors gris et sans poignées. */
 globalThis.StyloEditeur = function StyloEditeur(canvas, api) {
   const G = StyloGeo, x = canvas.getContext('2d');
   const POIGNEE = 9, TOURNE = 30, ACCROCHE = 1; // px, px, mm
@@ -30,13 +31,22 @@ globalThis.StyloEditeur = function StyloEditeur(canvas, api) {
     ajuste = false;
     dessiner();
   }
+  // La taille de la toile suit son cadre au prochain dessin, jamais pendant la notification du ResizeObserver : y
+  // mesurer (getBoundingClientRect force la mise en page) et changer l'image pouvait faire changer de taille un autre
+  // élément observé dans la même image, ce que WebKit dit « ResizeObserver loop completed with undelivered notifications »
+  let tailleEnRoute = false;
   new ResizeObserver(() => {
-    dpr = Math.max(1, window.devicePixelRatio || 1);
-    const r = canvas.getBoundingClientRect();
-    if (!r.width || !r.height) return;
-    canvas.width = Math.round(r.width * dpr);
-    canvas.height = Math.round(r.height * dpr);
-    if (ajuste) ajuster(); else dessiner();
+    if (tailleEnRoute) return;
+    tailleEnRoute = true;
+    requestAnimationFrame(() => {
+      tailleEnRoute = false;
+      dpr = Math.max(1, window.devicePixelRatio || 1);
+      const r = canvas.getBoundingClientRect();
+      if (!r.width || !r.height) return;
+      canvas.width = Math.round(r.width * dpr);
+      canvas.height = Math.round(r.height * dpr);
+      if (ajuste) ajuster(); else dessiner();
+    });
   }).observe(canvas);
 
   /* ---------- Dessin ---------- */
@@ -166,7 +176,7 @@ globalThis.StyloEditeur = function StyloEditeur(canvas, api) {
     const q = versCadre(p);
     for (const v of [...api.objets()].reverse()) {
       const g = api.forme(v.id);
-      if (v.cache || !g) continue;
+      if (v.cache || v.bloque || !g) continue;
       const m = G.matriceObjet(v), det = m[0] * m[3] - m[1] * m[2], dx = q[0] - m[4], dy = q[1] - m[5];
       const lx = (m[3] * dx - m[2] * dy) / det, ly = (-m[1] * dx + m[0] * dy) / det, marge = 6 * dpr / (k * (Number(v.echelle) || 1));
       if (Math.abs(lx) <= g.l / 2 + marge && Math.abs(ly) <= g.h / 2 + marge) return { o: v, quoi: 'deplacer' };

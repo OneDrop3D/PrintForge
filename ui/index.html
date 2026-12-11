@@ -60,12 +60,11 @@
   /* un réglage : son nom et sa saisie, la flèche « valeur du profil » à droite (place gardée), puis son aide */
   div.champ { display: grid; grid-template-columns: minmax(0, 1fr) 30px; column-gap: 4px; align-items: end; margin-top: 12px; font-size: 14px; color: var(--muet); }
   div.champ > label { display: block; min-width: 0; }
-  div.champ > label.case { margin: 0; color: var(--encre); font-size: 16px; }
+  div.champ > label.case { display: flex; gap: 8px; align-items: center; margin: 0; color: var(--encre); font-size: 16px; }
   div.champ input[type=range] { display: block; width: 100%; margin: 6px 0 0; }
   div.champ > .retour { margin-bottom: 4px; color: var(--orange-2); }
   div.champ > .retour[hidden] { display: block; visibility: hidden; }
   div.champ > .aide, div.champ > .message { grid-column: 1 / -1; margin: 2px 0 0; }
-  #stylo[data-niveau="simple"] .tous { display: none !important; }
   .choix2 { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
   .choix2 .bouton { padding: 8px 6px; }
   .choix2 .bouton[aria-pressed="true"] { background: var(--orange); border-color: var(--orange); color: #1b1412; }
@@ -80,7 +79,7 @@
   dl.limites dd { margin: 0; }
   .aide-bas { margin: 12px 0 0; }
   label.case { display: flex; gap: 8px; align-items: center; margin-top: 10px; }
-  input[type=text], input[type=password], input[type=number], select, textarea { display: block; width: 100%; max-width: 360px; margin-top: 4px;
+  input[type=text], input[type=search], input[type=password], input[type=number], select, textarea { display: block; width: 100%; max-width: 360px; margin-top: 4px;
     font: inherit; font-size: 16px; color: var(--encre); background: var(--bg); border: 1px solid var(--ligne); border-radius: 10px; padding: 7px 10px; }
   textarea { max-width: none; resize: vertical; }
   /* listes à la hauteur des champs : la liste native de WebKit, basse, serrait le texte à 16 px */
@@ -136,33 +135,170 @@
   .notes { grid-column: 1 / -1; display: grid; gap: 6px; padding: 8px 0 4px 16px; }
   .notes .ligne { margin: 0; flex-wrap: nowrap; }
   .notes select { display: inline-block; width: auto; margin: 0; }
-  /* Stylo : l'atelier, en trois colonnes qui défilent chacune ; la feuille au centre, à la hauteur de la fenêtre */
-  #stylo.vue { padding: 14px 16px; overflow: hidden; }
-  .atelier { height: 100%; display: grid; grid-template-columns: 170px minmax(0, 1fr) 340px; gap: 14px; }
-  .atelier > * { min-height: 0; overflow: auto; }
-  .outils { display: flex; flex-direction: column; gap: 10px; padding: 2px; }
-  .bouton.gros { font-size: 18px; padding: 14px 12px; border-radius: 12px; }
-  .petit { font-size: 14px; margin: 0; }
-  .outils h2 { margin: 10px 0 0; }
-  .objets { list-style: none; padding: 0; margin: 0; display: grid; gap: 6px; }
-  .objets li { min-width: 0; display: flex; align-items: center; gap: 2px; border: 1px solid var(--ligne); border-radius: 10px; padding: 3px; background: var(--carte); }
+  /* Stylo : l'atelier (plan « atelier » A1), comme PrusaSlicer 3.0 : outils en haut, scène à gauche, vue au centre,
+     panneau contextuel à droite ; des traits fins entre les zones, des poignées pour régler les largeurs */
+  #stylo.vue { padding: 0; overflow: hidden; }
+  .atelier-cadre { height: 100%; min-height: 0; display: flex; flex-direction: column; }
+  .atelier-haut { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; padding: 6px 10px; background: var(--carte); border-bottom: 1px solid var(--ligne); }
+  .bouton.outil { display: inline-flex; align-items: center; gap: 5px; padding: 5px 8px; font-size: 14px; white-space: nowrap; }
+  .bascule { position: absolute; z-index: 5; top: 10px; left: 10px; display: flex; gap: 0; padding: 3px; border-radius: 12px; background: var(--carte); border: 1px solid var(--ligne); }
+  .bascule .bouton { display: inline-flex; align-items: center; gap: 5px; padding: 5px 12px; font-size: 14px; border: 0; border-radius: 9px; background: none; }
+  .bascule .bouton[aria-pressed="true"] { background: var(--orange); color: #1b1412; }
+  .atelier-haut .modifie { font-size: 13px; padding: 0 7px; }
+  .bouton svg, .menu svg, .icone-texte svg { width: 18px; height: 18px; flex: none; }
+  .separateur { width: 1px; align-self: stretch; margin: 2px 4px; background: var(--ligne); }
+  .atelier-haut .espace { flex: 1; }
+  .projet-bouton { max-width: 230px; }
+  .projet-nom { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .chevron::after { content: ''; display: inline-block; width: 6px; height: 6px; margin: 0 2px 0 2px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: translateY(-2px) rotate(45deg); }
+  .menu-bloc { position: relative; }
+  .menu { position: fixed; z-index: 30; top: 0; left: 0; min-width: 250px; display: grid; padding: 6px; background: var(--carte);
+    border: 1px solid var(--ligne); border-radius: 10px; box-shadow: 0 10px 28px rgba(0, 0, 0, .2); transform-origin: top left; animation: sortir .14s ease-out; }
+  .menu.a-droite { transform-origin: top right; }
+  .menu[hidden] { display: none; }
+  .menu button { display: flex; align-items: center; gap: 10px; font: inherit; font-size: 15px; text-align: left; color: var(--encre); background: none; border: 0; border-radius: 8px; padding: 8px 10px; cursor: pointer; }
+  .menu button:hover:not(:disabled), .menu button:focus-visible { background: var(--bg); outline: none; }
+  .menu button:disabled { color: var(--muet); cursor: default; }
+  .menu hr { border: 0; border-top: 1px solid var(--ligne); margin: 4px 2px; }
+  @keyframes sortir { from { opacity: 0; transform: scale(.96); } to { opacity: 1; transform: none; } }
+  @media (prefers-reduced-motion: reduce) { .menu { animation: none; } }
+  #msgDessin { margin: 0; max-width: none; padding: 0 12px; }
+  #msgDessin:not(:empty) { padding: 6px 12px; background: var(--carte); border-bottom: 1px solid var(--ligne); }
+  .atelier { flex: 1; min-height: 0; display: grid; grid-template-columns: var(--g, 240px) 7px minmax(0, 1fr) 7px var(--d, 340px); }
+  .atelier.scene-repliee { --g: 44px; }
+  .atelier.panneau-replie { --d: 44px; }
+  .scene, .panneau { min-width: 0; min-height: 0; display: flex; flex-direction: column; background: var(--carte); }
+  .panneau-tete { display: flex; align-items: center; gap: 6px; min-height: 44px; padding: 6px 8px 6px 12px; border-bottom: 1px solid var(--ligne); }
+  .panneau .panneau-tete { padding: 6px 12px 6px 8px; }
+  .panneau-tete h2 { flex: 1; min-width: 0; margin: 0; font-size: 16px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .panneau-corps { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+  .scene .panneau-corps { overflow: auto; padding: 8px; }
+  .replie .panneau-corps, .replie .panneau-tete h2 { display: none; }
+  .replie .panneau-tete { justify-content: center; padding: 6px 4px; border-bottom: 0; }
+  .replie .repli svg { transform: rotate(180deg); }
+  .poignee { position: relative; cursor: col-resize; touch-action: none; background: var(--bg); }
+  .poignee::before { content: ''; position: absolute; top: 0; bottom: 0; left: 3px; width: 1px; background: var(--ligne); }
+  .poignee:hover::before, .poignee:focus-visible::before, .poignee.tiree::before { left: 2px; width: 3px; background: var(--orange); }
+  .poignee:focus-visible { outline: none; }
+  .poignee[aria-disabled="true"] { cursor: default; }
+  .poignee[aria-disabled="true"]::before { left: 3px; width: 1px; background: var(--ligne); }
+  /* la scène : le plateau, puis ses objets du dessus au dessous */
+  .plateau-noeud { display: flex; align-items: center; gap: 8px; padding: 6px 8px; font-weight: 650; border-radius: 8px; }
+  .plateau-icone svg { width: 18px; height: 18px; display: block; }
+  .objets { list-style: none; padding: 0 0 0 6px; margin: 6px 0 0; display: grid; gap: 4px; }
+  .objets li { min-width: 0; max-width: none; display: flex; align-items: center; gap: 1px; border: 1px solid var(--ligne); border-radius: 10px; padding: 2px; background: var(--carte); }
+  .objets li .icone { width: 24px; height: 24px; padding: 4px; }
+  /* le nom d'abord (une douzaine de lettres au moins à la largeur d'origine) : ⋯ ne vient qu'au survol ou au focus de la
+     ligne, ou menu ouvert ; toujours là sur un écran tactile */
+  @media (hover: hover) {
+    .objets li:not(:hover):not(:focus-within) .menu-bloc:not(:has([aria-expanded="true"])) { display: none; }
+  }
+  .objets li.tire { opacity: .5; }
+  .objets li.dessus { border-color: var(--orange); }
   .objets li.cache .objet-nom { color: var(--muet); text-decoration: line-through; }
-  .objet-nom { flex: 1 1 0; min-width: 0; font: inherit; font-size: 15px; text-align: left; color: var(--encre); background: none; border: 0; border-radius: 8px; padding: 6px 8px;
+  .objet-type svg { width: 16px; height: 16px; display: block; color: var(--muet); }
+  .objets .objet-type { padding: 0 0 0 4px; }
+  .objet-nom { flex: 1 1 0; min-width: 0; font: inherit; font-size: 15px; text-align: left; color: var(--encre); background: none; border: 0; border-radius: 8px; padding: 6px 4px 6px 5px;
     cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .objet-nom[aria-pressed="true"] { background: var(--orange); color: #1b1412; font-weight: 650; }
-  .icone { flex: none; width: 30px; height: 30px; padding: 5px; color: var(--muet); background: none; border: 0; border-radius: 8px; cursor: pointer; }
+  .objet-pastilles { display: flex; flex: none; padding: 0 3px 0 6px; }
+  .objet-pastilles .pastille { width: 11px; height: 11px; margin-left: -3px; border-radius: 4px; border: 1px solid var(--carte); }
+  .icone { flex: none; width: 26px; height: 26px; padding: 4px; color: var(--muet); background: none; border: 0; border-radius: 8px; cursor: pointer; }
   .icone:hover, .objet-nom:hover:not([aria-pressed="true"]) { background: var(--bg); color: var(--encre); }
+  .icone[aria-pressed="true"] { color: var(--encre); }
   .icone svg { display: block; width: 100%; height: 100%; }
-  .plan { display: flex; flex-direction: column; gap: 8px; overflow: hidden; border-radius: 14px; }
-  .plan.survol { outline: 3px solid var(--orange); outline-offset: -3px; }
-  .barre { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
-  .barre .espace { flex: 1; }
-  .barre label.case { margin: 0 6px 0 0; }
-  #styloFeuille { flex: 1; min-height: 240px; width: 100%; display: block; border-radius: 12px; background: var(--plaque-2); touch-action: none; }
-  #styloFeuille:focus-visible { outline: 2px solid var(--bleu); outline-offset: 2px; }
-  .plan .message { margin: 0; }
-  .panneau { display: grid; gap: 14px; align-content: start; }
-  .panneau .carte { padding: 14px 16px; }
+  .petit { font-size: 14px; margin: 0; }
+  /* au centre : la feuille (Préparer) ou le tracé (Aperçu), à toute la place */
+  .centre { position: relative; min-width: 0; min-height: 0; background: var(--plaque-2); }
+  .centre.survol { outline: 3px solid var(--orange); outline-offset: -3px; }
+  .vue-centre { position: absolute; inset: 0; display: flex; flex-direction: column; }
+  .vue-centre[hidden] { display: none; }
+  #styloFeuille, #styloApercu { flex: 1; min-height: 0; width: 100%; display: block; background: var(--plaque-2); touch-action: none; }
+  .feuille-toile { position: relative; flex: 1; min-height: 0; }
+  .feuille-toile #styloFeuille { position: absolute; inset: 0; width: 100%; height: 100%; }
+  #styloFeuille:focus-visible, #styloApercu:focus-visible { outline: 2px solid var(--bleu); outline-offset: -2px; }
+  .coin { position: absolute; top: 10px; right: 10px; display: flex; gap: 4px; }
+  .coin .bouton { padding: 4px 10px; }
+  /* A2 : la liste des plateaux défile d'elle-même ; l'avis « En rouge : hors zone » reste entier à côté (sur une ligne
+     à 1 000 px ; sur deux s'il manque de place, jamais coupé) */
+  .plateaux-liste { position: relative; display: flex; gap: 6px; flex: 0 1 auto; min-width: 0; overflow-x: auto; overflow-y: hidden; scrollbar-width: thin; }
+  /* une carte coupée par le bord l'est nettement : elle s'efface en fondu (classes posées par stylo.js) */
+  .plateaux-liste.fondu-d { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 40px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 40px), transparent); }
+  .plateaux-liste.fondu-g { -webkit-mask-image: linear-gradient(to left, #000 calc(100% - 40px), transparent); mask-image: linear-gradient(to left, #000 calc(100% - 40px), transparent); }
+  .plateaux-liste.fondu-g.fondu-d { -webkit-mask-image: linear-gradient(to right, transparent, #000 40px, #000 calc(100% - 40px), transparent);
+    mask-image: linear-gradient(to right, transparent, #000 40px, #000 calc(100% - 40px), transparent); }
+  .avis-ligne { flex: 0 1 auto; min-width: 150px; align-self: center; margin: 0 0 0 auto; padding-left: 4px; font-size: 14px; font-weight: 600; color: var(--ko); }
+  .plateaux { flex: none; display: flex; gap: 6px; padding: 6px 8px; overflow-x: auto; overflow-y: hidden; background: var(--carte); border-top: 1px solid var(--ligne); }
+  .plateau-carte { flex: none; display: grid; grid-template-columns: 38px auto; grid-template-rows: auto auto; gap: 0 8px; align-items: center; padding: 4px 10px 4px 4px;
+    font: inherit; font-size: 14px; text-align: left; color: var(--encre); background: var(--carte); border: 1px solid var(--ligne); border-radius: 10px; cursor: pointer; }
+  .plateau-carte[aria-current="true"] { border-color: var(--orange); box-shadow: inset 0 0 0 1px var(--orange); }
+  .plateau-carte canvas { grid-row: 1 / 3; width: 38px; height: 54px; border-radius: 4px; background: #fff; }
+  .plateau-carte b { font-size: 15px; }
+  .plateau-carte span { color: var(--muet); }
+  .apercu-corps { flex: 1; min-height: 0; display: flex; }
+  /* la toile posée en absolu : changer sa taille en pixels ne change pas la mise en page (pas de boucle de ResizeObserver) */
+  .apercu-toile { position: relative; flex: 1; min-width: 0; }
+  .apercu-toile #styloApercu { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .couches { flex: none; width: 44px; display: flex; flex-direction: column; align-items: center; padding: 14px 0; background: var(--carte); border-left: 1px solid var(--ligne); }
+  #styloCouche { flex: 1; width: 30px; margin: 0; writing-mode: vertical-lr; direction: rtl; accent-color: var(--orange); }
+  /* la légende, compacte comme celle de PrusaSlicer : la feuille se pose à côté ou au-dessous (stylo-apercu.js) */
+  .legende { position: absolute; top: 58px; left: 10px; width: max-content; max-width: min(230px, calc(100% - 20px)); max-height: calc(100% - 140px); overflow: auto;
+    padding: 4px 10px 6px; font-size: 14px; background: color-mix(in srgb, var(--carte) 94%, transparent); border: 1px solid var(--ligne); border-radius: 10px; }
+  .legende summary { cursor: pointer; font-weight: 650; }
+  .legende label.case { margin-top: 2px; font-size: 14px; gap: 6px; }
+  .lecture { flex: none; display: flex; gap: 8px; align-items: center; padding: 8px 10px; background: var(--carte); border-top: 1px solid var(--ligne); }
+  .lecture .bouton { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; flex: none; white-space: nowrap; }
+  #styloCurseur { flex: 1; min-width: 100px; width: auto; max-width: none; margin: 0; accent-color: var(--orange); }
+  #styloVitesse { display: inline-block; width: auto; margin: 0; }
+  .temps { flex: none; display: grid; font-size: 14px; line-height: 1.35; font-variant-numeric: tabular-nums; }
+  #styloCoucheNom { max-width: 160px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+  #styloBilan { list-style: none; padding: 0; margin: 4px 0 2px; display: grid; gap: 0; }
+  #styloBilan li { display: flex; gap: 8px; align-items: center; margin: 0; max-width: none; font-size: 14px; line-height: 1.6; }
+  #styloBilan label { flex: 1; min-width: 0; display: flex; gap: 6px; align-items: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; }
+  #styloBilan .duree { flex: none; color: var(--muet); font-variant-numeric: tabular-nums; }
+  #styloBilan li.total { display: block; margin-top: 2px; padding-top: 2px; border-top: 1px solid var(--ligne); white-space: nowrap; }
+  #styloBilan input { flex: none; margin: 0; }
+  #styloBilan .pastille { flex: none; width: 12px; height: 12px; border-radius: 4px; }
+  /* à droite : le plateau (feuille, stylos, tracé, favoris) ou l'objet choisi ; le pied reste en bas */
+  .panneau-defile { flex: 1; min-height: 0; overflow: auto; padding: 4px 14px 12px; }
+  .groupe { padding: 10px 0 12px; border-bottom: 1px solid var(--ligne); }
+  /* un message du panneau (« Stylo retiré. Annuler ») reste en vue, même quand on a défilé jusqu'aux stylos */
+  #msgReglages:not(:empty) { position: sticky; z-index: 2; top: 0; margin: 0 0 4px; padding: 8px 10px; background: var(--carte); border: 1px solid var(--ligne); border-radius: 10px; }
+  .couleurs-svg { display: grid; gap: 4px; margin-top: 6px; }
+  .couleurs-svg > div { display: grid; grid-template-columns: 22px auto minmax(0, 1fr); gap: 8px; align-items: center; }
+  .couleurs-svg select { width: 100%; max-width: none; margin: 0; }
+  .groupe:last-child { border-bottom: 0; }
+  .groupe h3, .objet-tete h3 { margin: 0 0 6px; font-size: 16px; }
+  .groupe .ligne { margin-top: 8px; }
+  .bouton-radio { position: relative; justify-content: center; margin: 0; padding: 8px 6px; border: 1px solid var(--ligne); border-radius: 10px; cursor: pointer; font-weight: 600; }
+  .bouton-radio input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+  .bouton-radio:has(input:checked) { background: var(--orange); border-color: var(--orange); color: #1b1412; }
+  .bouton-radio:has(input:focus-visible) { outline: 2px solid var(--bleu); outline-offset: 1px; }
+  .objet-tete { display: flex; align-items: center; gap: 8px; padding: 10px 0 6px; }
+  .objet-tete h3 { flex: 1; min-width: 0; margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .objet-type svg { width: 20px; height: 20px; }
+  .position { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 8px; align-items: end; }
+  .position label.champ { margin-top: 6px; }
+  .position input { max-width: none; }
+  .tourner { grid-column: 3; display: flex; gap: 4px; align-self: end; margin-bottom: 2px; }
+  .tourner .bouton { flex: 1; min-width: 0; padding: 7px 2px; font-size: 14px; white-space: nowrap; }
+  .pied { flex: none; display: grid; gap: 6px; padding: 8px 12px 10px; border-top: 1px solid var(--ligne); background: var(--carte); }
+  .pied-boutons { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+  .pied-boutons .menu-bloc > .bouton { width: 100%; }
+  .pied-boutons .bouton { justify-content: center; padding: 7px 4px; font-size: 14px; white-space: nowrap; }
+  .aide-envoi summary { cursor: pointer; font-size: 14px; color: var(--muet); }
+  .aide-envoi p { margin-top: 4px; }
+  .pied .ligne { margin: 0; }
+  .pied .ligne:empty, .pied .ligne:not(:has(> :not([hidden]))) { display: none; }
+  .pied .bouton { display: inline-flex; align-items: center; gap: 6px; padding: 7px 10px; }
+  .pied .message { margin: 0; }
+  .estimation { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 12px; font-size: 14px; line-height: 1.45; }
+  .estimation li { margin: 0; }
+  .estimation li.seance { grid-column: 1 / -1; }
+  .estimation li.seance > * { display: block; }
+  .estimation b { font-variant-numeric: tabular-nums; }
+  .reglages { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 0 12px; align-items: end; }
+  .reglages input, .reglages select { max-width: none; }
   .ligne.bas { align-self: end; }
   .champ-titre { margin: 12px 0 4px; font-size: 14px; color: var(--muet); }
   .bornes { display: flex; justify-content: space-between; font-size: 14px; color: var(--muet); }
@@ -170,34 +306,163 @@
   .choix3 .bouton { padding: 10px 6px; }
   .choix3 .bouton[aria-pressed="true"] { background: var(--orange); border-color: var(--orange); color: #1b1412; }
   h2.espace { margin-top: 18px; }
-  @media (max-width: 940px) {
-    #stylo.vue { overflow: auto; }
-    .atelier { height: auto; grid-template-columns: 150px minmax(0, 1fr); }
-    .atelier > * { overflow: visible; }
-    .plan { height: 70vh; }
-    .panneau { grid-column: 1 / -1; }
-  }
-  .reglages { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 0 12px; align-items: end; }
-  .reglages input, .reglages select { max-width: none; }
-  .stylo { border: 1px solid var(--ligne); border-radius: 10px; padding: 8px 10px 10px; margin-top: 10px; }
-  /* un stylo : couleur, nom et corbeille ; puis profil et ordre */
-  .tete-stylo { display: grid; grid-template-columns: 46px minmax(0, 1fr) 38px 38px; gap: 6px; align-items: center; }
-  .tete-stylo input[type=text], .tete-stylo select { grid-column: span 2; }
-  .tete-stylo .bouton { padding: 6px 0; }
-  .tete-stylo .icone { justify-self: center; }
+  /* un stylo du plateau : couleur, nom, « Retirer » ; puis son type (et la poubelle d'un profil à soi), monter, descendre */
+  .stylo { border: 1px solid var(--ligne); border-radius: 10px; padding: 8px; margin-top: 8px; }
+  .tete-stylo { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; gap: 6px; align-items: center; }
+  .type-stylo { display: flex; gap: 6px; align-items: center; margin-top: 6px; }
+  .type-stylo select { flex: 1; min-width: 0; }
   .stylo input[type=text] { display: block; width: 100%; max-width: none; margin: 0; }
+  .stylo input[type=color] { width: 40px; height: 34px; padding: 2px; border: 1px solid var(--ligne); border-radius: 8px; background: var(--bg); }
   .stylo select, #styloCouleurs select { display: inline-block; width: auto; margin: 0; }
   .stylo .bouton { padding: 5px 10px; }
+  .stylo .bouton.retirer { display: inline-flex; align-items: center; gap: 4px; padding: 5px 8px; font-size: 14px; }
+  .stylo .bouton.fleche { padding: 5px 8px; }
+  .stylo .icone.danger:hover { color: var(--ko); }
   .stylo .choix3 { margin-top: 8px; }
   .stylo .choix3 .bouton { padding: 7px 4px; }
-  #styloAideAppui { margin: 8px 0 0; }
+  /* les favoris : un réglage du tracé, ou une ligne par stylo pour un réglage des stylos */
+  .favori-stylo { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0 8px; align-items: center; margin-top: 8px; }
+  .favori-stylo > b { font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .favori-stylo .reglages { grid-column: 1 / -1; }
+  .message .annuler { margin-left: 8px; padding: 2px 10px; font-size: 14px; }
+  /* A4 : les modes de tracé d'une image (grille de petites images), ses couleurs, les palettes */
+  .modes { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 6px; margin: 4px 0 8px; }
+  .modes .mode { display: grid; justify-items: center; gap: 2px; padding: 6px 4px; font: inherit; font-size: 13px; line-height: 1.2; text-align: center; color: var(--encre);
+    background: var(--carte); border: 1px solid var(--ligne); border-radius: 10px; cursor: pointer; }
+  .modes .mode:hover { border-color: var(--orange); }
+  .modes .mode[aria-pressed="true"] { border-color: var(--orange); box-shadow: inset 0 0 0 1px var(--orange); font-weight: 650; }
+  .mode-image { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 6px; background: #fff; color: #222; }
+  .mode-image svg { width: 48px; height: 48px; }
+  ul.couches-image { list-style: none; margin: 4px 0 0; padding: 0; }
+  ul.couches-image li { padding: 8px 0; border-top: 1px solid var(--ligne); }
+  ul.couches-image li label.champ { margin-top: 6px; }
+  ul.couches-image li select { max-width: none; }
+  ul.couches-image li .bouton { margin-top: 6px; }
+  .couche-tete { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+  .couche-tete b { font-size: 15px; }
+  ul.couches-image li.cache .couche-tete b { color: var(--muet); }
+
+  /* A4 (D) : la police d'un texte, la palette des formes et des icônes */
+  .champ-police { margin-top: 12px; }
+  .champ-police .champ-titre { display: block; margin: 0 0 4px; }
+  .choix-police { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; }
+  .menu-police { max-height: 60vh; overflow: auto; min-width: 260px; }
+  .menu-police button svg.police { height: 22px; width: auto; max-width: 220px; color: var(--encre); }
+  .menu-police .titre { padding: 6px 10px 2px; font-size: 13px; color: var(--muet); }
+  .palette { width: min(760px, calc(100vw - 40px)); max-width: none; }
+  .palette-haut { display: flex; align-items: center; gap: 10px; }
+  .palette-haut h2 { margin: 0 auto 0 0; }
+  .palette-haut input { flex: 1; max-width: 240px; min-width: 120px; margin: 0; }
+  .palette-haut .bouton { flex: none; white-space: nowrap; }
+  .palette-categories { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0; }
+  .palette-categories .bouton { padding: 5px 10px; font-size: 14px; }
+  .palette-categories .bouton[aria-pressed="true"] { border-color: var(--orange); box-shadow: inset 0 0 0 1px var(--orange); }
+  .palette-grille { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; max-height: 52vh; overflow: auto; padding: 2px; }
+  .palette-item { display: grid; justify-items: center; gap: 4px; padding: 8px 4px; font: inherit; font-size: 13px; line-height: 1.2; text-align: center; color: var(--encre);
+    background: var(--carte); border: 1px solid var(--ligne); border-radius: 10px; cursor: pointer; }
+  .palette-item:hover, .palette-item:focus-visible { border-color: var(--orange); }
+  .palette-image { display: grid; place-items: center; width: 56px; height: 56px; color: var(--encre); }
+  .palette-image svg { max-width: 52px; max-height: 52px; width: 100%; height: 100%; }
+
+  /* A3 : les pages de réglages, par-dessus la vue et le panneau de droite (la scène reste à gauche) */
+  .atelier > * { grid-row: 1; }
+  #styloScene { grid-column: 1; } #styloPoigneeScene { grid-column: 2; } #styloPlan { grid-column: 3; } #styloPoigneePanneau { grid-column: 4; } #styloPanneau { grid-column: 5; }
+  .pages { grid-column: 3 / 6; z-index: 5; min-width: 0; min-height: 0; display: flex; flex-direction: column; background: var(--carte); border-left: 1px solid var(--ligne); }
+  .pages[hidden] { display: none; }
+  .pages-haut { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 10px 14px; border-bottom: 1px solid var(--ligne); }
+  .pages-haut h2 { margin: 0 auto 0 0; font-size: 18px; }
+  .niveaux { display: flex; gap: 4px; }
+  .niveaux .bouton { display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; font-size: 14px; }
+  .niveaux .bouton[aria-pressed="true"] { border-color: var(--orange); box-shadow: inset 0 0 0 1px var(--orange); }
+  .point { width: 10px; height: 10px; border-radius: 50%; flex: none; }
+  .point.simple { background: #3ba55c; } .point.avance { background: #e0b000; } .point.expert { background: #e5484d; }
+  .recherche { position: relative; display: flex; align-items: center; min-width: 200px; flex: 0 1 280px; }
+  .recherche-icone { position: absolute; left: 8px; display: flex; color: var(--muet); pointer-events: none; }
+  .recherche-icone svg { width: 18px; height: 18px; }
+  .recherche input { width: 100%; max-width: none; margin: 0; padding-left: 34px; -webkit-appearance: none; appearance: none; }
+  .recherche input::-webkit-search-decoration { -webkit-appearance: none; }
+  .trouves { position: absolute; top: calc(100% + 4px); left: 0; right: 0; z-index: 6; max-height: 50vh; overflow: auto; margin: 0; padding: 4px; list-style: none;
+    background: var(--carte); border: 1px solid var(--ligne); border-radius: 10px; box-shadow: 0 10px 30px rgba(0, 0, 0, .2); }
+  .trouves li.muet { padding: 8px; }
+  .trouves button { display: grid; width: 100%; padding: 6px 8px; text-align: left; font: inherit; color: var(--encre); background: none; border: 0; border-radius: 8px; cursor: pointer; }
+  .trouves button:hover, .trouves button:focus-visible { background: var(--bg); }
+  #msgPages { margin: 0; max-width: none; padding: 0 14px; }
+  #msgPages:not(:empty) { padding: 6px 14px; border-bottom: 1px solid var(--ligne); }
+  .pages-corps { flex: 1; min-height: 0; display: grid; grid-template-columns: 210px minmax(0, 1fr); }
+  .pages-liste { overflow: auto; padding: 8px; border-right: 1px solid var(--ligne); }
+  .pages-liste .famille + .famille { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--ligne); }
+  .pages-liste h3 { display: flex; align-items: center; gap: 8px; margin: 4px 6px 4px; font-size: 16px; }
+  .pages-liste h3 svg { width: 18px; height: 18px; }
+  .pages-liste ul { list-style: none; margin: 0; padding: 0; }
+  .pages-liste button { display: flex; align-items: center; gap: 8px; width: 100%; padding: 6px 8px; font: inherit; font-size: 15px; color: var(--encre); text-align: left;
+    background: none; border: 1px solid transparent; border-radius: 8px; cursor: pointer; }
+  .pages-liste button svg { width: 16px; height: 16px; color: var(--muet); flex: none; }
+  .pages-liste button:hover { background: var(--bg); }
+  .pages-liste button[aria-current="page"] { background: var(--bg); border-color: var(--orange); font-weight: 650; }
+  .page { overflow: auto; padding: 12px 20px 24px; }
+  .page > * { max-width: 620px; }
+  .page h2 { margin: 0 0 4px; font-size: 20px; }
+  .page h2:focus { outline: none; }
+  .page > p.muet.petit:first-child { margin: 0; }
+  .tete-famille { display: flex; flex-wrap: wrap; align-items: end; gap: 4px 12px; padding: 8px 0 12px; border-bottom: 1px solid var(--ligne); }
+  .tete-famille label.champ { margin-top: 4px; }
+  .tete-famille .actions { flex-basis: 100%; margin-top: 4px; }
+  .ligne-stylo { display: flex; align-items: center; gap: 6px; }
+  .verrou { display: inline-flex; align-items: center; gap: 4px; padding-bottom: 8px; font-size: 14px; }
+  .verrou svg { width: 16px; height: 16px; }
+  .groupe-page { padding: 10px 0 14px; border-bottom: 1px solid var(--ligne); }
+  .groupe-page h3 { margin: 0 0 2px; font-size: 16px; }
+  .page div.champ { position: relative; grid-template-columns: minmax(0, 380px) 30px 30px; justify-content: start; }
+  .page div.champ > .etoile { margin-bottom: 4px; }
+  .etoile[aria-pressed="true"] { color: var(--orange); }
+  .page div.champ.halo::after { content: ''; position: absolute; inset: -6px -8px; border: 2px solid var(--orange); border-radius: 10px; pointer-events: none;
+    animation: halo 1.8s ease-out forwards; }
+  @keyframes halo { 0% { opacity: 0; } 15% { opacity: 1; } 70% { opacity: 1; } 100% { opacity: 0; } }
+  ul.profils { list-style: none; margin: 6px 0 0; padding: 0; }
+  ul.profils li { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding: 8px 0; border-top: 1px solid var(--ligne); }
+  ul.profils li:first-child { border-top: 0; }
+  ul.profils li > svg { width: 18px; height: 18px; color: var(--muet); flex: none; }
+  ul.profils li > span { display: grid; flex: 1 1 200px; }
+  .groupe-tete { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .groupe-tete h3 { margin: 0; }
+  .bouton.petit { padding: 4px 10px; font-size: 14px; }
+  ol.ranger { list-style: none; margin: 6px 0 0; padding: 0; }
+  ol.ranger li { display: flex; align-items: center; gap: 4px; padding: 4px 0; border-top: 1px solid var(--ligne); }
+  ol.ranger li:first-child { border-top: 0; }
+  ol.ranger li > span { display: grid; flex: 1; min-width: 0; }
+  ol.ranger .icone[aria-label^="Retirer"], ol.ranger .icone[aria-label^="Remove"] { color: var(--orange); }
+
+  /* A2 : l'arbre des plateaux, la bande des plateaux, les fenêtres */
+  .bouton[data-icone] { display: inline-flex; align-items: center; gap: 6px; }
+  .plateau-noeud { display: flex; align-items: center; gap: 4px; padding: 2px 2px 2px 8px; font-weight: 650; border-radius: 8px; border: 1px solid transparent; }
+  .plateau-noeud[aria-current="true"] { background: var(--bg); }
+  .plateau-noeud.dessus { border-color: var(--orange); }
+  .plateau-noeud .objet-nom { font-weight: 650; }
+  .arbre > .objets + .plateau-noeud { margin-top: 8px; }
+  .plateau-plus { flex: none; width: 32px; align-self: stretch; display: grid; place-items: center; color: var(--muet); background: var(--carte); border: 1px solid var(--ligne); border-radius: 10px; cursor: pointer; }
+  .plateau-plus:hover { color: var(--encre); border-color: var(--orange); }
+  .plateau-plus svg { width: 20px; height: 20px; }
+  .plateau-carte.dessus { border-color: var(--orange); }
+  .menu-groupe:empty { display: none; }
+  .menu-groupe .titre { padding: 6px 10px 2px; font-size: 13px; color: var(--muet); }
+  .menu-groupe button span.chemin { color: var(--muet); font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 220px; }
+  .fenetre { max-width: min(560px, calc(100vw - 40px)); padding: 18px 20px; color: var(--encre); background: var(--carte); border: 1px solid var(--ligne); border-radius: 14px;
+    box-shadow: 0 18px 48px rgba(0, 0, 0, .3); }
+  .fenetre[open] { animation: sortir .16s ease-out; }
+  .fenetre::backdrop { background: rgba(0, 0, 0, .35); }
+  .fenetre h2 { margin: 0 0 8px; }
+  .fenetre-boutons { justify-content: flex-end; margin-top: 14px; }
+  .envoi-plateau { display: grid; grid-template-columns: 110px minmax(0, 1fr); gap: 4px 14px; align-items: start; margin-top: 6px; }
+  .envoi-plateau canvas { width: 110px; height: 156px; border-radius: 6px; background: #fff; border: 1px solid var(--ligne); }
+  .envoi-plateau.petit canvas { width: 54px; height: 76px; }
+  .envoi-plateau.petit { grid-template-columns: 54px minmax(0, 1fr); }
+  .envoi-stylos { list-style: none; padding: 0; margin: 4px 0; }
+  .envoi-stylos li { display: flex; gap: 8px; align-items: center; margin: 2px 0; }
+  .envoi-infos { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 0 10px; font-size: 15px; }
+  .envoi-infos dt { color: var(--muet); }
+  .envoi-infos dd { margin: 0; overflow-wrap: anywhere; }
+  .envoi-liste { max-height: 46vh; overflow: auto; }
   .pastille, .liste > div > .pastille { flex: none; min-width: 0; width: 22px; height: 22px; border-radius: 6px; border: 1px solid var(--ligne); }
-  #styloCurseur { flex: 1; min-width: 100px; width: auto; max-width: none; margin: 0; }
-  #styloVitesse { display: inline-block; width: auto; margin: 0; }
-  #styloBilan { list-style: none; padding: 0; margin: 10px 0 0; }
-  #styloBilan li { display: flex; gap: 8px; align-items: center; }
-  #styloBilan .pastille { width: 14px; height: 14px; border-radius: 4px; }
-  #styloApercu { display: block; width: 100%; max-width: 240px; aspect-ratio: 148 / 210; margin: 0 auto 6px; border: 1px solid var(--ligne); border-radius: 6px; }
   [hidden] { display: none !important; }
   @media (max-width: 860px) { .marque span, #versionApp { display: none; } .selecteur button { font-size: 14px; } }
   /* fenêtre étroite (720 px au plus étroit) : les cinq onglets tiennent sans déborder */
@@ -465,157 +730,306 @@
 </main>
 
 <main class="vue" id="stylo" role="tabpanel" aria-labelledby="onglet-stylo" hidden>
-  <div class="atelier">
-    <aside class="outils" aria-label="Ajouter et choisir" data-en-aria-label="Add and choose">
-      <button class="bouton principal gros" id="styloAjoutImage" data-en="Image">Image</button>
-      <button class="bouton gros" id="styloAjoutTexte" data-en="Text">Texte</button>
-      <input type="file" id="styloFichier" accept=".svg,.png,.jpg,.jpeg,image/svg+xml,image/png,image/jpeg" hidden>
-      <p class="muet petit" data-en="Or drop a PNG, JPEG or SVG file on the sheet.">Ou glissez un fichier PNG, JPEG ou SVG sur la feuille.</p>
-      <h2 data-en="On the sheet">Sur la feuille</h2>
-      <p class="muet petit" id="styloVide" data-en="Nothing yet.">Rien pour l’instant.</p>
-      <ul class="objets" id="styloObjets" aria-label="Objets posés, du dessus au dessous" data-en-aria-label="Objects, from top to bottom"></ul>
-      <p class="message" id="msgDessin" role="status"></p>
-      <h2 data-en="Project">Projet</h2>
-      <button class="bouton" id="styloProjetEnregistrer" data-en="Save the project…">Enregistrer le projet…</button>
-      <button class="bouton" id="styloProjetOuvrir" data-en="Open a project…">Ouvrir un projet…</button>
-      <input type="file" id="styloProjetFichier" accept=".pfstylo" hidden>
-    </aside>
-
-    <section class="plan" id="styloPlan" aria-label="La feuille" data-en-aria-label="The sheet">
-      <div class="barre">
-        <button class="bouton" id="styloAnnuler" title="Cmd/Ctrl + Z" data-en="Undo">Annuler</button>
-        <button class="bouton" id="styloRetablir" title="Maj + Cmd/Ctrl + Z" data-en-title="Shift + Cmd/Ctrl + Z" data-en="Redo">Rétablir</button>
-        <span class="espace"></span>
-        <button class="bouton" id="styloZoomMoins" aria-label="Zoom arrière" data-en-aria-label="Zoom out">−</button>
-        <button class="bouton" id="styloZoomPlus" aria-label="Zoom avant" data-en-aria-label="Zoom in">+</button>
-        <button class="bouton" id="styloAjuster" data-en="Fit">Ajuster</button>
+  <!-- L'atelier (plan « atelier » A1), comme PrusaSlicer 3.0 : les outils en haut, la scène à gauche, la vue au centre
+       (Préparer ou Aperçu), le panneau contextuel à droite avec son pied (estimation, envoi) ; panneaux réglables -->
+  <div class="atelier-cadre">
+    <div class="atelier-haut" role="toolbar" aria-label="Outils de l’atelier" data-en-aria-label="Workshop tools">
+      <div class="menu-bloc">
+        <button class="bouton outil projet-bouton" id="styloMenuProjet" data-icone="projet" aria-haspopup="menu" aria-expanded="false" aria-controls="styloMenuProjetListe">
+          <span id="styloProjetNom" class="projet-nom">Sans titre</span><span class="modifie" id="styloProjetModifie" hidden data-en="modified">modifié</span><span class="chevron" aria-hidden="true"></span></button>
+        <div class="menu" id="styloMenuProjetListe" role="menu" hidden>
+          <button role="menuitem" id="styloProjetNouveau" data-icone="nouveau" title="Cmd/Ctrl + N" data-en="New">Nouveau</button>
+          <button role="menuitem" id="styloProjetOuvrir" data-icone="projet" title="Cmd/Ctrl + O" data-en="Open…">Ouvrir…</button>
+          <div class="menu-groupe" id="styloRecents" role="group" aria-label="Récents" data-en-aria-label="Recent"></div>
+          <hr>
+          <button role="menuitem" id="styloProjetEnregistrer" data-icone="enregistrer" title="Cmd/Ctrl + S" data-en="Save">Enregistrer</button>
+          <button role="menuitem" id="styloProjetEnregistrerSous" data-icone="enregistrer" title="Maj + Cmd/Ctrl + S" data-en-title="Shift + Cmd/Ctrl + S" data-en="Save as…">Enregistrer sous…</button>
+          <hr>
+          <button role="menuitem" id="styloMenuExporter" data-icone="exporter" data-en="Export this plate to draw…">Exporter ce plateau à tracer…</button>
+          <button role="menuitem" id="styloMenuExporterTous" data-icone="exporter" data-en="Export all plates…">Exporter tous les plateaux…</button>
+        </div>
       </div>
-      <canvas id="styloFeuille" tabindex="0" aria-label="La feuille. Cliquez un objet pour le choisir. Flèches : déplacer." data-en-aria-label="The sheet. Click an object to choose it. Arrows: move."></canvas>
-      <p class="message ko" id="styloCoupe" hidden data-en="Part of it goes out of the zone: that part (in red) will not be drawn.">Une partie sort de la zone : elle (en rouge) ne sera pas tracée.</p>
-      <p class="message ko" id="styloTrop" hidden data-en="Sheet too busy: more than 200,000 points. Remove or simplify an object.">Feuille trop chargée : plus de 200 000 points. Retirez ou simplifiez un objet.</p>
-    </section>
+      <button class="bouton outil" id="styloAnnuler" data-icone="annuler" title="Cmd/Ctrl + Z" data-en="Undo">Annuler</button>
+      <button class="bouton outil" id="styloRetablir" data-icone="retablir" title="Maj + Cmd/Ctrl + Z" data-en-title="Shift + Cmd/Ctrl + Z" data-en="Redo">Rétablir</button>
+      <span class="separateur" aria-hidden="true"></span>
+      <div class="menu-bloc">
+        <button class="bouton outil principal" id="styloMenuAjouter" data-icone="ajouter" aria-haspopup="menu" aria-expanded="false" aria-controls="styloMenuAjouterListe"><span data-en="Add">Ajouter</span><span class="chevron" aria-hidden="true"></span></button>
+        <div class="menu" id="styloMenuAjouterListe" role="menu" hidden>
+          <button role="menuitem" id="styloAjoutImage" data-icone="image" data-en="Image (PNG, JPEG, SVG)…">Image (PNG, JPEG, SVG)…</button>
+          <button role="menuitem" id="styloAjoutTexte" data-icone="texte" data-en="Text">Texte</button>
+          <button role="menuitem" id="styloAjoutForme" data-icone="forme" data-en="Shape…">Forme…</button>
+          <button role="menuitem" id="styloAjoutIcone" data-icone="etoile" data-en="Icon…">Icône…</button>
+          <button role="menuitem" id="styloAjout3d" data-icone="cube" data-en="3D model (STL, 3MF)…">Modèle 3D (STL, 3MF)…</button>
+        </div>
+        <input type="file" id="styloFichier3d" accept=".stl,.3mf" hidden>
+        <input type="file" id="styloFichier" accept=".svg,.png,.jpg,.jpeg,image/svg+xml,image/png,image/jpeg" hidden>
+      </div>
+      <button class="bouton outil" id="styloDupliquer" data-icone="dupliquer" title="Cmd/Ctrl + D" data-en="Duplicate">Dupliquer</button>
+      <button class="bouton outil" id="styloRetirerObjet" data-icone="supprimer" title="Suppr" data-en-title="Delete" data-en="Delete">Supprimer</button>
+      <button class="bouton outil" id="styloCentrer" data-icone="centrer" data-en="Centre">Centrer</button>
+      <span class="espace"></span>
+      <button class="bouton outil" id="styloReglagesTous" data-icone="reglages" data-en="Settings">Réglages</button>
+    </div>
+    <p class="message" id="msgDessin" role="status"></p>
 
-    <div class="panneau">
-      <section class="carte" id="styloPanneauObjet" hidden>
-        <h2 id="styloObjetTitre"></h2>
-        <div id="styloChampsTexte">
+    <div class="atelier" id="styloAtelier">
+      <aside class="scene" id="styloScene" aria-label="La scène : plateaux et objets" data-en-aria-label="The scene: plates and objects">
+        <div class="panneau-tete">
+          <h2 data-en="Scene">Scène</h2>
+          <button class="icone repli" id="styloReplierScene" data-icone="chevron-g" aria-expanded="true" aria-controls="styloSceneCorps" aria-label="Replier la scène" data-en-aria-label="Fold the scene"></button>
+        </div>
+        <div class="panneau-corps" id="styloSceneCorps">
+          <!-- l'arbre : chaque plateau, puis ses objets ; la liste du plateau choisi porte l'id styloObjets (stylo.js) -->
+          <div class="arbre" id="styloArbre"></div>
+          <p class="muet petit" id="styloVide" data-en="Nothing yet: “Add”, or drop a PNG, JPEG or SVG file on the sheet.">Rien pour l’instant : « Ajouter », ou glissez un fichier PNG, JPEG ou SVG sur la feuille.</p>
+          <div class="ligne"><button class="bouton" id="styloPlateauAjouter" data-icone="ajouter" data-en="Add a plate">Ajouter un plateau</button></div>
+        </div>
+      </aside>
+      <div class="poignee" id="styloPoigneeScene" role="separator" tabindex="0" aria-orientation="vertical" aria-controls="styloScene" aria-label="Largeur de la scène" data-en-aria-label="Width of the scene"></div>
+
+      <section class="centre" id="styloPlan" aria-label="La feuille" data-en-aria-label="The sheet">
+        <!-- Préparer | Aperçu : dans le coin de la vue qu'il change (Tab, quand la feuille ou le tracé a le focus) -->
+        <div class="choix2 bascule" id="styloVue" role="group" aria-label="Vue" data-en-aria-label="View">
+          <button class="bouton" data-vue-centre="preparer" data-icone="preparer" aria-pressed="true" title="Tab" data-en="Prepare">Préparer</button>
+          <button class="bouton" data-vue-centre="apercu" data-icone="apercu" aria-pressed="false" title="Tab" data-en="Preview">Aperçu</button>
+        </div>
+        <div class="vue-centre" id="styloVuePreparer">
+          <!-- la feuille posée dans un cadre à sa place : sa taille ne dépend jamais de celle de son image (pas de boucle de ResizeObserver) -->
+          <div class="feuille-toile">
+            <canvas id="styloFeuille" tabindex="0" aria-label="La feuille. Cliquez un objet pour le choisir. Flèches : déplacer. Tab : aperçu." data-en-aria-label="The sheet. Click an object to choose it. Arrows: move. Tab: preview."></canvas>
+          </div>
+          <div class="coin" role="group" aria-label="Zoom" data-en-aria-label="Zoom">
+            <button class="bouton" id="styloZoomMoins" aria-label="Zoom arrière" data-en-aria-label="Zoom out">−</button>
+            <button class="bouton" id="styloZoomPlus" aria-label="Zoom avant" data-en-aria-label="Zoom in">+</button>
+            <button class="bouton" id="styloAjuster" data-en="Fit">Ajuster</button>
+          </div>
+          <!-- la bande des plateaux ; à droite, sur une ligne, ce qui ne sera pas tracé (sans rien cacher de la feuille, sans
+               la faire bouger quand l'avis vient pendant qu'on tire un objet) -->
+          <div class="plateaux" id="styloPlateaux">
+            <div class="plateaux-liste" id="styloPlateauxListe" role="list" aria-label="Plateaux" data-en-aria-label="Plates"></div>
+            <button class="plateau-plus" id="styloPlateauPlus" data-icone="ajouter" aria-label="Ajouter un plateau" data-en-aria-label="Add a plate" title="Ajouter un plateau" data-en-title="Add a plate"></button>
+            <p class="avis-ligne" id="styloCoupe" role="status" hidden title="Une partie sort de la zone que le stylo atteint : cette partie, en rouge sur la feuille, ne sera pas tracée."
+              data-en-title="Part of it goes out of the zone the pen reaches: that part, in red on the sheet, will not be drawn." data-en="In red: out of zone, not drawn.">En rouge : hors zone, pas tracé.</p>
+            <p class="avis-ligne" id="styloTrop" role="status" hidden title="Feuille trop chargée : plus de 200 000 points. Retirez ou simplifiez un objet."
+              data-en-title="Sheet too busy: more than 200,000 points. Remove or simplify an object." data-en="Too busy: more than 200,000 points.">Trop chargée : plus de 200 000 points.</p>
+          </div>
+        </div>
+        <div class="vue-centre" id="styloVueApercu" hidden>
+          <div class="apercu-corps">
+            <div class="apercu-toile"><canvas id="styloApercu" tabindex="0" role="img" aria-label="Le tracé sur la feuille posée, fond de l’imprimante en haut. Tab : préparer." data-en-aria-label="The drawing on the sheet as laid, back of the printer at the top. Tab: prepare."></canvas></div>
+            <div class="couches">
+              <input type="range" id="styloCouche" min="1" max="1" step="1" value="1" aria-label="Stylos montrés, dans l’ordre du tracé" data-en-aria-label="Pens shown, in drawing order">
+            </div>
+          </div>
+          <details class="legende" id="styloLegende">
+            <summary data-en="Legend">Légende</summary>
+            <ul id="styloBilan"></ul>
+            <label class="case"><input type="checkbox" id="styloTrajets" checked><span data-en="Pen-up moves">Trajets stylo levé</span></label>
+            <label class="case"><input type="checkbox" id="styloImageDessous"><span data-en="Image underneath">Image dessous</span></label>
+          </details>
+          <div class="lecture">
+            <button class="bouton" id="styloLire" data-icone="lire" data-en="Play">Lire</button>
+            <input type="range" id="styloCurseur" min="0" max="1000" value="1000" aria-label="Avancement dans le stylo" data-en-aria-label="Progress within the pen">
+            <select id="styloVitesse" aria-label="Vitesse de lecture" data-en-aria-label="Playback speed"><option value="1">× 1</option><option value="5">× 5</option><option value="10" selected>× 10</option><option value="20">× 20</option><option value="50">× 50</option></select>
+            <span class="temps"><span id="styloCoucheNom"></span><span id="styloTemps"></span></span>
+          </div>
+        </div>
+      </section>
+
+      <div class="poignee" id="styloPoigneePanneau" role="separator" tabindex="0" aria-orientation="vertical" aria-controls="styloPanneau" aria-label="Largeur du panneau des réglages" data-en-aria-label="Width of the settings panel"></div>
+      <aside class="panneau" id="styloPanneau" aria-label="Réglages du plateau ou de l’objet choisi" data-en-aria-label="Settings of the chosen plate or object">
+        <div class="panneau-tete">
+          <button class="icone repli" id="styloReplierPanneau" data-icone="chevron-d" aria-expanded="true" aria-controls="styloPanneauCorps" aria-label="Replier le panneau" data-en-aria-label="Fold the panel"></button>
+          <h2 id="styloPanneauTitre" data-en="Plate">Plateau</h2>
+        </div>
+        <div class="panneau-corps" id="styloPanneauCorps">
+          <div class="panneau-defile">
+            <section id="styloPanneauObjet" hidden>
+              <div class="objet-tete">
+                <span class="objet-type" id="styloObjetIcone" aria-hidden="true"></span>
+                <h3 id="styloObjetTitre"></h3>
+                <div class="menu-bloc">
+                  <button class="icone" id="styloMenuObjet" data-icone="menu" aria-haspopup="menu" aria-expanded="false" aria-controls="styloMenuObjetListe" aria-label="Plus d’actions sur l’objet" data-en-aria-label="More actions on the object"></button>
+                  <div class="menu a-droite" id="styloMenuObjetListe" role="menu" hidden>
+                    <button role="menuitem" data-action="renommer" data-icone="renommer" data-en="Rename…">Renommer…</button>
+                    <button role="menuitem" data-action="dupliquer" data-icone="dupliquer" data-en="Duplicate">Dupliquer</button>
+                    <button role="menuitem" data-action="monter" data-icone="monter" data-en="Bring forward">Monter</button>
+                    <button role="menuitem" data-action="descendre" data-icone="descendre" data-en="Send backward">Descendre</button>
+                    <button role="menuitem" data-action="supprimer" data-icone="supprimer" data-en="Delete">Supprimer</button>
+                  </div>
+                </div>
+              </div>
+              <div class="position">
+                <label class="champ"><span data-en="X (mm)">X (mm)</span><input type="number" id="styloX" step="1"></label>
+                <label class="champ"><span data-en="Y (mm)">Y (mm)</span><input type="number" id="styloY" step="1"></label>
+                <label class="champ"><span data-en="Angle (°)">Angle (°)</span><input type="number" id="styloAngle" step="1"></label>
+                <label class="champ taille"><span data-en="Width (mm)">Largeur (mm)</span><input type="number" id="styloL" min="1" step="1"></label>
+                <label class="champ taille"><span data-en="Height (mm)">Hauteur (mm)</span><input type="number" id="styloH" min="1" step="1"></label>
+                <div class="tourner"><button class="bouton" id="styloTourneG" aria-label="Tourner de 90° à gauche" data-en-aria-label="Turn 90° left">−90°</button><button class="bouton" id="styloTourneD" aria-label="Tourner de 90° à droite" data-en-aria-label="Turn 90° right">+90°</button></div>
+              </div>
+              <label class="champ" id="styloChampStylo"><span data-en="Pen">Stylo</span><select id="styloObjetStylo"></select></label>
+              <p class="muet" id="styloNoteSvg" data-en="Each colour of the drawing has its pen: see “Pens of the plate”, with nothing chosen.">Chaque couleur du dessin a son stylo : voir « Stylos du plateau », sans objet choisi.</p>
+              <div id="styloChampsTexte">
           <label class="champ"><span data-en="Text">Texte</span><textarea id="styloTexte" rows="3" spellcheck="false"></textarea></label>
+          <!-- la police (chantier D) : les polices au trait, chacune écrite dans sa police, puis celles de l'ordinateur -->
+          <div class="champ-police">
+            <span class="champ-titre" id="styloPoliceTitre" data-en="Font">Police</span>
+            <div class="menu-bloc">
+              <button class="bouton choix-police" id="styloPolice" aria-haspopup="menu" aria-expanded="false" aria-controls="styloMenuPolice" aria-describedby="styloPoliceTitre"><span id="styloPoliceNom"></span><span class="chevron" aria-hidden="true"></span></button>
+              <div class="menu menu-police" id="styloMenuPolice" role="menu" hidden></div>
+            </div>
+          </div>
           <div class="reglages">
             <label class="champ"><span data-en="Letter height (mm)">Hauteur des lettres (mm)</span><input type="number" id="styloHauteur" min="2" max="60" step="0.5"></label>
             <label class="champ"><span data-en="Line spacing">Interligne</span><input type="number" id="styloInterligne" min="1" max="3" step="0.1"></label>
             <label class="champ"><span data-en="Alignment">Alignement</span><select id="styloAlignement"><option value="gauche" data-en="Left">À gauche</option><option value="centre" data-en="Centre">Au centre</option><option value="droite" data-en="Right">À droite</option></select></label>
           </div>
         </div>
-        <div id="styloChampsPhoto">
+              <div id="styloChampsPhoto">
           <p class="champ-titre" data-en="Draw the image by">Tracer l’image par</p>
-          <div class="choix3">
-            <button class="bouton" data-mode="trait" aria-pressed="false" data-en="Line">Trait</button>
-            <button class="bouton" data-mode="contours" aria-pressed="false" data-en="Outlines">Contours</button>
-            <button class="bouton" data-mode="hachures" aria-pressed="false" data-en="Hatching">Hachures</button>
-          </div>
-          <p class="champ-titre" data-en="The light parts are removed">Le clair est retiré</p>
-          <input type="range" id="styloBlanc" min="1" max="254" step="1" aria-label="Garder plus, ou garder moins" data-en-aria-label="Keep more, or keep less">
-          <div class="bornes"><span data-en="Keep more">Garder plus</span><span data-en="Keep less">Garder moins</span></div>
+          <!-- les façons de tracer (chantier B) : une petite image et le nom de chacune ; puis les réglages du mode choisi -->
+          <div class="modes" id="styloModes" role="group" aria-label="Façon de tracer l’image" data-en-aria-label="Way of drawing the image"></div>
+          <div id="styloReglagesMode"></div>
           <label class="case"><input type="checkbox" id="styloVoirImage"><span data-en="See the image under the lines">Voir l’image sous les traits</span></label>
-          <div class="tous" id="styloChampsLissage">
-            <p class="champ-titre" data-en="Smoothing">Lissage</p>
-            <input type="range" id="styloLissage" min="0" max="100" step="5" aria-label="Lissage : doux, ou fidèle" data-en-aria-label="Smoothing: soft, or faithful">
-            <div class="bornes"><span data-en="Soft">Doux</span><span data-en="Faithful (none at the far right)">Fidèle (aucun tout à droite)</span></div>
-            <label class="case" id="styloChampBarbes"><input type="checkbox" id="styloBarbes"><span data-en="Remove the small barbs">Retirer les barbes</span></label>
-          </div>
-          <div class="reglages" id="styloChampsHachures">
-            <label class="champ"><span data-en="Line gap (mm)">Écart des lignes (mm)</span><input type="number" id="styloEcart" min="0.3" max="10" step="0.1"></label>
-            <label class="champ"><span data-en="Line angle (°)">Angle des lignes (°)</span><input type="number" id="styloAngleHachures" min="-180" max="180" step="5"></label>
-          </div>
         </div>
-        <div class="reglages">
-          <label class="champ"><span data-en="X (mm)">X (mm)</span><input type="number" id="styloX" step="1"></label>
-          <label class="champ"><span data-en="Y (mm)">Y (mm)</span><input type="number" id="styloY" step="1"></label>
-        </div>
-        <div class="reglages" id="styloTaille">
-          <label class="champ"><span data-en="Width (mm)">Largeur (mm)</span><input type="number" id="styloL" min="1" step="1"></label>
-          <label class="champ"><span data-en="Height (mm)">Hauteur (mm)</span><input type="number" id="styloH" min="1" step="1"></label>
-        </div>
-        <div class="reglages">
-          <label class="champ"><span data-en="Angle (°)">Angle (°)</span><input type="number" id="styloAngle" step="1"></label>
-          <div class="ligne bas"><button class="bouton" id="styloTourneG" aria-label="Tourner de 90° à gauche" data-en-aria-label="Turn 90° left">−90°</button><button class="bouton" id="styloTourneD" aria-label="Tourner de 90° à droite" data-en-aria-label="Turn 90° right">+90°</button></div>
-        </div>
-        <label class="champ" id="styloChampStylo"><span data-en="Pen">Stylo</span><select id="styloObjetStylo"></select></label>
-        <p class="muet" id="styloNoteSvg" data-en="Each colour of the drawing has its pen: see Pens, with nothing chosen.">Chaque couleur du dessin a son stylo : voir Stylos, sans objet choisi.</p>
-        <div class="ligne espace">
-          <button class="bouton" id="styloDupliquer" title="Cmd/Ctrl + D" data-en="Duplicate">Dupliquer</button>
-          <button class="bouton" id="styloRetirerObjet" data-en="Remove">Retirer</button>
-          <button class="bouton principal" id="styloFini" data-en="Done">Terminé</button>
-        </div>
-      </section>
+              <!-- les réglages d'un objet par leur schéma : forme, icône, remplissage d'un dessin, modèle 3D -->
+              <div id="styloReglagesObjet"></div>
+              <div class="ligne espace"><button class="bouton principal" id="styloFini" data-en="Done">Terminé</button></div>
+            </section>
 
-      <!-- Réglages (plan §10) : trois parties comme les trois onglets de PrusaSlicer ; « Simple » ou « Tous les réglages » -->
-      <section class="carte" id="styloPanneauFeuille">
-        <h2 data-en="Settings">Réglages</h2>
-        <div class="choix2" id="styloNiveau" role="group" aria-label="Réglages montrés" data-en-aria-label="Settings shown">
-          <button class="bouton" data-niveau="simple" aria-pressed="true" data-en="Simple">Simple</button>
-          <button class="bouton" data-niveau="tous" aria-pressed="false" data-en="All settings">Tous les réglages</button>
-        </div>
-        <p class="message" id="msgReglages" role="status"></p>
-        <details class="partie" open>
-          <summary data-en="Drawing">Tracé</summary>
-          <div id="styloTrace"></div>
-        </details>
-        <details class="partie" open>
-          <summary data-en="Pens">Stylos</summary>
-          <p class="muet" data-en="Drawn in this order. Each colour of an SVG drawing goes to a pen.">Tracés dans cet ordre. Chaque couleur d’un dessin SVG va à un stylo.</p>
-          <div class="liste" id="styloCouleurs"></div>
-          <div id="styloListe"></div>
-          <p class="muet" id="styloAideAppui" data-en="Pressure: the force sensor brings the tip to this weight (80 g draws well, 20 g for a fine tip). Press depth: added after that contact.">Pression : le capteur de force amène la pointe à ce poids (80 g trace bien, 20 g pour une pointe fine). Appui : ajouté après ce contact.</p>
-          <p class="muet tous" id="styloAideStylo" data-en="Lift: height of the tip between two lines. Wait: time for the ink to flow. Tip width: used to join lines and to skip short ones.">Levée : hauteur de la pointe entre deux traits. Attente : le temps que l’encre coule. Largeur de la pointe : sert à raccorder les traits et à ôter les plus courts.</p>
-          <div class="ligne"><button class="bouton" id="styloAjouter" data-en="Add a pen">Ajouter un stylo</button></div>
-        </details>
-        <details class="partie" open>
-          <summary data-en="Sheet">Feuille</summary>
-          <p class="muet" data-en="A5, always laid upright on the base. “Landscape” turns the drawing.">A5, toujours posée en hauteur sur la base. « Paysage » tourne le dessin.</p>
-          <div class="ligne">
-            <label class="case"><input type="radio" name="styloSens" value="portrait" checked><span data-en="Portrait">Portrait</span></label>
-            <label class="case"><input type="radio" name="styloSens" value="paysage"><span data-en="Landscape">Paysage</span></label>
+            <section id="styloPanneauFeuille">
+              <p class="message" id="msgReglages" role="status"></p>
+              <div class="groupe">
+                <h3 data-en="Sheet">Feuille</h3>
+                <div class="choix2" role="radiogroup" aria-label="Sens" data-en-aria-label="Orientation">
+                  <label class="case bouton-radio"><input type="radio" name="styloSens" value="portrait" checked><span data-en="Portrait">Portrait</span></label>
+                  <label class="case bouton-radio"><input type="radio" name="styloSens" value="paysage"><span data-en="Landscape">Paysage</span></label>
+                </div>
+                <p class="muet petit" data-en="A5, always laid upright on the base. “Landscape” turns the drawing.">A5, toujours posée en hauteur sur la base. « Paysage » tourne le dessin.</p>
+              </div>
+              <div class="groupe">
+                <h3 data-en="Pens of the plate">Stylos du plateau</h3>
+                <p class="muet petit" data-en="Drawn in this order. Each colour of an SVG drawing goes to a pen.">Tracés dans cet ordre. Chaque couleur d’un dessin SVG va à un stylo.</p>
+                <div class="couleurs-svg" id="styloCouleurs"></div>
+                <div id="styloListe"></div>
+                <div class="ligne">
+                  <button class="bouton" id="styloTrier" data-icone="trier" data-en="From lightest to darkest">Du plus clair au plus foncé</button>
+                  <button class="bouton" id="styloAjouter" data-icone="ajouter" data-en="Add a pen">Ajouter un stylo</button>
+                </div>
+              </div>
+              <div class="groupe">
+                <h3 data-en="Drawing">Tracé</h3>
+                <div id="styloTrace"></div>
+              </div>
+              <div class="groupe" id="styloFavorisGroupe">
+                <div class="groupe-tete"><h3 data-en="Favourites">Favoris</h3>
+                  <button class="bouton petit" id="styloFavorisRanger" data-icone="trier" aria-pressed="false"><span id="styloFavorisRangerTexte" data-en="Arrange">Ranger</span></button></div>
+                <div id="styloFavoris"></div>
+              </div>
+              <div class="groupe">
+                <button class="bouton" id="styloToutRegler" data-icone="reglages" data-en="All settings…">Tous les réglages…</button>
+              </div>
+            </section>
           </div>
-          <div class="tous" id="styloMarges"></div>
-          <div class="tous">
-            <h3 data-en="Limits of the printer">Limites de l’imprimante</h3>
-            <p class="muet" data-en="Set by the printer: they cannot be changed.">Fixées par l’imprimante : elles ne se changent pas.</p>
-            <dl class="limites" id="styloLimites"></dl>
-          </div>
-        </details>
-      </section>
-
-      <section class="carte">
-        <h2 data-en="Drawing preview">Aperçu du tracé</h2>
-        <canvas id="styloApercu" role="img" aria-label="Le tracé sur la feuille posée, fond de l’imprimante en haut" data-en-aria-label="The drawing on the sheet as laid, back of the printer at the top"></canvas>
-        <div class="ligne">
-          <button class="bouton" id="styloLire" data-en="Play">Lire</button>
-          <input type="range" id="styloCurseur" min="0" max="1000" value="1000" aria-label="Avancement du tracé" data-en-aria-label="Drawing progress">
-          <select id="styloVitesse" aria-label="Vitesse de lecture" data-en-aria-label="Playback speed"><option value="1">× 1</option><option value="5">× 5</option><option value="10" selected>× 10</option><option value="20">× 20</option><option value="50">× 50</option></select>
+          <footer class="pied" id="styloPied">
+            <ul class="estimation" id="styloEstimation" aria-label="Estimation du tracé" data-en-aria-label="Drawing estimate"></ul>
+            <div class="pied-boutons">
+              <button class="bouton" id="styloVoirApercu" data-icone="apercu" data-en="Preview">Aperçu</button>
+              <div class="menu-bloc">
+                <button class="bouton principal" id="styloEnvoyer" data-icone="envoyer" aria-haspopup="menu" aria-expanded="false" aria-controls="styloMenuEnvoyer"><span data-en="Send">Envoyer</span><span class="chevron" aria-hidden="true"></span></button>
+                <div class="menu a-droite" id="styloMenuEnvoyer" role="menu" hidden>
+                  <button role="menuitem" id="styloEnvoyerPlateau" data-icone="envoyer" data-en="Send this plate…">Envoyer ce plateau…</button>
+                  <button role="menuitem" id="styloEnvoyerTous" data-icone="envoyer" data-en="Send all plates…">Envoyer tous les plateaux…</button>
+                  <hr>
+                  <button role="menuitem" id="styloExporterCe" data-icone="exporter" data-en="Export this plate…">Exporter ce plateau…</button>
+                  <button role="menuitem" id="styloExporterTous" data-icone="exporter" data-en="Export all plates…">Exporter tous les plateaux…</button>
+                </div>
+              </div>
+            </div>
+            <div class="ligne">
+              <button class="bouton" id="styloLancer" hidden data-en="Draw now">Tracer maintenant</button>
+              <button class="bouton" id="styloEncore" hidden data-en="Draw again">Tracer encore</button>
+              <button class="bouton" id="styloSuivant" hidden data-icone="envoyer" data-en="Draw the next plate">Tracer le plateau suivant</button>
+            </div>
+            <details class="aide-envoi"><summary data-en="Before sending">Avant d’envoyer</summary>
+              <p class="muet petit" id="styloAidePorte" data-en="The printer guides you: pen removed at the start, door open during the whole drawing; it recognises the pen by its weight before calibrating.">L’imprimante vous guide : stylo retiré au départ, porte ouverte pendant tout le tracé ; elle reconnaît le stylo à son poids avant de se caler.</p>
+            </details>
+            <p class="message" id="msgStylo" role="status"></p>
+          </footer>
         </div>
-        <label class="case"><input type="checkbox" id="styloTrajets" checked><span data-en="Show the lifted moves (grey)">Montrer les trajets stylo levé (en gris)</span></label>
-        <ul id="styloBilan"></ul>
-      </section>
-
-      <section class="carte">
-        <h2 data-en="Send">Envoyer</h2>
-        <p class="muet" data-en="The printer will guide you: pen removed at the start.">L’imprimante vous guidera : stylo retiré au départ.</p>
-        <p class="muet" id="styloAidePorte" data-en="The printer asks for the door to stay open during the whole drawing, and recognises the pen by its weight before calibrating.">L’imprimante demande la porte ouverte pendant tout le tracé, et reconnaît le stylo à son poids avant de se caler.</p>
-        <div class="ligne"><button class="bouton principal" id="styloEnvoyer" data-en="Send and draw">Envoyer et tracer</button><button class="bouton" id="styloEnregistrer" data-en="Save the file…">Enregistrer le fichier…</button><button class="bouton" id="styloLancer" hidden data-en="Draw now">Tracer maintenant</button></div>
-        <div class="ligne"><button class="bouton" id="styloEncore" hidden data-en="Draw again">Tracer encore</button></div>
-        <p class="message" id="msgStylo" role="status"></p>
+      </aside>
+      <!-- les pages de réglages (plan atelier A3), par-dessus la vue et le panneau de droite : stylo.js les remplit -->
+      <section class="pages" id="styloPages" hidden aria-labelledby="styloPagesTitre">
+        <div class="pages-haut">
+          <h2 id="styloPagesTitre" data-en="Settings">Réglages</h2>
+          <div class="niveaux" id="styloNiveaux" role="group" aria-label="Niveau des réglages" data-en-aria-label="Settings level">
+            <button class="bouton" data-niveau="simple" aria-pressed="true"><span class="point simple" aria-hidden="true"></span><span data-en="Simple">Simple</span></button>
+            <button class="bouton" data-niveau="avance" aria-pressed="false"><span class="point avance" aria-hidden="true"></span><span data-en="Advanced">Avancé</span></button>
+            <button class="bouton" data-niveau="expert" aria-pressed="false"><span class="point expert" aria-hidden="true"></span><span data-en="Expert">Expert</span></button>
+          </div>
+          <div class="recherche">
+            <span class="recherche-icone" data-icone="chercher" aria-hidden="true"></span>
+            <input type="search" id="styloChercher" autocomplete="off" placeholder="Chercher un réglage" data-en-placeholder="Search a setting"
+              aria-label="Chercher un réglage (Cmd ou Ctrl + F)" data-en-aria-label="Search a setting (Cmd or Ctrl + F)" aria-controls="styloTrouves">
+            <ul class="trouves" id="styloTrouves" hidden aria-label="Réglages trouvés" data-en-aria-label="Settings found"></ul>
+          </div>
+          <button class="bouton" id="styloPagesFermer" data-icone="fermer" title="Échap" data-en-title="Esc" data-en="Close">Fermer</button>
+        </div>
+        <p class="message" id="msgPages" role="status"></p>
+        <div class="pages-corps">
+          <nav class="pages-liste" id="styloPagesListe" aria-label="Pages de réglages" data-en-aria-label="Settings pages"></nav>
+          <div class="page" id="styloPage"></div>
+        </div>
       </section>
     </div>
   </div>
 </main>
+
+<!-- hors de l'onglet Stylo : visibles depuis tout onglet (au lancement, à la fermeture de la fenêtre) -->
+<!-- la palette des formes et des icônes (chantier D) : catégories, recherche, grille ; l'objet choisi va au centre de la feuille -->
+<dialog class="fenetre palette" id="styloPalette" aria-labelledby="styloPaletteTitre">
+  <div class="palette-haut">
+    <h2 id="styloPaletteTitre"></h2>
+    <input type="search" id="styloPaletteChercher" autocomplete="off" placeholder="Chercher" data-en-placeholder="Search" aria-label="Chercher" data-en-aria-label="Search">
+    <button class="bouton" id="styloPaletteFermer" data-icone="fermer" data-en="Close">Fermer</button>
+  </div>
+  <div class="palette-categories" id="styloPaletteCategories" role="group" aria-label="Catégories" data-en-aria-label="Categories"></div>
+  <div class="palette-grille" id="styloPaletteGrille"></div>
+</dialog>
+<!-- une question (« Enregistrer / Ne pas enregistrer / Annuler », « Reprendre ? ») ; ses boutons sont posés par stylo.js -->
+<dialog class="fenetre" id="styloQuestion" aria-labelledby="styloQuestionTitre">
+  <h2 id="styloQuestionTitre"></h2>
+  <p id="styloQuestionTexte"></p>
+  <div class="ligne fenetre-boutons" id="styloQuestionBoutons"></div>
+</dialog>
+<!-- la fenêtre d'envoi (plan atelier A2, demande 3) : l'image, les stylos à préparer, la durée, le fichier, l'imprimante -->
+<dialog class="fenetre envoi" id="styloEnvoi" aria-labelledby="styloEnvoiTitre">
+  <h2 id="styloEnvoiTitre"></h2>
+  <div id="styloEnvoiCorps"></div>
+  <label class="case" id="styloEnvoiLancerChamp"><input type="checkbox" id="styloEnvoiLancer" checked><span data-en="Start the first plate">Lancer le premier plateau</span></label>
+  <p class="muet petit" data-en="The printer guides you: pen removed at the start, door open during the whole drawing; it recognises the pen by its weight before calibrating.">L’imprimante vous guide : stylo retiré au départ, porte ouverte pendant tout le tracé ; elle reconnaît le stylo à son poids avant de se caler.</p>
+  <div class="ligne fenetre-boutons">
+    <button class="bouton principal" id="styloEnvoiConfirmer" data-icone="envoyer" data-en="Send">Envoyer</button>
+    <button class="bouton" id="styloEnvoiAnnuler" data-en="Cancel">Annuler</button>
+  </div>
+</dialog>
 
 <script src="app.js"></script>
 <script src="od3t.js"></script>
 <script src="themes.js"></script>
 <script src="stylo-police.js"></script>
 <script src="stylo-geo.js"></script>
+<script src="stylo-temps.js"></script>
+<script src="stylo-modes.js"></script>
+<script src="stylo-couleurs.js"></script>
+<script src="stylo-vignette.js"></script>
+<script src="stylo-polices.js"></script>
+<script src="stylo-formes.js"></script>
+<script src="stylo-icones.js"></script>
+<script src="stylo-3d.js"></script>
 <script src="stylo-editeur.js"></script>
+<script src="stylo-atelier.js"></script>
+<script src="stylo-apercu.js"></script>
 <script src="stylo.js"></script>
 </body>
 </html>

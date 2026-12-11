@@ -1,7 +1,7 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "OneDrop PrintForge",
-  "version": "0.1.16",
+  "version": "0.1.17",
   "identifier": "fr.onedrop3d.printforge",
   "build": { "frontendDist": "../ui" },
   "app": {
@@ -16,6 +16,10 @@
     "targets": ["app", "dmg", "nsis", "deb", "rpm", "appimage"],
     "publisher": "OneDrop3D",
     "category": "Utility",
+    "fileAssociations": [
+      { "ext": ["pfstylo"], "name": "Projet de tracé PrintForge", "description": "Projet de tracé PrintForge", "role": "Editor", "rank": "Owner",
+        "mimeType": "application/x-pfstylo", "exportedType": { "identifier": "fr.onedrop3d.printforge.pfstylo", "conformsTo": ["public.json", "public.data"] } }
+    ],
     "copyright": "OneDrop3D",
     "shortDescription": "Firmware, files and music for the Prusa CORE One",
     "icon": ["icons/32x32.png", "icons/128x128.png", "icons/128x128@2x.png", "icons/icon.icns", "icons/icon.ico"],

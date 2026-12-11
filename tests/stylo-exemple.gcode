@@ -8,12 +8,13 @@
 ; stylo_1 = Noir ; 000000 ; feutre_fin ; vitesse 50 ; levee 2.00 ; appui 0.10
 ; stylo_2 = Rouge ; E53935 ; bille ; vitesse 40 ; levee 2.00 ; appui 0.25
 ; longueur_mm = 325
-; estimated printing time (normal mode) = 0m 9s
+; estimated printing time (normal mode) = 2m 57s
 M862.3 P "COREONE"
 M862.6 P"OD3D Stylo"
 M2020 V1 W148.00 H210.00 X40.00 Y60.00 I100.00 J120.00 P2
-M73 P0 R1
+M73 P0 R2
 M2021 S1 P2 N"Noir" C"000000"
+M73 P0 R1
 G0 X40.00 Y60.00 F9000
 G1 Z99.90 F1200
 G1 X100.00 Y60.00 F3000
@@ -23,6 +24,7 @@ G1 X40.00 Y60.00
 G1 Z102.00 F1200
 M73 P74 R1
 M2021 S2 P2 N"Rouge" C"E53935"
+M73 P74 R1
 G0 X40.00 Y60.00 F9000
 G1 Z99.75 F1200
 G1 X100.00 Y120.00 F2400

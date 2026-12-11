@@ -2,17 +2,44 @@
    la page, qui reste vive même pour un gros dessin. Messages reçus :
    - { forme: { id, traits, l, h } } : la forme d'un objet (texte, SVG), gardée ici ; sans traits, oubliée ;
    - { image: { cle, img } } : une photo en niveaux de gris, gardée ici ;
-   - { photo: { id, cle, reglages, echelle, jeton } } : la convertir en traits → { photo: id, jeton, forme } ;
+   - { photo: { id, cle, reglages, echelle, taille?, jeton } } : la convertir en traits → { photo: id, jeton, forme } ; taille : sa
+     forme agrandie d'autant (un texte de l'ordinateur) ;
+   - { modele: { cle, octets, nom } } : un modèle 3D (STL, 3MF ; octets transférés), lu et gardé → { modele: cle, pieces } (sans
+     leurs triangles) ou { modele: cle, erreur: [fr, en] } ;
+   - { photo: { id, modele, valeurs, reglages, echelle, jeton } } : l'image du modèle (Stylo3D.image), tracée → { photo: id,
+     jeton, forme, image: { w, h, mmParPx } } (la page en tire la taille réelle) ;
    - { id, entree } : tout le tracé → { id, resultat, coupe, trop }.
    Une erreur répond { id ou photo, erreur } (erreur : la limite atteinte, ou le message). Calculs : stylo-geo.js. */
-importScripts('stylo-police.js', 'stylo-geo.js');
-const formes = new Map(), images = new Map();
+importScripts('stylo-police.js', 'stylo-geo.js', 'stylo-temps.js', 'stylo-modes.js', 'stylo-couleurs.js', 'stylo-vignette.js', 'stylo-polices.js', 'stylo-formes.js', 'stylo-icones.js', 'stylo-3d.js');
+const formes = new Map(), images = new Map(), modeles = new Map();
 onmessage = ({ data: m }) => {
   try {
+    // un modèle 3D (chantier E) : lu une fois, gardé par sa clé ; la page reçoit ses pièces, sans leurs triangles
+    if (m.modele) {
+      try {
+        const mo = Stylo3D.lire(m.modele.octets, m.modele.nom);
+        modeles.set(m.modele.cle, mo);
+        postMessage({ modele: m.modele.cle, pieces: mo.pieces.map(({ id, nom, couleur }) => ({ id, nom, couleur })) });
+      } catch (e) { postMessage({ modele: m.modele.cle, erreur: (e && e.raison) || String((e && e.message) || e) }); }
+      return;
+    }
+    // l'image d'un modèle par sa vue et sa méthode, refaite plus fine en mode Trait (12 pixels par trait), puis tracée
+    if (m.photo && m.photo.modele) {
+      const mo = modeles.get(m.photo.modele), r = m.photo.reglages, v = m.photo.valeurs;
+      let img = Stylo3D.image(mo, v);
+      const mode = r.mode === 'auto' ? img.mode : r.mode;
+      if (mode === 'trait') img = Stylo3D.image(mo, v, { pxParMm: Math.min(20, Math.max(2, 12 / img.epaisseur)) });
+      const f = StyloGeo.formePhoto(img, { ...r, mode }, m.photo.echelle);
+      formes.set(m.photo.id, f);
+      postMessage({ photo: m.photo.id, jeton: m.photo.jeton, forme: f, image: { w: img.w, h: img.h, mmParPx: img.mmParPx } });
+      return;
+    }
     if (m.forme) { if (m.forme.traits) formes.set(m.forme.id, m.forme); else formes.delete(m.forme.id); return; }
     if (m.image) { images.set(m.image.cle, m.image.img); return; }
     if (m.photo) {
-      const f = StyloGeo.formePhoto(images.get(m.photo.cle) || { w: 0, h: 0 }, m.photo.reglages, m.photo.echelle);
+      const k = m.photo.taille, brute = StyloGeo.formePhoto(images.get(m.photo.cle) || { w: 0, h: 0 }, m.photo.reglages, m.photo.echelle);
+      // taille : un texte de l'ordinateur garde la hauteur de ses lettres (sa forme agrandie k fois, comme aLaTaille de stylo.js)
+      const f = !k ? brute : { ...brute, traits: brute.traits.map((t) => ({ ...t, points: t.points.map(([x, y]) => [x * k, y * k]) })), l: brute.l * k, h: brute.h * k };
       formes.set(m.photo.id, f);
       postMessage({ photo: m.photo.id, jeton: m.photo.jeton, forme: f });
       return;
@@ -20,6 +47,6 @@ onmessage = ({ data: m }) => {
     postMessage({ id: m.id, ...StyloGeo.composer(m.entree, formes) });
   } catch (e) {
     if (m.photo) formes.delete(m.photo.id);
-    postMessage({ id: m.id, photo: m.photo && m.photo.id, jeton: m.photo && m.photo.jeton, erreur: (e && e.limite) || String((e && e.message) || e) });
+    postMessage({ id: m.id, photo: m.photo && m.photo.id, jeton: m.photo && m.photo.jeton, erreur: (e && (e.limite || e.raison)) || String((e && e.message) || e) });
   }
 };

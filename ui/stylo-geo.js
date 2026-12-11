@@ -496,32 +496,115 @@
     return r;
   }
   const chasse = (texte) => lettres(texte).reduce((s, [c]) => s + glyphe(c).l, 0);
-  /** La largeur d'une ligne de texte en mm, pour des capitales de hauteur mm. */
-  const largeurTexte = (texte, hauteur) => chasse(texte) * hauteur / CAP;
+
+  /* Les autres polices au trait (StyloPolicesTrait de stylo-police.js, la liste dans StyloPolices) : glyphes [chasse, d]
+     en chemins SVG, y vers le haut, capitales à « cap » unités ; décodés à la demande. Une police a la même forme que
+     HERSHEY : { cap, haut, glyphe(c, mm par unité), lettres, chasse, crenage? } ; la police d'origine garde exactement ses calculs. */
+  const HERSHEY = { cap: CAP, haut: HAUT, glyphe, lettres, chasse };
+  const polices = new Map();
+  /** La police d'un texte par son id ; sans id, « baton » ou un id inconnu (projet d'une version plus récente) : celle d'origine. */
+  function police(id) {
+    if (!id || id === 'baton') return HERSHEY;
+    if (!polices.has(id)) {
+      const D = (globalThis.StyloPolicesTrait || []).find((p) => p.id === id);
+      polices.set(id, D ? policeTrait(D) : HERSHEY);
+    }
+    return polices.get(id);
+  }
+  const ANGLE_VIF = Math.cos(Math.PI / 3); // un sommet qui tourne de plus de 60° reste un angle
+  /** Une ligne brisée (polices dessinées par segments) en courbes qui passent par ses sommets : la tangente d'un sommet
+      suit la corde de ses voisins, les poignées font le tiers du segment ; les angles vifs et les bouts restent. */
+  function adoucir(sp) {
+    if (sp.segs.length < 2 || sp.segs.some((g) => g.length !== 2)) return sp;
+    let p = [sp.depart, ...sp.segs];
+    const fin = p[p.length - 1], boucle = fin[0] === p[0][0] && fin[1] === p[0][1], ferme = sp.ferme || (p.length > 3 && boucle);
+    if (ferme && boucle) p = p.slice(0, -1);
+    const n = p.length, dir = (a, b) => { const l = dist(a, b) || 1; return [(b[0] - a[0]) / l, (b[1] - a[1]) / l]; };
+    const entree = [], sortie = [];
+    for (let i = 0; i < n; i++) {
+      const prec = i > 0 ? p[i - 1] : ferme ? p[n - 1] : null, suiv = i < n - 1 ? p[i + 1] : ferme ? p[0] : null;
+      const a = prec && dir(prec, p[i]), b = suiv && dir(p[i], suiv);
+      if (a && b && a[0] * b[0] + a[1] * b[1] > ANGLE_VIF) entree[i] = sortie[i] = dir(prec, suiv);
+      else { entree[i] = a; sortie[i] = b; }
+    }
+    const segs = [];
+    for (let i = 0; i < (ferme ? n : n - 1); i++) {
+      const a = p[i], b = p[(i + 1) % n], l = dist(a, b) / 3, t0 = sortie[i], t1 = entree[(i + 1) % n];
+      segs.push([a[0] + t0[0] * l, a[1] + t0[1] * l, b[0] - t1[0] * l, b[1] - t1[1] * l, b[0], b[1]]);
+    }
+    return { depart: p[0], segs, ferme };
+  }
+  const PRECISION_TEXTE = 0.03; // mm sur la feuille : l'écart permis entre une courbe d'une lettre et ses segments
+  function policeTrait(D) {
+    const k = D.cap / CAP, cache = new Map(), chemins = new Map(), paires = new Map(), a = (c) => Object.prototype.hasOwnProperty.call(D.glyphes, c);
+    for (const [g1, g2, v] of D.crenage || []) for (const x of g1) for (const y of g2) paires.set(x + y, v);
+    // un glyphe pour s mm par unité : ses courbes aplaties à PRECISION_TEXTE près, par paliers (puissances de 2) gardés
+    function glypheP(c, s = 0.05) {
+      const palier = Math.floor(Math.log2(PRECISION_TEXTE / s)), cle = `${c}|${palier}`;
+      let g = cache.get(cle);
+      if (g) return g;
+      if (a(c)) {
+        if (!chemins.has(c)) chemins.set(c, analyserD(D.glyphes[c][1]).map((sp) => (D.lisser ? adoucir(sp) : sp)));
+        g = { l: D.glyphes[c][0], traits: aplatir(chemins.get(c), I, 2 ** palier).map((t) => t.points) };
+      } else if (GUILLEMETS[c]) g = { l: GUILLEMETS[c].l * k, traits: GUILLEMETS[c].traits.map((t) => t.map(([x, y]) => [x * k, y * k])) };
+      else { // c = une lettre de la police et une marque de MARQUES : l'accent posé au-dessus (la cédille dessous), au milieu
+        const [base, m] = [...c], b = glypheP(base, s), pts = b.traits.flat(), dessous = m === '\u0327';
+        if (!pts.length) g = b;
+        else {
+          const ys = pts.map((q) => q[1]), haut = Math.max(...ys), bas = Math.min(0, ...ys), tiers = (haut - bas) / 3;
+          const xs = pts.filter((q) => (dessous ? q[1] <= bas + tiers : q[1] >= haut - tiers)).map((q) => q[0]);
+          const cx = (Math.min(...xs) + Math.max(...xs)) / 2, oy = dessous ? 0 : haut - 14 * k; // 16 − 2 : l'accent à 2 au-dessus
+          g = { l: b.l, traits: [...b.traits, ...MARQUES[m].map((t) => t.map(([x, y]) => [cx + x * k, oy + y * k]))] };
+        }
+      }
+      cache.set(cle, g);
+      return g;
+    }
+    // la chasse d'un glyphe, sans le dessiner (une lettre accentuée par MARQUES : celle de sa lettre)
+    const chasseDe = (c) => (a(c) ? D.glyphes[c][0] : GUILLEMETS[c] ? GUILLEMETS[c].l * k : D.glyphes[[...c][0]][0]);
+    // ce que la police n'a pas : remplacé (œ → oe), sinon la lettre et son accent, sinon « ? »
+    function lettresP(texte) {
+      const r = [];
+      for (const c0 of String(texte)) {
+        if (a(c0) || GUILLEMETS[c0]) { r.push([c0, null]); continue; }
+        if (REMPLACER[c0]) { for (const c of REMPLACER[c0]) r.push([a(c) ? c : '?', null]); continue; }
+        const [base, ...signes] = c0.normalize('NFD'), m = signes.find((s) => MARQUES[s]);
+        r.push([!a(base) ? '?' : m ? base + m : base, null]);
+      }
+      return r;
+    }
+    const crenage = (x, y) => paires.get(x + y) || 0;
+    const chasseP = (texte) => { let s = 0, avant = ''; for (const [c] of lettresP(texte)) { s += chasseDe(c) - crenage(avant, c); avant = c; } return s; };
+    return { cap: D.cap, haut: D.haut, glyphe: glypheP, lettres: lettresP, chasse: chasseP, crenage };
+  }
+
+  /** La largeur d'une ligne de texte en mm, pour des capitales de hauteur mm, dans la police « id » (d'origine sans id). */
+  const largeurTexte = (texte, hauteur, id) => police(id).chasse(texte) * hauteur / police(id).cap;
 
   /** Un texte en traits dans la zone (repère du cadre, y vers le haut) : hauteur des capitales en mm, interligne
-      (× hauteur), alignement (gauche, centre, droite), décalage depuis le coin haut gauche de la zone ; retour à la
-      ligne à la largeur de la zone. */
-  function texte(chaine, { hauteur = 8, interligne = 1.6, alignement = 'gauche', dx = 0, dy = 0, sansRetour = false } = {}, z = ZONE) {
-    const s = hauteur / CAP, paras = String(chaine).split(/\r?\n/), lignes = [], traits = [];
+      (× hauteur), alignement (gauche, centre, droite), décalage depuis le coin haut gauche de la zone, police (id de
+      StyloPolices.LISTE ; celle d'origine sans id) ; retour à la ligne à la largeur de la zone. */
+  function texte(chaine, { hauteur = 8, interligne = 1.6, alignement = 'gauche', dx = 0, dy = 0, sansRetour = false, police: id } = {}, z = ZONE) {
+    const P = police(id), s = hauteur / P.cap, paras = String(chaine).split(/\r?\n/), lignes = [], traits = [];
     // sans retour : les lignes tapées, alignées sur la plus longue
-    const largeur = sansRetour ? Math.max(0, ...paras.map(chasse)) : (z.x1 - z.x0 - dx) / s;
+    const largeur = sansRetour ? Math.max(0, ...paras.map(P.chasse)) : (z.x1 - z.x0 - dx) / s;
     for (const para of paras) {
       if (sansRetour) { lignes.push(para); continue; }
       let cour = '';
       for (const mot of para.split(' ')) {
         const essai = cour ? `${cour} ${mot}` : mot;
-        if (cour && chasse(essai) > largeur) { lignes.push(cour); cour = mot; } else cour = essai;
+        if (cour && P.chasse(essai) > largeur) { lignes.push(cour); cour = mot; } else cour = essai;
       }
       lignes.push(cour);
     }
     lignes.forEach((ligne, i) => {
-      const libre = Math.max(0, largeur - chasse(ligne));
+      const libre = Math.max(0, largeur - P.chasse(ligne));
       const x0 = z.x0 + dx + (alignement === 'droite' ? libre : alignement === 'centre' ? libre / 2 : 0) * s;
-      const base = z.y1 - dy - (HAUT + i * interligne * CAP) * s;
-      let x = 0;
-      for (const [c, m] of lettres(ligne)) {
-        const g = glyphe(c);
+      const base = z.y1 - dy - (P.haut + i * interligne * P.cap) * s;
+      let x = 0, avant = '';
+      for (const [c, m] of P.lettres(ligne)) {
+        const g = P.glyphe(c, s);
+        if (P.crenage) x -= P.crenage(avant, c);
         const poser = (pts, ox, oy) => traits.push({
           points: pts.map(([a, b]) => [x0 + (x + ox + a) * s, base + (oy + b) * s]),
           ferme: pts.length > 2 && pts[0][0] === pts[pts.length - 1][0] && pts[0][1] === pts[pts.length - 1][1],
@@ -529,6 +612,7 @@
         for (const t of g.traits) poser(t, 0, 0);
         if (m) for (const t of MARQUES[m]) poser(t, g.centre, m !== '\u0327' && c >= 'A' && c <= 'Z' ? 7 : 0);
         x += g.l;
+        avant = c;
       }
     });
     return traits;
@@ -636,10 +720,12 @@
   /** Le fichier stylo (contrat §1) : { texte, plan } ou null s'il n'y a rien à tracer. Entrée : orientation,
       genere_par et les stylos dans l'ordre du tracé ({ nom, couleur, profil, vitesse, levee, appui, attente,
       traits: [{ points, ferme }] }, points sur la feuille). plan : boîte, et par stylo ses mouvements
-      ({ de, a, trace, z, attente, duree, longueur }), sa longueur et sa durée ; la durée ne compte pas les calages. */
+      ({ de, a, trace, z, attente, duree, longueur }), sa longueur et sa durée : celle du fichier seul, comme la machine
+      le joue (StyloTemps.minuter) ; StyloTemps.estimer(plan) y ajoute les calages et l'origine. */
   // reglages : ceux du tracé (reglagesTrace) ; donnés, stylo levé et pose valent pour tous les stylos. images : les
-  // réglages de chaque image, pour l'en-tête. Sans eux : les valeurs d'origine, le fichier d'avant le §10.
-  function fichier({ orientation = 'portrait', genere_par = 'OneDrop PrintForge', stylos, reglages: rf = {}, marges: mf, images = [] }) {
+  // réglages de chaque image, pour l'en-tête. Sans eux : les valeurs d'origine, le fichier d'avant le §10. vignettes :
+  // false, sans les images d'illustration (StyloVignette, si le module est chargé ; contrat §1.3).
+  function fichier({ orientation = 'portrait', genere_par = 'OneDrop PrintForge', stylos, reglages: rf = {}, marges: mf, images = [], vignettes }) {
     const rt = reglagesTrace(rf);
     const actifs = stylos.map((s) => ({ ...s, traits: (s.traits || []).filter((t) => t.points.length > 1) })).filter((s) => s.traits.length);
     if (!actifs.length) return null;
@@ -650,22 +736,28 @@
       const fTrajet = Math.round(r.trajet * 60), fZ = Math.round(r.z * 60);
       const mouvements = [];
       let pos = depart, z = Z_PAPIER + SURVOL;
-      const aller = (a, trace) => {
+      // plus : { vitesse } d'un segment ralenti, { reprise } du trajet qui reprend un trait coupé (StyloTemps)
+      const aller = (a, trace, plus) => {
         const d = dist(pos, a);
-        mouvements.push({ de: pos, a, trace, duree: d / (trace ? r.vitesse : r.trajet), longueur: trace ? d : 0 });
+        mouvements.push({ de: pos, a, trace, ...plus, duree: d / (trace ? plus?.vitesse || r.vitesse : r.trajet), longueur: trace ? d : 0 });
         pos = a;
       };
       const hauteur = (zz, leve) => { mouvements.push({ de: pos, a: pos, z: zz, leve, duree: Math.abs(zz - z) / r.z, longueur: 0 }); z = zz; };
       // les traits plus courts que le trait minimal ne sont pas tracés ; ordre : le plus court chemin, ou celui du dessin ;
       // deux traits dont les bouts sont à moins de la distance de raccord se suivent sans lever le stylo (en largeurs de pointe)
       const gardes = s.traits.filter((x) => longueurDe(x.points) >= rt.traitMinimal * r.largeur), ordonnes = rt.ordre === 'dessin' ? gardes : trier(gardes, depart);
-      for (const t of rt.raccord ? raccorder(ordonnes, rt.distanceRaccord * r.largeur) : ordonnes) {
-        aller(t.points[0], false);
+      // les ronds (StyloTemps, s'il est chargé) : les longs ronds coupés en morceaux, les courbes ralenties
+      const T = globalThis.StyloTemps, ronds = T && T.valeurs(s), suite = rt.raccord ? raccorder(ordonnes, rt.distanceRaccord * r.largeur) : ordonnes;
+      for (const t of ronds ? T.couper(suite, ronds.coupeTours, ronds.coupeLongueur) : suite) {
+        aller(t.points[0], false, t.reprise && { reprise: true });
         hauteur(bas, false);
         if (r.attente) mouvements.push({ de: pos, a: pos, attente: r.attente, duree: r.attente / 1000, longueur: 0 });
-        for (const p of t.points.slice(1)) aller(p, true);
+        const v = ronds && T.vitesses(t.points, ronds.courbe, r.vitesse);
+        t.points.slice(1).forEach((p, k) => aller(p, true, v && v[k] < r.vitesse && { vitesse: v[k] }));
         hauteur(haut, true);
       }
+      // les durées réelles, comme la machine joue le fichier (StyloTemps, s'il est chargé : sinon longueur ÷ vitesse)
+      globalThis.StyloTemps?.minuter(mouvements, { vitesse: r.vitesse, trajet: fTrajet / 60, z: fZ / 60 }, Z_PAPIER + SURVOL);
       const somme = (k) => mouvements.reduce((x, m) => x + m[k], 0);
       // la pression n'est écrite que si le stylo en a une : un fichier sans Q marche comme avant (contrat §1.4)
       const pression = s.pression == null || s.pression === '' || !Number.isFinite(Number(s.pression)) ? null : Math.round(borner(Number(s.pression), BORNES.pression));
@@ -673,20 +765,29 @@
     });
     const longueur = plan.reduce((x, s) => x + s.longueur, 0), duree = plan.reduce((x, s) => x + s.duree, 0), n = plan.length;
     if (!(longueur > 0)) return null;
+    const resultat = { boite: b, stylos: plan, longueur, duree };
+    // la séance entière (StyloTemps) : premier dessin, calage par le capteur (le réglage d'office de l'imprimante)
+    const seance = globalThis.StyloTemps?.estimer(resultat), calages = plan.map((s, i) => (seance ? seance.parStylo[i].calage : 0));
     const lignes = ['; od3d-stylo 1', `; genere_par = ${genere_par}`, `; feuille = ${FEUILLE.nom}`, `; feuille_mm = ${f2(FEUILLE.l)} x ${f2(FEUILLE.h)}`,
       `; orientation = ${orientation === 'paysage' ? 'paysage' : 'portrait'}`, `; boite_mm = ${f2(b.x0)} ${f2(b.y0)} ${f2(b.x1)} ${f2(b.y1)}`, `; stylos = ${n}`,
       ...plan.map((s, i) => `; stylo_${i + 1} = ${s.nom} ; ${s.couleur} ; ${s.profil} ; vitesse ${s.vitesse} ; levee ${f2(s.levee)} ; appui ${f2(s.appui)}`),
-      `; longueur_mm = ${Math.round(longueur)}`, `; estimated printing time (normal mode) = ${dureeSlicer(duree)}`,
+      `; longueur_mm = ${Math.round(longueur)}`, `; estimated printing time (normal mode) = ${dureeSlicer(seance ? seance.total : duree)}`,
       ...lignesReglages(rt, rf, plan, marges(mf), images),
+      // les vignettes : des commentaires, après les stylos de l'en-tête (le firmware les lit d'abord) et avant le premier code
+      ...(vignettes !== false && globalThis.StyloVignette?.blocs ? StyloVignette.blocs(StyloVignette.depuisPlan(orientation, plan)) : []),
       'M862.3 P "COREONE"', 'M862.6 P"OD3D Stylo"',
       `M2020 V1 W${f2(FEUILLE.l)} H${f2(FEUILLE.h)} X${f2(b.x0)} Y${f2(b.y0)} I${f2(b.x1)} J${f2(b.y1)} P${n}`];
-    // M73 : à chaque stylo, et entre deux traits dès que la longueur tracée a avancé de 5 %
-    let fait = 0, tempsFait = 0, dernier = 0;
+    // M73 : juste avant et juste après chaque M2021, et entre deux traits dès que la longueur tracée a avancé de 5 % ;
+    // R : le tracé qui reste et les calages à venir, celui du M2021 qui suit compris (l'écran de l'imprimante garde le
+    // dernier R jusqu'au suivant, 5 min au plus : celui d'après M2021 le remet juste dès le début du tracé)
+    let fait = 0, tempsFait = 0, dernier = 0, aVenir = calages.reduce((x, c) => x + c, 0);
     const pourcent = () => Math.round(fait / longueur * 100);
-    const progres = () => { dernier = pourcent(); lignes.push(`M73 P${dernier} R${Math.max(0, Math.ceil((duree - tempsFait) / 60 - 1e-9))}`); };
+    const progres = () => { dernier = pourcent(); lignes.push(`M73 P${dernier} R${Math.max(0, Math.ceil((duree - tempsFait + aVenir) / 60 - 1e-9))}`); };
     progres();
     plan.forEach((s, i) => {
       lignes.push(`M2021 S${i + 1} P${n} N"${s.nom}" C"${s.couleur}"` + (s.pression == null ? '' : ` Q${s.pression}`));
+      aVenir -= calages[i];
+      progres();
       let f = 0, ici = '';
       s.mouvements.forEach((m, k) => {
         tempsFait += m.duree;
@@ -697,7 +798,7 @@
           f = s.fZ;
           if (m.leve && k < s.mouvements.length - 1 && pourcent() >= dernier + 5) progres();
         } else {
-          const xy = `X${f2(m.a[0])} Y${f2(m.a[1])}`, fv = s.vitesse * 60;
+          const xy = `X${f2(m.a[0])} Y${f2(m.a[1])}`, fv = (m.vitesse || s.vitesse) * 60;
           if (!m.trace) { lignes.push(`G0 ${xy} F${s.fTrajet}`); f = s.fTrajet; }
           else if (xy !== ici) { lignes.push(`G1 ${xy}` + (f !== fv ? ` F${fv}` : '')); f = fv; }
           ici = xy;
@@ -706,7 +807,7 @@
       progres();
     });
     lignes.push('M2022');
-    return { texte: lignes.join('\n') + '\n', plan: { boite: b, stylos: plan, longueur, duree } };
+    return { texte: lignes.join('\n') + '\n', plan: resultat };
   }
 
   /* ---------- Objets de l'éditeur : bloc de texte, SVG, photo ---------- */
@@ -741,9 +842,9 @@
   }
   /** La forme d'un SVG lu (lireSvg) : à sa taille réelle, couleurs gardées. */
   const formeSvg = (lu) => centrer(lu.traits, true);
-  /** La forme d'un bloc de texte : les lignes tapées, la hauteur des capitales en mm. */
-  function formeTexte(chaine, { hauteur = 8, interligne = 1.6, alignement = 'gauche' } = {}) {
-    const traits = texte(chaine, { hauteur, interligne, alignement, sansRetour: true }, { x0: 0, y0: -1e6, x1: 1e6, y1: 0 });
+  /** La forme d'un bloc de texte : les lignes tapées, la hauteur des capitales en mm, la police (id de StyloPolices.LISTE). */
+  function formeTexte(chaine, { hauteur = 8, interligne = 1.6, alignement = 'gauche', police } = {}) {
+    const traits = texte(chaine, { hauteur, interligne, alignement, police, sansRetour: true }, { x0: 0, y0: -1e6, x1: 1e6, y1: 0 });
     verifierLimites(traits);
     return centrer(traits, false);
   }
@@ -976,7 +1077,9 @@
      L'amincissement brut tremble, fait des barbes, des losanges aux croisements, coupe les lignes, et remplit les zones
      pleines de petits traits. Ici, tout se règle sur e, l'épaisseur des traits de l'image (pixels), mesurée sur elle :
      nettoyer l'encre, tracer les zones pleines par leur tour, amincir, faire un graphe (bouts et croisements), ébarber,
-     recoudre, enchaîner à travers les croisements, puis lisser à l'échelle du trait en gardant les angles vifs. */
+     recoudre, enchaîner à travers les croisements, recentrer chaque point entre les bords du trait, redresser les lignes
+     près des nœuds (croisements nets), puis lisser à l'échelle du trait en gardant les angles vifs, sans resserrer les
+     courbes (lot atelier, retours du chantier E : petits cercles resserrés, croisements tordus). */
 
   // Distance de chaque pixel d'encre (m = 1) au fond le plus proche, exacte (Felzenszwalb et Huttenlocher), en pixels
   function distances(m, w, h) {
@@ -1143,10 +1246,11 @@
     let aretes = gr.aretes;
     const longueur = (a) => longueurDe(a.pts);
     const fixerBouts = (a) => { if (a.a >= 0) a.pts[0] = [noeuds[a.a].x, noeuds[a.a].y]; if (a.b >= 0) a.pts[a.pts.length - 1] = [noeuds[a.b].x, noeuds[a.b].y]; };
-    // 1. deux croisements reliés par moins de 3 e : un seul nœud quand c'est un X vu de près (deux traits qui se croisent
-    // en biais, jusqu'à 30°, ont leurs deux points de croisement jusqu'à 2,5 e l'un de l'autre). Signe d'un X : à chacun
-    // des deux points, les deux autres branches partent à l'opposé de l'autre point (une fourche, à moins de 60°). Un
-    // barreau d'échelle, un pont entre deux lignes, une ligne qui passe ont une branche de travers : ils restent séparés.
+    // 1. deux croisements reliés par moins de 4 e : un seul nœud quand c'est un X vu de près (deux traits qui se croisent
+    // en biais, jusqu'à 30°, ont leurs deux points de croisement jusqu'à 3,9 e l'un de l'autre : e ÷ sin 15°). Signe d'un X :
+    // à chacun des deux points, les deux autres branches partent à l'opposé de l'autre point (une fourche, à moins de 60°).
+    // Un barreau d'échelle, un pont entre deux lignes, une ligne qui passe ont une branche de travers : ils restent séparés.
+    // Le nœud gardé note son étendue (la distance de son centre aux points fondus) : la ligne y est tordue sur autant.
     const degreDe = () => { const d = new Int32Array(noeuds.length); for (const a of aretes) { if (a.a >= 0) d[a.a]++; if (a.b >= 0) d[a.b]++; } return d; };
     let deg = degreDe();
     const autour = new Map(); // nœud → [{ arete, dir }] : les branches qui en partent
@@ -1159,13 +1263,14 @@
     const fourche = (n, milieu, versAutre) => (autour.get(n) || []).filter((x) => x.a !== milieu).every((x) => angleEntre(x.dir, [-versAutre[0], -versAutre[1]]) < 60);
     const parent = noeuds.map((_, k) => k), racine = (k) => (parent[k] === k ? k : (parent[k] = racine(parent[k])));
     for (const a of aretes) {
-      if (!(a.a >= 0 && a.b >= 0 && a.a !== a.b && deg[a.a] >= 3 && deg[a.b] >= 3 && longueur(a) < 3 * e)) continue;
+      if (!(a.a >= 0 && a.b >= 0 && a.a !== a.b && deg[a.a] >= 3 && deg[a.b] >= 3 && longueur(a) < 4 * e)) continue;
       const A = noeuds[a.a], B = noeuds[a.b], d = Math.hypot(B.x - A.x, B.y - A.y) || 1, ab = [(B.x - A.x) / d, (B.y - A.y) / d];
       if (fourche(a.a, a, ab) && fourche(a.b, a, [-ab[0], -ab[1]])) { a.mort = true; parent[racine(a.b)] = racine(a.a); }
     }
-    const somme = new Map();
+    const somme = new Map(), avant = noeuds.map((n) => [n.x, n.y]);
     noeuds.forEach((n, k) => { const r = racine(k); if (!somme.has(r)) somme.set(r, [0, 0, 0]); const s2 = somme.get(r); s2[0] += n.x; s2[1] += n.y; s2[2]++; });
     for (const [r, [x, y, c]] of somme) { noeuds[r].x = x / c; noeuds[r].y = y / c; }
+    noeuds.forEach((_, k) => { const r = noeuds[racine(k)]; r.etendue = Math.max(r.etendue || 0, Math.hypot(avant[k][0] - r.x, avant[k][1] - r.y)); });
     aretes = aretes.filter((a) => !a.mort);
     for (const a of aretes) { if (a.a >= 0) a.a = racine(a.a); if (a.b >= 0) a.b = racine(a.b); fixerBouts(a); }
     // 2. boucles d'un nœud sur lui-même de moins de 4e, et arêtes en double de moins de 4e (on garde la plus courte)
@@ -1332,8 +1437,11 @@
     return r;
   }
   // Lisser un trait à l'échelle e : rééchantillonné (e/2), coupé à ses angles vifs (plus de 50° sur 2e), chaque morceau
-  // lissé par une gaussienne d'écart-type e, ses bouts tenus
+  // lissé par une gaussienne d'écart-type e, ses bouts tenus. Une gaussienne resserre les courbes (un cercle de rayon R
+  // perd 1 − exp(−e²/2R²) de son rayon) : on lisse aussi ce qu'elle a ôté et on le rend (« deux fois », Tukey), la perte
+  // passe à son carré ; une boucle fermée est lissée à 0,35 fois son rayon au plus (moins de 0,4 % de rayon perdu).
   function lisserTrait(pts, ferme, e) {
+    if (ferme) e = Math.min(e, 0.35 * longueurDe(pts) / (2 * Math.PI));
     const pas = Math.max(0.5, e / 2), q = reechantillonner(pts, pas), n = q.length;
     if (n < 5) return pts;
     const m = Math.max(1, Math.round(2 * e / pas)), virage = (i) => {
@@ -1345,7 +1453,7 @@
     const angles = q.map((_, i) => (ferme || (i > 0 && i < n - 1) ? virage(i) : 0));
     for (let i = 0; i < n; i++) if (angles[i] > 50 && angles.slice(Math.max(0, i - m), i + m + 1).every((v, k, l) => v <= angles[i] || k === i - Math.max(0, i - m))) fixes.add(i);
     const sigma = e / pas, rayon = Math.ceil(2.5 * sigma), poids = Array.from({ length: 2 * rayon + 1 }, (_, k) => Math.exp(-((k - rayon) ** 2) / (2 * sigma * sigma)));
-    const sortie = q.map((p, i) => {
+    const lisse = (src) => src.map((p, i) => {
       if (fixes.has(i)) return p;
       // la gaussienne ne passe pas un point tenu
       let sx = 0, sy = 0, sw = 0;
@@ -1354,12 +1462,99 @@
         if (ferme) j = ((j % (n - 1)) + (n - 1)) % (n - 1); else if (j < 0 || j >= n) continue;
         const entre = [...fixes].some((f) => (k > 0 ? f > i && f < i + k : f < i && f > i + k) || (ferme && f === j && k !== 0));
         if (entre && !fixes.has(j)) continue;
-        sx += q[j][0] * poids[k + rayon]; sy += q[j][1] * poids[k + rayon]; sw += poids[k + rayon];
+        sx += src[j][0] * poids[k + rayon]; sy += src[j][1] * poids[k + rayon]; sw += poids[k + rayon];
       }
       return [sx / sw, sy / sw];
     });
+    const une = lisse(q), reste = lisse(q.map((p, i) => [p[0] - une[i][0], p[1] - une[i][1]])); // un point tenu : reste nul
+    const sortie = une.map((p, i) => [p[0] + reste[i][0], p[1] + reste[i][1]]);
     if (ferme) sortie[n - 1] = sortie[0];
     return sortie;
+  }
+  /* Recentrer : le squelette n'est pas toujours au milieu du trait (amincir, et adoucir le bord, le poussent vers
+     l'intérieur d'une courbe : 2 % du rayon d'un petit cercle). Chaque point va au milieu des deux bords de l'image,
+     cherchés le long de la normale, un quart de pixel près ; il ne bouge pas s'il est un bout ou un nœud (garde(p)), s'il
+     manque un bord, si le trait y est deux fois plus épais ou plus fin que e (un croisement, une zone pleine), ou si le
+     décalage passe e / 4. */
+  function recentrer(pts, ferme, img, seuil, e, garde) {
+    const { w, h, gris } = img, n = pts.length;
+    const val = (x, y) => {
+      if (x < 0 || y < 0 || x > w || y > h) return 255;
+      const fx = borner(x - 0.5, [0, w - 1]), fy = borner(y - 0.5, [0, h - 1]), x0 = Math.floor(fx), y0 = Math.floor(fy), x1 = Math.min(w - 1, x0 + 1), y1 = Math.min(h - 1, y0 + 1), ax = fx - x0, ay = fy - y0;
+      return (gris[y0 * w + x0] * (1 - ax) + gris[y0 * w + x1] * ax) * (1 - ay) + (gris[y1 * w + x0] * (1 - ax) + gris[y1 * w + x1] * ax) * ay;
+    };
+    // la distance au bord le long de d depuis p : où le gris repasse le seuil (interpolé), au plus 1,5 e ; Infinity sinon
+    const bord = (p, d) => {
+      let avant = val(p[0], p[1]);
+      for (let s = 0.25; s <= 1.5 * e; s += 0.25) {
+        const v = val(p[0] + d[0] * s, p[1] + d[1] * s);
+        if (v >= seuil) return s - 0.25 + 0.25 * (seuil - avant) / ((v - avant) || 1);
+        avant = v;
+      }
+      return Infinity;
+    };
+    return pts.map((p, i) => {
+      if ((!ferme && (i === 0 || i === n - 1)) || garde(p) || val(p[0], p[1]) >= seuil) return p;
+      const a = pts[ferme ? (i - 2 + n - 1) % (n - 1) : Math.max(0, i - 2)], b = pts[ferme ? (i + 2) % (n - 1) : Math.min(n - 1, i + 2)];
+      const l = dist(a, b);
+      if (!l) return p;
+      const nrm = [-(b[1] - a[1]) / l, (b[0] - a[0]) / l], plus = bord(p, nrm), moins = bord(p, [-nrm[0], -nrm[1]]), largeur = plus + moins, d = (plus - moins) / 2;
+      if (!(largeur > e / 2 && largeur < 2 * e) || Math.abs(d) > e / 4) return p;
+      return [p[0] + nrm[0] * d, p[1] + nrm[1] * d];
+    });
+  }
+  // Une courbe de Hermite de A (direction tA) à B (direction tB), sans ses bouts : un pont lisse au-dessus d'un croisement
+  function pont(A, tA, B, tB) {
+    const l = dist(A, B), sortie = [];
+    for (let k = 1; k < 8; k++) {
+      const t = k / 8, h00 = 2 * t ** 3 - 3 * t * t + 1, h10 = t ** 3 - 2 * t * t + t, h01 = 3 * t * t - 2 * t ** 3, h11 = t ** 3 - t * t;
+      sortie.push([h00 * A[0] + h10 * l * tA[0] + h01 * B[0] + h11 * l * tB[0], h00 * A[1] + h10 * l * tA[1] + h01 * B[1] + h11 * l * tB[1]]);
+    }
+    return sortie;
+  }
+  /* Près d'un nœud (croisement, T), le milieu des traits se tord : le squelette s'y déforme sur environ une épaisseur e,
+     plus l'étendue du nœud (un X en biais). Une ligne qui traverse le nœud y est remplacée, de r avant à r après, par un pont
+     de Hermite qui garde sa direction d'entrée et de sortie ; une ligne qui s'y arrête finit droit sur lui. r : rayonDe(p)
+     (0 : p n'est pas un nœud), au plus la moitié de la distance au nœud voisin. Une boucle est d'abord tournée pour
+     commencer loin de ses nœuds. */
+  function redresser(pts, ferme, rayonDe, e) {
+    let p = pts;
+    if (ferme) {
+      const n = pts.length - 1, ou = [];
+      for (let i = 0; i < n; i++) if (rayonDe(pts[i]) > 0) ou.push(i);
+      if (!ou.length) return pts;
+      let d = -1, ecartMax = 1;
+      ou.forEach((i, k) => { const suivant = k + 1 < ou.length ? ou[k + 1] : ou[0] + n, g = suivant - i; if (g > ecartMax) [ecartMax, d] = [g, (i + (g >> 1)) % n]; });
+      if (d < 0) return pts; // des nœuds partout : rien à redresser sans risque
+      p = [...pts.slice(d, n), ...pts.slice(0, d)];
+      p.push(p[0]);
+    }
+    const n = p.length, L = [0], noeuds = [];
+    for (let i = 1; i < n; i++) L.push(L[i - 1] + dist(p[i - 1], p[i]));
+    for (let i = 0; i < n; i++) { const r = rayonDe(p[i]); if (r > 0 && !(ferme && (i === 0 || i === n - 1))) noeuds.push([i, r]); }
+    if (!noeuds.length) return pts;
+    const point = (s) => { let i = 1; while (i < n - 1 && L[i] < s) i++; return pointA([p[i - 1], p[i]], s - L[i - 1]); };
+    const dir = (de, a) => { const d = dist(de, a) || 1; return [(a[0] - de[0]) / d, (a[1] - de[1]) / d]; };
+    const sortie = [];
+    let s = 0, i = 0;
+    const tour = L[n - 1], premier = L[noeuds[0][0]], dernier = L[noeuds[noeuds.length - 1][0]]; // une boucle : le voisin d'avant le premier est le dernier
+    noeuds.forEach(([j, r], k) => {
+      const avant = k ? (L[j] - L[noeuds[k - 1][0]]) / 2 : ferme ? Math.min(L[j], (premier + tour - dernier) / 2) : L[j];
+      const apres = k + 1 < noeuds.length ? (L[noeuds[k + 1][0]] - L[j]) / 2 : ferme ? Math.min(tour - L[j], (premier + tour - dernier) / 2) : tour - L[j];
+      const a = L[j] - Math.min(r, avant), b = L[j] + Math.min(r, apres);
+      for (; i < n && L[i] < a; i++) if (L[i] >= s) sortie.push(p[i]);
+      const A = point(a), B = point(b);
+      sortie.push(A);
+      // une traversée assez longue de chaque côté : un pont qui garde les directions ; sinon (un bout), droit
+      if (j > 0 && j < n - 1 && a - e / 2 >= 0 && b + e / 2 <= L[n - 1]) sortie.push(...pont(A, dir(point(Math.max(0, a - e)), A), B, dir(B, point(Math.min(L[n - 1], b + e)))));
+      sortie.push(B);
+      for (; i < n && L[i] <= b; i++);
+      s = b;
+    });
+    for (; i < n; i++) sortie.push(p[i]);
+    const net = sortie.filter((q, k) => !k || dist(q, sortie[k - 1]) > 1e-9);
+    if (ferme) net[net.length - 1] = net[0];
+    return net;
   }
   /** Le milieu des traits d'une image (px), net et d'un seul geste. k : mm par pixel (pour simplifier à 0,05 mm). */
   // options : lissage (0 : aucun ; 50 : d'origine, une gaussienne de largeur e ; 100 : deux fois plus doux), barbes (vrai :
@@ -1395,7 +1590,12 @@
     const tol = Math.max(0.2, precision / k), force = borner(Number(lissage), BORNES.lissage) / 50, traits = [];
     let points = 0;
     const chaines = enchainer(gr, e);
-    for (const c of chaines) c.lisse = force > 0 ? lisserTrait(c.pts, c.ferme, e * force) : c.pts;
+    // les nœuds de trois branches ou plus, par leur place (les chaînes passent exactement par elle) : redressés avant le lissage
+    const branches = new Map(), rayons = new Map();
+    for (const a of gr.aretes) for (const n of [a.a, a.b]) if (n >= 0) branches.set(n, (branches.get(n) || 0) + 1);
+    for (const [n, b] of branches) if (b >= 3) rayons.set(gr.noeuds[n].x + ',' + gr.noeuds[n].y, e + (gr.noeuds[n].etendue || 0));
+    const rayonDe = (p) => rayons.get(p[0] + ',' + p[1]) || 0;
+    for (const c of chaines) c.lisse = force > 0 ? lisserTrait(redresser(recentrer(c.pts, c.ferme, img, seuil, e, (p) => rayonDe(p) > 0), c.ferme, rayonDe, e), c.ferme, e * force) : c.pts;
     // une branche qui s'arrête à un croisement que traverse une autre ligne : son bout est reposé sur cette ligne lissée
     // (le lissage l'écarte un peu du croisement ; sans cela, un T restait ouvert d'un demi-millimètre)
     for (const c of chaines) c.bouts.forEach((n, cote) => {
@@ -1434,10 +1634,28 @@
     return traits;
   }
 
+  /** Une photo (beaucoup de tons) ? Un dessin n'a de demi-teintes qu'au bord de ses traits (ses voisins vont du noir au
+      blanc) ; une photo en a de grandes plages unies (les 8 voisins à moins de 24 niveaux), et de nombreux tons : plus de
+      15 % de l'image en demi-teintes unies (gris 30 à 200), sur 6 tranches de 10 niveaux au moins. */
+  function estPhoto(img) {
+    const { w, h, gris } = img, pas = w * h > 400000 ? 2 : 1, tranches = new Float64Array(26);
+    let unis = 0, vus = 0;
+    for (let y = 1; y < h - 1; y += pas) for (let x = 1; x < w - 1; x += pas) {
+      const i = y * w + x, v = gris[i];
+      vus++;
+      if (v < 30 || v > 200) continue;
+      let bas = v, haut = v;
+      for (const j of [i - w - 1, i - w, i - w + 1, i - 1, i + 1, i + w - 1, i + w, i + w + 1]) { if (gris[j] < bas) bas = gris[j]; if (gris[j] > haut) haut = gris[j]; }
+      if (haut - bas <= 24) { unis++; tranches[Math.floor(v / 10)]++; }
+    }
+    return unis > 0.15 * vus && tranches.filter((c) => c > 0.01 * unis).length >= 6;
+  }
   /** La façon de tracer une image, choisie d'après l'épaisseur moyenne de son encre (surface ÷ longueur du milieu) :
       un dessin au trait (traits de 3 % de l'image au plus, 3 mm à la taille d'origine) est tracé par son milieu
-      (« trait »), des formes pleines par leur tour (« contours »). */
+      (« trait »), des formes pleines par leur tour (« contours ») ; une photo (estPhoto), en hachures croisées
+      (« croisees », quand stylo-modes.js est chargé). */
   function modeAuto(img, seuil) {
+    if (globalThis.StyloModes && estPhoto(img)) return 'croisees';
     let encre = 0;
     for (const v of img.gris) if (v < seuil) encre++;
     const { b } = squelette(img, seuil), milieu = b.reduce((a, v) => a + v, 0);
@@ -1458,14 +1676,66 @@
   }
   /** Le palier d'échelle d'une image : la puissance de 2 juste au-dessus (0,8 → 1 ; 1,1 → 2). */
   const plafondEchelle = (e) => 2 ** Math.ceil(Math.log2(Math.max(1 / 64, Number(e) || 1)));
-  function formePhoto(img, { mode = 'auto', seuil = 128, ecart = 1, angleHachures = 45, lissage = REGLAGES_TRACE.lissage, barbes = true, precision = REGLAGES_TRACE.precision } = {}, echelle = 1) {
+  // Les autres modes (croisees, ondulees, spirale, continu, pointillisme, niveaux, concentrique, contourHachures) sont dans
+  // stylo-modes.js (StyloModes.tracer) ; plusieurs couches : formeCouches. img : { w, h, gris } ou { w, h, rgba } ; avec
+  // couches ([{ couleur, gris }], un modèle 3D de plusieurs couleurs), chacune est tracée à part. Le grand côté fait
+  // toujours PHOTO_COTE mm à l'échelle 1 (img.mmParPx n'y change rien) : une taille réelle passe par l'échelle de l'objet,
+  // max(w, h) × mmParPx ÷ PHOTO_COTE (voir Stylo3D). Les réglages d'un nouveau mode : ceux de son schéma, sous leur id.
+  function formePhoto(img, reglages = {}, echelle = 1) {
+    const { mode = 'auto', seuil = 128, ecart = 1, angleHachures = 45, lissage = REGLAGES_TRACE.lissage, barbes = true, precision = REGLAGES_TRACE.precision } = reglages;
     if (!(img.w > 0 && img.h > 0)) return { traits: [], l: 0, h: 0, mode };
+    if (mode === 'couleurs' || mode === 'cmjn' || (img.couches && img.couches.length)) return formeCouches(img, reglages, echelle);
+    if (img.rgba && !img.gris) img = globalThis.StyloCouleurs.gris(img);
     const k = PHOTO_COTE / Math.max(img.w, img.h), s = borner(Number(seuil) || 128, [1, 255]); // mm par pixel, avant l'échelle
     const retenu = mode === 'auto' ? modeAuto(img, s) : mode, kf = k * plafondEchelle(echelle), p = borner(Number(precision) || REGLAGES_TRACE.precision, BORNES.precision);
-    const traits = retenu === 'hachures' ? hachures(img, s, Math.max(0.5, borner(Number(ecart) || 1, [0.3, 10]) / echelle / k), Number(angleHachures) || 0)
-      : retenu === 'trait' ? traitsAuMilieu(img, s, kf, { lissage, barbes, precision: p }) : contours(img, s, borner(Number(lissage), BORNES.lissage) / 50, p / kf);
+    const M = globalThis.StyloModes, autre = M && !['trait', 'contours', 'hachures'].includes(retenu) && M.MODES.some((x) => x.id === retenu);
+    const traits = autre ? M.tracer(retenu, img, reglages, { mmParPx: k, echelle })
+      : retenu === 'hachures' ? hachures(img, s, Math.max(0.5, borner(Number(ecart) || 1, [0.3, 10]) / echelle / k), Number(angleHachures) || 0)
+        : retenu === 'trait' ? traitsAuMilieu(img, s, kf, { lissage, barbes, precision: p }) : contours(img, s, borner(Number(lissage), BORNES.lissage) / 50, p / kf);
     const enMm = traits.map((t) => ({ ...t, points: t.points.map(([x, y]) => [x * k, y * k]) }));
     return { ...centrer(enMm, true, { x0: 0, y0: 0, x1: img.w * k, y1: img.h * k }), mode: retenu };
+  }
+  /** Une image en plusieurs couches, chacune tracée à part, ses traits marqués de sa couleur (§4 : le stylo de chaque trait) :
+      - « couleurs » : StyloCouleurs.separer (réglages nbCouleurs, papier) ; d'office « auto », la règle de modeAuto (une
+        couche de traits fins au Trait, une couche en aplats en Contour et hachures) ; plus de 1 000 px de côté, l'image est d'abord réduite à 1 000 px ;
+      - « cmjn » : StyloCouleurs.cmjn ; d'office des hachures croisées à une direction, aux angles 15°, 75°, 0°, 45° ;
+      - sinon les couches de l'image, img.couches = [{ couleur: 'RRGGBB' | null, gris }] (mêmes w et h ; Stylo3D.image) :
+        les réglages de l'objet pour chacune (« auto » : choisi pour chaque couche) ; couleur null : pas de couleur, le
+        trait prend le stylo de l'objet.
+      reglages.couches[couleur] ({ mode, …, ignorer: true }) : les réglages propres d'une couche (couleur null : 'null') ;
+      reglages.fusion ({ couleur: couleur de la couche qu'elle rejoint }) : deux couches tracées comme une seule.
+      Rend aussi couleurs (celles tracées, sans null) et couches ([{ couleur, part, mode }] : part, la part de l'image ;
+      mode, celui retenu, null si ignorée) ; mode : « couleurs », « cmjn », ou celui de l'objet (« auto » s'il varie). */
+  function formeCouches(img, r, echelle) {
+    const C = globalThis.StyloCouleurs, N = img.w * img.h, k = PHOTO_COTE / Math.max(img.w, img.h), propres = r.mode === 'couleurs' || r.mode === 'cmjn';
+    const part = (g) => { let n = 0; for (let i = 0; i < N; i++) if (g[i] < 128) n++; return n / N; };
+    let couches = r.mode === 'cmjn' ? C.cmjn(img).couches.map((c) => ({ couleur: c.hex, gris: c.img.gris, part: c.part, defaut: { mode: 'croisees', directions: 1, angleHachures: c.angle } }))
+      : r.mode === 'couleurs' ? C.separer(img, { n: r.nbCouleurs ?? 'auto', papier: r.papier !== false }).couches.map((c) => ({ couleur: c.hex, gris: c.img.gris, w: c.img.w, h: c.img.h, part: c.part, defaut: { mode: 'auto' } }))
+        : img.couches.map((c) => ({ couleur: c.couleur ?? null, gris: c.gris, part: part(c.gris), defaut: {} }));
+    for (const [de, vers] of Object.entries(r.fusion || {})) {
+      const a = couches.find((c) => String(c.couleur) === de), b = couches.find((c) => String(c.couleur) === vers);
+      if (!a || !b || a === b) continue;
+      const g = Uint8Array.from(b.gris);
+      for (let i = 0; i < N; i++) if (a.gris[i] < g[i]) g[i] = a.gris[i];
+      couches = couches.filter((c) => c !== a).map((c) => (c === b ? { ...b, part: a.part + b.part, gris: g } : c));
+    }
+    const traits = [], faites = [];
+    for (const c of couches) {
+      const propre = (r.couches && r.couches[String(c.couleur)]) || {};
+      if (propre.ignorer) { faites.push({ couleur: c.couleur, part: c.part, mode: null }); continue; }
+      // une couche CMJN dit la quantité d'encre : ses tons ne sont pas étirés (encre)
+      const couche = { w: c.w || img.w, h: c.h || img.h, gris: c.gris, ...(r.mode === 'cmjn' && { encre: true }) }, rc = { ...(propres ? { seuil: 128, precision: r.precision } : r), ...c.defaut, ...propre };
+      // une couche de couleur, la règle de modeAuto : faite de traits fins (un cerne), au Trait ; en aplats, son tour et des
+      // hachures (la couleur se voit)
+      if (rc.mode === 'auto' && r.mode === 'couleurs') rc.mode = modeAuto(couche, borner(Number(rc.seuil) || 128, [1, 255])) === 'trait' ? 'trait' : 'contourHachures';
+      const f = formePhoto(couche, rc, echelle);
+      for (const t of f.traits) traits.push(c.couleur ? { ...t, couleur: c.couleur } : t);
+      faites.push({ couleur: c.couleur, part: c.part, mode: f.mode });
+    }
+    verifierLimites(traits);
+    const modes = new Set(faites.filter((c) => c.mode).map((c) => c.mode));
+    return { traits, l: img.w * k, h: img.h * k, mode: propres || r.mode !== 'auto' ? r.mode : modes.size === 1 ? [...modes][0] : 'auto',
+      couleurs: faites.filter((c) => c.mode && c.couleur).map((c) => c.couleur), couches: faites };
   }
 
   /** Tout le tracé de la feuille, sans DOM : appelé par le fil de calcul (stylo-calcul.js) ou, sans lui, par la page.
@@ -1473,42 +1743,78 @@
       stylo), stylos ({ id, nom, couleur, profil, vitesse, levee, appui, attente }), genere_par ; formes : id de
       l'objet → sa forme. Rend { resultat (celui de fichier), coupe, trop } ; trop : plus de points que LIMITES.points
       sur toute la feuille (rien n'est calculé). */
-  function composer({ orientation, objets = [], attribution = {}, stylos, genere_par, reglages: rf, marges: mf }, formes) {
+  // Le stylo de chaque trait (plan atelier §4) : un trait qui porte « couleur » prend o.attribution[couleur] (une image en
+  // plusieurs couleurs), sinon l'attribution du projet (SVG), sinon o.stylo ; un stylo inconnu : le premier.
+  function composer({ orientation, objets = [], attribution = {}, stylos, genere_par, reglages: rf, marges: mf, vignettes }, formes) {
     const z = cadre(orientation, mf).zone, traits = [], ids = stylos.map((s) => s.id);
     const stylo = (id) => (ids.includes(id) ? id : ids[0]);
     let points = 0;
     for (const o of objets) {
       const f = formes.get(o.id);
       if (o.cache || !f) continue;
-      const m = matriceObjet(o);
+      const m = matriceObjet(o), propre = o.attribution || {};
       for (const t of f.traits) {
-        traits.push({ points: t.points.map((p) => appliquer(m, p)), ferme: t.ferme, stylo: stylo(o.type === 'svg' ? attribution[t.couleur] : o.stylo) });
+        const id = t.couleur == null ? o.stylo : propre[t.couleur] ?? attribution[t.couleur] ?? o.stylo;
+        traits.push({ points: t.points.map((p) => appliquer(m, p)), ferme: t.ferme, ...(t.pose && { pose: true }), stylo: stylo(id) });
         points += t.points.length;
       }
     }
     if (points > LIMITES.points) return { resultat: null, coupe: false, trop: true };
     const { traits: dedans, coupe } = couper(traits, z), par = new Map(ids.map((id) => [id, []]));
-    for (const x of dedans) par.get(x.stylo).push({ points: x.points.map((q) => versFeuille(orientation, q)), ferme: x.ferme });
-    const images = objets.filter((o) => o.type === 'photo' && !o.cache && formes.has(o.id))
-      .map((o) => ({ mode: formes.get(o.id).mode || o.mode, seuil: o.seuil, lissage: o.lissage, barbes: o.barbes, ecart: o.ecart, angleHachures: o.angleHachures }));
-    return { resultat: fichier({ orientation, genere_par, stylos: stylos.map((s) => ({ ...s, traits: par.get(s.id) })), reglages: rf, marges: mf, images }), coupe, trop: false };
+    // une pose (pointillisme) : la plus petite marque que le fichier garde, un hexagone dont le tour fait le trait minimal
+    // du stylo (0,05 mm au moins : un fichier sans longueur tracée serait vide)
+    const minimal = new Map(stylos.map((s) => [s.id, Math.max(0.05, reglagesTrace(rf).traitMinimal * reglages(s).largeur) / 5.9]));
+    for (const x of dedans) {
+      const pts = x.points.map((q) => versFeuille(orientation, q)), r = minimal.get(x.stylo);
+      par.get(x.stylo).push(x.pose ? { points: Array.from({ length: 7 }, (_, i) => [pts[0][0] + r * Math.cos(i * Math.PI / 3), pts[0][1] + r * Math.sin(i * Math.PI / 3)]), ferme: true }
+        : { points: pts, ferme: x.ferme });
+    }
+    // l'en-tête : les réglages de chaque image ; ceux d'un nouveau mode par leur id, ceux d'une image en couleurs par couche
+    const M = globalThis.StyloModes;
+    const images = objets.filter((o) => o.type === 'photo' && !o.cache && formes.has(o.id)).map((o) => {
+      const f = formes.get(o.id), mode = f.mode || o.mode, def = M && !['trait', 'contours', 'hachures'].includes(mode) && M.MODES.find((x) => x.id === mode);
+      if (f.couches) return { mode, valeurs: f.couches.map((c) => ['couleur_' + (c.couleur || 'objet'), c.mode || 'ignoree']) };
+      if (def) return { mode, valeurs: def.reglages.map((r) => [r.id, o[r.id] ?? r.defaut]) };
+      return { mode, seuil: o.seuil, lissage: o.lissage, barbes: o.barbes, ecart: o.ecart ?? REGLAGES_TRACE.hachuresEcart, angleHachures: o.angleHachures ?? REGLAGES_TRACE.hachuresAngle };
+    });
+    return { resultat: fichier({ orientation, genere_par, stylos: stylos.map((s) => ({ ...s, traits: par.get(s.id) })), reglages: rf, marges: mf, images, vignettes }), coupe, trop: false };
   }
 
-  /* ---------- Projet (.pfstylo, et l'état gardé dans la page) ---------- */
-  const PROJET_VERSION = 1;
-  /** Un projet relu (fichier ou état gardé), vérifié : JSON, format, version, objets et stylos bien formés. Rend le
-      projet, ou lève une Error dont le message dit pourquoi (« format », « version », « contenu »). */
+  /* ---------- Projet (.pfstylo) ---------- */
+  /** Un projet relu : refusé (Error 'format', 'version' ou 'contenu') s'il est d'un autre genre, d'une version plus
+      récente, ou mal formé. Version 2 (plan atelier A2) : { format, version: 2, nom, plateaux: [{ id, nom, orientation,
+      stylos, trace, objets, attribution }], plateau, marges, contenus: { id: { type, nom, … } }, suivant } ; un projet de
+      version 1 (un seul plateau, ses champs à la racine) s'ouvre en un plateau. Rendu toujours en version 2. */
+  const PROJET_VERSION = 2, PLATEAUX_MAX = 100;
   function lireProjet(texteProjet) {
     let p;
     try { p = typeof texteProjet === 'string' ? JSON.parse(texteProjet) : texteProjet; } catch { throw new Error('format'); }
-    if (!p || p.format !== 'pfstylo') throw new Error('format');
-    if (p.version !== PROJET_VERSION) throw new Error('version');
+    if (!p || p.format !== 'pfstylo' || !Number.isInteger(p.version) || p.version < 1) throw new Error('format');
+    if (p.version > PROJET_VERSION) throw new Error('version');
+    const contenus = p.contenus && typeof p.contenus === 'object' && !Array.isArray(p.contenus) ? p.contenus : {};
+    const plateaux = p.version === 1
+      ? [{ id: 1, nom: '', orientation: p.orientation, stylos: p.stylos, trace: p.trace, objets: p.objets, attribution: p.attribution, reglages: p.reglages }]
+      : p.plateaux;
     const nombre = (v) => Number.isFinite(v);
-    const okObjet = (o) => o && ['texte', 'svg', 'photo'].includes(o.type) && nombre(o.id) && nombre(o.x) && nombre(o.y) && nombre(o.echelle) && o.echelle > 0 && nombre(o.angle)
-      && (o.type === 'texte' ? typeof o.texte === 'string' : typeof o.contenu === 'string' && p.contenus && typeof p.contenus[o.contenu] === 'object');
+    // lot A4 : forme (StyloFormes : son type), icone (StyloIcones : son id), 3d (Stylo3D : son fichier dans les contenus)
+    const okObjet = (o) => o && ['texte', 'svg', 'photo', 'forme', 'icone', '3d'].includes(o.type) && nombre(o.id) && nombre(o.x) && nombre(o.y) && nombre(o.echelle) && o.echelle > 0 && nombre(o.angle)
+      && (o.type === 'texte' ? typeof o.texte === 'string' : o.type === 'forme' ? typeof o.forme === 'string' : o.type === 'icone' ? typeof o.icone === 'string'
+        : typeof o.contenu === 'string' && contenus[o.contenu] && typeof contenus[o.contenu] === 'object');
     const okStylo = (s) => s && nombre(s.id) && typeof s.nom === 'string' && /^[0-9A-F]{6}$/i.test(s.couleur);
-    if (!Array.isArray(p.objets) || !p.objets.every(okObjet) || !Array.isArray(p.stylos) || !p.stylos.length || p.stylos.length > STYLOS_MAX || !p.stylos.every(okStylo)) throw new Error('contenu');
-    return { ...p, orientation: p.orientation === 'paysage' ? 'paysage' : 'portrait', attribution: p.attribution && typeof p.attribution === 'object' ? p.attribution : {}, contenus: p.contenus || {} };
+    const okPlateau = (q) => q && nombre(q.id) && Array.isArray(q.objets) && q.objets.every(okObjet)
+      && Array.isArray(q.stylos) && q.stylos.length && q.stylos.length <= STYLOS_MAX && q.stylos.every(okStylo);
+    if (!Array.isArray(plateaux) || !plateaux.length || plateaux.length > PLATEAUX_MAX || !plateaux.every(okPlateau)) throw new Error('contenu');
+    // un objet, un plateau : deux fois le même numéro, et l'annulation ou le déplacement mélangeraient deux objets
+    const ids = plateaux.flatMap((q) => q.objets.map((o) => o.id));
+    if (new Set(ids).size !== ids.length || new Set(plateaux.map((q) => q.id)).size !== plateaux.length) throw new Error('contenu');
+    const texte = (v, n) => (typeof v === 'string' ? v.slice(0, n) : '');
+    return {
+      format: 'pfstylo', version: PROJET_VERSION, nom: texte(p.nom, 120), marges: p.marges, suivant: p.suivant, reglages: p.reglages, contenus,
+      defauts: p.defauts && typeof p.defauts === 'object' && !Array.isArray(p.defauts) ? p.defauts : {},
+      plateaux: plateaux.map((q) => ({ ...q, nom: texte(q.nom, 60), orientation: q.orientation === 'paysage' ? 'paysage' : 'portrait',
+        attribution: q.attribution && typeof q.attribution === 'object' ? q.attribution : {} })),
+      plateau: plateaux.some((q) => q.id === p.plateau) ? p.plateau : plateaux[0].id,
+    };
   }
 
   // Une ligne de commentaire par réglage utilisé, après les lignes du contrat : on sait avec quoi un tracé a été fait.
@@ -1527,6 +1833,7 @@
       }),
       ...images.flatMap((g, i) => {
         const k = `image_${i + 1}_`;
+        if (g.valeurs) return [l(k + 'mode', g.mode), ...g.valeurs.map(([id, v]) => l(k + id, typeof v === 'boolean' ? oui(v) : v))]; // modes du lot atelier
         return [l(k + 'mode', g.mode), l(k + 'clair', g.seuil), ...(g.mode === 'hachures' ? [l(k + 'hachures_ecart_mm', f2(g.ecart)), l(k + 'hachures_angle_deg', g.angleHachures)]
           : [l(k + 'lissage', g.lissage ?? REGLAGES_TRACE.lissage), ...(g.mode === 'trait' ? [l(k + 'retirer_barbes', oui(g.barbes !== false))] : [])])];
       }),
@@ -1549,7 +1856,7 @@
   globalThis.StyloGeo = {
     FEUILLE, ZONE, MARGE, MARGE_HAUT, MARGES, PROFILS, PRESSIONS, BORNES, PLAFONDS, PRESSION, ALLURES, allure, raccorder, lisser, REGLAGES_TRACE, reglagesTrace,
     profilTrace, marges, zoneDe, plafondEchelle, simplifier, vectorise, ecartSegment: ecart, STYLOS_MAX, STYLO_FIRMWARE_MIN, Z_MIN, Z_MAX, F_TRAJET, F_Z, LIMITES, Limite, composer,
-    matriceObjet, coinsObjet, boiteObjet, dansZone, formeSvg, formeTexte, formePhoto, contours, hachures, simplifier, lireProjet, PROJET_VERSION, PHOTO_COTE,
+    matriceObjet, coinsObjet, boiteObjet, dansZone, formeSvg, formeTexte, formePhoto, contours, hachures, simplifier, lireProjet, PROJET_VERSION, PLATEAUX_MAX, PHOTO_COTE,
     seuilAuto, boiteEncre, squelette, modeAuto, epaisseurTraits, distances, traitsAuMilieu,
     mul, appliquer, lireTransform, enMm, matriceDocument, analyserD, aplatir, hex, lireSvg,
     cadre, versFeuille, boite, placer, couper, texte, largeurTexte, trier, reglages, dureeSlicer, fichier, firmwareStylo,

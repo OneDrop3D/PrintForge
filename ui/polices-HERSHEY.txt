@@ -2,6 +2,10 @@ Police de l'onglet Stylo de OneDrop PrintForge (ui/stylo-police.js) : Hershey «
 le tableau « simplex » de Paul Bourke. Les accents, les guillemets français et le i sans point sont dessinés par
 OneDrop3D (ui/stylo-geo.js).
 
+Polices « Classique » et « Gothique » (ui/stylo-police.js, StyloPolicesTrait) : Hershey « Serif medium » et « Gothic
+English », d'après leurs versions SVG préparées par Windell H. Oskay (Evil Mad Scientist Laboratories, accents compris,
+https://gitlab.com/oskay/svg-fonts, fonts/Hershey/), converties par OneDrop3D (capitales ramenées à 200 unités).
+
 Mention d'origine des polices Hershey, à joindre aux données :
 
 USE RESTRICTION:

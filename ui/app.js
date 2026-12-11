@@ -22,9 +22,10 @@ if (anglais) {
   for (const a of ['placeholder', 'title', 'aria-label'])
     for (const e of document.querySelectorAll(`[data-en-${a}]`)) e.setAttribute(a, e.getAttribute(`data-en-${a}`));
 }
-$('#langue').onclick = () => {
+$('#langue').onclick = async () => {
   if (occupe || flashMmu) return; // la page rechargée perdrait le suivi de la copie ou du flash en cours
   memoire.ecrire('pf-langue', L('en', 'fr'));
+  await globalThis.avantRechargement?.(); // l'onglet Stylo écrit sa sauvegarde avant que la page ne reparte
   location.reload();
 };
 
