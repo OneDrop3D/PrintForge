@@ -33,8 +33,17 @@ function pont(scenario) {
     if (r && r.erreur) throw r.erreur;
     return structuredClone(r);
   };
+  // un canal de Tauri : la commande y envoie sa progression (scénario « progression » : les messages envoyés)
+  class Channel { constructor() { this.onmessage = () => {}; } }
   window.__TAURI__ = {
-    core: { invoke: async (cmd, args = {}) => { window.__appels.push([cmd, args]); return repondre(cmd); } },
+    core: {
+      Channel,
+      invoke: async (cmd, args = {}) => {
+        window.__appels.push([cmd, Object.fromEntries(Object.entries(args).filter(([, v]) => !(v instanceof Channel)))]);
+        for (const v of Object.values(args)) if (v instanceof Channel) for (const m of window.__s.progression || []) v.onmessage(m);
+        return repondre(cmd);
+      }
+    },
     dialog: {
       open: async (o) => { window.__appels.push(['dialog.open', o]); return window.__s.dialogue_fichier; },
       ask: async (texte) => { window.__appels.push(['dialog.ask', texte]); return window.__s.dialogue_oui; },
@@ -77,6 +86,7 @@ const BASE = {
     statut: { printer: { state: 'PRINTING', temp_nozzle: 215.04, target_nozzle: 215, temp_bed: 59.9, target_bed: 60 },
       job: { id: 3, progress: 42.4, time_remaining: 3900, time_printing: 1200 } } },
   maj_verifier: null,
+  maj_echec_precedent: null,
   firmware_versions: VERSIONS,
   firmware_cles: [cle('CLE-A')],
   firmware_copier: { nom: 'x.bbf', ejectee: true },
@@ -88,8 +98,14 @@ const navigateur = await webkit.launch();
 async function ouvrir(scenario, sombre = false) {
   const contexte = await navigateur.newContext({ viewport: { width: 1000, height: 720 }, colorScheme: sombre ? 'dark' : 'light' });
   const p = await contexte.newPage();
+  // Un rechargement (changement de langue) coupe le chargement en cours des scripts du fil de calcul de l'onglet Stylo :
+  // WebKit l'écrit « Cannot load …/stylo-*.js due to access control checks ». Ce message-là, et seulement dans les 3 s
+  // qui suivent un rechargement, n'est pas une erreur ; au premier chargement, il en reste une.
+  let chargements = 0, dernier = 0;
+  p.on('request', (r) => { if (r.isNavigationRequest() && r.frame() === p.mainFrame()) { chargements++; dernier = Date.now(); } });
+  const coupure = (t) => chargements > 1 && Date.now() - dernier < 3000 && /^Cannot load \S+\/stylo-[a-z]+\.js due to access control checks\.$/.test(t);
   p.on('pageerror', (e) => erreurs.push(String(e)));
-  p.on('console', (m) => { if (m.type() === 'error') erreurs.push(m.text()); });
+  p.on('console', (m) => { if (m.type() === 'error' && !coupure(m.text())) erreurs.push(m.text()); });
   await p.addInitScript(pont, { ...BASE, ...scenario });
   await p.goto(url);
   return p;
@@ -121,6 +137,26 @@ try {
     await changer(p, { imprimante_etat: { erreur: 'Mot de passe refusé : recopiez celui affiché sur l’imprimante.' } });
     await p.waitForFunction(() => document.querySelector('#msgEtat').textContent.includes('Mot de passe refusé'), null, { timeout: 6000 });
     assert.match(await p.getAttribute('#msgEtat', 'class'), /ko/);
+    assert.ok(await p.locator('#chercherEncore').isHidden(), 'pas de « Chercher encore » pour un mot de passe refusé');
+    // l'adresse a changé, l'imprimante a été retrouvée par sa MAC (§12) : dit en une ligne, l'adresse suit
+    await changer(p, { imprimante_etat: { ...BASE.imprimante_etat, adresse: '192.168.1.77' } });
+    await p.waitForFunction(() => document.querySelector('#msgEtat').textContent === 'Imprimante retrouvée à 192.168.1.77.', null, { timeout: 6000 });
+    assert.match(await p.getAttribute('#msgEtat', 'class'), /ok/);
+    assert.equal(await p.inputValue('#adresse'), '192.168.1.77');
+    await capture(p, 'imprimante-retrouvee');
+    // pas retrouvée : le message clair, et « Chercher encore », qui relance la recherche
+    await changer(p, { imprimante_etat: { erreur: 'L’imprimante ne répond plus à 192.168.1.77, et elle n’a pas été retrouvée sur le réseau. Vérifiez qu’elle est allumée, puis « Chercher encore ».' },
+      imprimante_retrouver: { adresse: '192.168.1.80' } });
+    await p.waitForFunction(() => !document.querySelector('#chercherEncore').hidden, null, { timeout: 6000 });
+    assert.match(await texte(p, '#msgEtat'), /n’a pas été retrouvée/);
+    await capture(p, 'imprimante-perdue');
+    await changer(p, { imprimante_etat: { ...BASE.imprimante_etat, adresse: '192.168.1.80' } });
+    await p.click('#chercherEncore');
+    await attendreAppel(p, 'imprimante_retrouver');
+    await p.waitForFunction(() => document.querySelector('#msgEtat').textContent === 'Imprimante retrouvée à 192.168.1.80.', null, { timeout: 6000 });
+    assert.ok(await p.locator('#chercherEncore').isHidden());
+    // le conseil pour une adresse fixe
+    assert.match(await texte(p, '#imprimante'), /réservez une adresse pour l’imprimante/);
     await p.context().close();
   });
 
@@ -279,24 +315,39 @@ try {
   await essai('Mise à jour : bandeau, installation, hors ligne, à jour', async () => {
     const notes = '# OneDrop PrintForge 0.2.0 — nouveautés\n\n- **Musique** : plus fidèle.\n- **Firmware** : installation par le réseau.';
     const p = await ouvrir({ maj_verifier: { version: '0.2.0', notes, page: 'https://github.com/OneDrop3D/mises-a-jour/releases' },
-      maj_installer: { chemin: '/Users/moi/Downloads/OneDrop-PrintForge-0.2.0-mac-arm64.dmg', redemarre: false } }, true);
+      maj_installer: { mode: 'redemarrage' }, progression: [{ fait: 2_000_000, total: 8_000_000 }, { fait: 8_000_000, total: 8_000_000 }] }, true);
     await p.waitForSelector('#bandeau:not([hidden])');
     assert.equal(await texte(p, '#majTitre'), 'OneDrop PrintForge 0.2.0 est disponible.');
     assert.equal(await p.locator('#majNotes').textContent(), '- Musique : plus fidèle.\n- Firmware : installation par le réseau.');
+    assert.ok(await p.locator('#majProgression').isHidden(), 'pas de barre avant le téléchargement');
+    // comme Multibook : un bouton, la progression, puis l'application se ferme et se rouvre toute seule
     await p.click('#majInstaller');
-    await p.waitForFunction(() => document.querySelector('#majMessage').className.includes('ok'));
-    assert.match(await texte(p, '#majMessage'), /^OneDrop-PrintForge-0\.2\.0-mac-arm64\.dmg est téléchargé et vérifié/);
+    await p.waitForFunction(() => /se ferme et se rouvre/.test(document.querySelector('#majMessage').textContent));
+    assert.match(await p.getAttribute('#majMessage', 'class'), /ok/);
+    assert.ok(await p.locator('#majProgression').isVisible());
+    assert.equal(await p.evaluate(() => document.querySelector('#majProgression').value), 100);
+    assert.ok(await p.locator('#majInstaller').isDisabled(), 'pas deux fois pendant la fermeture');
+    await capture(p, 'mise-a-jour-redemarrage');
     assert.deepEqual((await appels(p, 'maj_installer'))[0], { beta: false }, 'sans les versions bêta par défaut');
-    // Linux, AppImage : remplacée sur place, l'application redémarre ; pas remplaçable : laissée dans Téléchargements
-    await changer(p, { maj_installer: { chemin: '/home/moi/Applications/OneDrop_PrintForge.AppImage', redemarre: true } });
+    // repli (dossier de l'application non modifiable…) : la raison, puis le comportement d'avant
+    await changer(p, { maj_installer: { mode: 'manuel', chemin: '/Users/moi/Downloads/OneDrop-PrintForge-0.2.0-mac-arm64.dmg',
+      raison: 'OneDrop PrintForge ne peut pas se remplacer lui-même : le dossier /Applications n’est pas modifiable par votre compte.' } });
     await p.evaluate(() => { document.querySelector('#majInstaller').disabled = false; });
     await p.click('#majInstaller');
-    await p.waitForFunction(() => /redémarre/.test(document.querySelector('#majMessage').textContent));
-    await changer(p, { maj_installer: { chemin: '/home/moi/Téléchargements/OneDrop PrintForge_0.2.0_amd64.AppImage', redemarre: false } });
+    await p.waitForFunction(() => /s’ouvre/.test(document.querySelector('#majMessage').textContent));
+    assert.match(await texte(p, '#majMessage'), /^OneDrop PrintForge ne peut pas se remplacer lui-même : .* OneDrop-PrintForge-0\.2\.0-mac-arm64\.dmg est téléchargé et vérifié, et s’ouvre/);
+    // Linux, AppImage pas remplaçable : laissée dans Téléchargements, prête à lancer
+    await changer(p, { maj_installer: { mode: 'manuel', chemin: '/home/moi/Téléchargements/OneDrop PrintForge_0.2.0_amd64.AppImage', raison: '' } });
     await p.evaluate(() => { document.querySelector('#majInstaller').disabled = false; });
     await p.click('#majInstaller');
     await p.waitForFunction(() => /dans Téléchargements : lancez-le/.test(document.querySelector('#majMessage').textContent));
     assert.match(await texte(p, '#majMessage'), /^OneDrop PrintForge_0\.2\.0_amd64\.AppImage est téléchargé et vérifié/);
+    // un refus (fichier hors de nos publications) : dit, et le bouton revient
+    await changer(p, { maj_installer: { erreur: 'Mise à jour refusée : le fichier ne vient pas des publications OneDrop3D.' } });
+    await p.evaluate(() => { document.querySelector('#majInstaller').disabled = false; });
+    await p.click('#majInstaller');
+    await p.waitForFunction(() => document.querySelector('#majMessage').className.includes('ko'));
+    assert.ok(await p.locator('#majProgression').isHidden() && await p.locator('#majInstaller').isEnabled());
     await capture(p, 'mise-a-jour-sombre');
     await p.click('#majFermer');
     assert.ok(await p.locator('#bandeau').isHidden());
@@ -323,6 +374,14 @@ try {
     assert.equal(await horsLigne.evaluate(() => localStorage.getItem('pf-beta')), 'oui');
     await capture(horsLigne, 'mise-a-jour-beta');
     await horsLigne.context().close();
+
+    // la dernière mise à jour automatique est revenue en arrière : la raison, au démarrage suivant
+    const retour = await ouvrir({ maj_echec_precedent: 'La nouvelle version ne démarre pas : l’ancienne a été remise.' });
+    await retour.waitForSelector('#bandeau:not([hidden])');
+    assert.equal(await texte(retour, '#majTitre'), 'La dernière mise à jour n’a pas abouti.');
+    assert.equal(await texte(retour, '#majMessage'), 'La nouvelle version ne démarre pas : l’ancienne a été remise.');
+    assert.match(await retour.getAttribute('#majMessage', 'class'), /ko/);
+    await retour.context().close();
   });
 
   let themeFabrique = null; // le .od3t fabriqué par la page au premier essai des thèmes
@@ -701,13 +760,13 @@ try {
     await p.waitForFunction(() => document.querySelectorAll('#styloBilan li').length === 2);
     const g = await gcodeEnregistre(p);
     assert.match(g, /^M2021 S1 P1 N"Rouge" C"E53935" Q80$/m);
-    // l'allure « Soigné » du stylo : tracé, stylo levé et pose plus lents
+    // l'allure « Soigné » (partie Tracé des réglages) : tracé, stylo levé et pose plus lents
     await p.click('#styloFini');
-    await p.locator('#styloListe .stylo').nth(1).locator('[data-allure="soigne"]').click();
+    await p.locator('#styloAllure [data-allure="soigne"]').click();
     const soigne = await gcodeEnregistre(p);
     assert.match(soigne, /^G0 X[\d.]+ Y[\d.]+ F4800$/m);
     assert.match(soigne, /^G1 Z[\d.]+ F480$/m);
-    assert.equal(await p.locator('#styloListe .stylo').nth(1).locator('[data-allure="soigne"]').getAttribute('aria-pressed'), 'true');
+    assert.equal(await p.locator('#styloAllure [data-allure="soigne"]').getAttribute('aria-pressed'), 'true');
     // envoyé, puis « Tracer encore » : le même fichier, renvoyé et lancé
     await p.click('#styloEnvoyer');
     await attendreAppel(p, 'stylo_envoyer');
@@ -734,6 +793,95 @@ try {
     await q.setInputFiles('#styloProjetFichier', { name: 'faux.pfstylo', mimeType: 'application/json', buffer: Buffer.from('{"format":"autre"}') });
     await q.waitForFunction(() => document.querySelector('#msgDessin').textContent.includes('pas un projet lisible'));
     assert.equal(await q.locator('#styloObjets li').count(), 1);
+    await q.context().close();
+  });
+
+  await essai('Stylo : réglages Simple / Tous, plafond refusé, flèche de retour, profil enregistré puis retrouvé, projet rouvert à l’identique', async () => {
+    const scenario = { imprimante_etat: STYLO_FW, stylo_enregistrer: null, stylo_projet_enregistrer: null, dialogue_enregistrer: '/Users/moi/reglages.pfstylo' };
+    const p = await ouvrir(scenario);
+    await importerSvg(p);
+    await p.click('#styloFini');
+    const leve = p.getByLabel('Stylo levé (mm/s)', { exact: true }), stylo1 = p.locator('#styloListe .stylo').nth(0);
+    const champDe = (base, nom) => base.locator('div.champ').filter({ has: p.getByLabel(nom, { exact: true }) });
+    const reglageDe = (g, nom) => (new RegExp(`^; reglage_${nom} = (.*)$`, 'm').exec(g) || [])[1];
+    // Simple : allure, type, couleur, pression, vitesse de tracé ; le reste caché
+    assert.ok(await p.locator('#styloAllure').isVisible() && await stylo1.locator('select').isVisible() && await stylo1.locator('input[type=color]').isVisible());
+    assert.ok(await stylo1.getByLabel('Pression (g)', { exact: true }).isVisible() && await stylo1.getByLabel('Tracé (mm/s)', { exact: true }).isVisible());
+    assert.ok(!(await leve.isVisible()) && !(await stylo1.getByLabel('Levée (mm)', { exact: true }).isVisible()) && !(await p.locator('#styloMarges').isVisible()));
+    await p.click('[data-niveau="tous"]');
+    assert.ok(await leve.isVisible() && await stylo1.getByLabel('Largeur de la pointe (mm)', { exact: true }).isVisible() && await p.getByLabel('Marge du haut (mm)', { exact: true }).isVisible());
+    assert.match(await texte(p, '#styloLimites'), /Stylo levé\s+150 mm\/s au plus/);
+    // sans raccord, la distance de raccord est grisée
+    const raccord = p.getByLabel('Raccorder les traits proches', { exact: true }), distance = p.getByLabel('Distance de raccord (fois la pointe)', { exact: true });
+    await raccord.uncheck();
+    assert.ok(await distance.isDisabled());
+    await raccord.check();
+    assert.ok(await distance.isEnabled());
+    await capture(p, 'stylo-reglages-clair-fr');
+    // un réglage changé : la flèche « valeur du profil » et « modifié » ; le fichier suit
+    await leve.fill('100');
+    const fleche = champDe(p, 'Stylo levé (mm/s)').locator('.retour');
+    assert.ok(await fleche.isVisible() && await p.locator('#styloTrace .modifie').isVisible());
+    assert.equal(await fleche.getAttribute('title'), 'Remettre la valeur du profil : 150 mm/s');
+    let g = await gcodeEnregistre(p);
+    assert.match(g, /^G0 X[\d.]+ Y[\d.]+ F6000$/m);
+    assert.equal(reglageDe(g, 'stylo_1_vitesse_stylo_leve_mm_s'), '100');
+    // la flèche remet la valeur du profil
+    await fleche.click();
+    assert.equal(await leve.inputValue(), '150');
+    assert.ok(!(await fleche.isVisible()) && !(await p.locator('#styloTrace .modifie').isVisible()));
+    // un plafond de l'imprimante : refusé, ramené à la borne, et dit
+    await leve.fill('999');
+    await leve.press('Tab');
+    assert.equal(await leve.inputValue(), '150');
+    assert.equal(await champDe(p, 'Stylo levé (mm/s)').locator('.message').innerText(), 'Stylo levé : 150 mm/s au plus, limite de l’imprimante.');
+    const pression = stylo1.getByLabel('Pression (g)', { exact: true });
+    await pression.fill('5');
+    await pression.press('Tab');
+    assert.equal(await pression.inputValue(), '10');
+    assert.equal(await stylo1.locator(':scope > .message').innerText(), 'Pression : 10 g au moins, limite de l’imprimante.'); // sous la grille du stylo
+    // la pointe fine : 20 g, vitesse douce
+    await stylo1.locator('select').selectOption('pointe_fine');
+    assert.equal(await pression.inputValue(), '20');
+    // enregistré en profil à soi, choisi aussitôt, plus « modifié »
+    await leve.fill('100');
+    await p.locator('#styloTrace .actions').getByText('Enregistrer sous…').click();
+    await p.fill('.nom-profil input', 'Lent');
+    await p.press('.nom-profil input', 'Enter');
+    assert.equal(await p.locator('#styloProfilTrace option:checked').textContent(), 'Lent');
+    assert.ok(!(await p.locator('#styloTrace .modifie').isVisible()));
+    g = await gcodeEnregistre(p);
+    assert.match(g, /^M2021 S1 P2 N"Noir" C"000000" Q20$/m);
+    assert.equal(reglageDe(g, 'profil_trace'), 'Lent');
+    // retrouvé après rechargement, avec le niveau choisi
+    await p.reload();
+    await p.click('#onglet-stylo');
+    await p.waitForFunction(() => document.querySelectorAll('#styloBilan li').length === 3);
+    assert.ok(await leve.isVisible(), 'niveau « Tous les réglages » gardé');
+    assert.equal(await p.locator('#styloProfilTrace option:checked').textContent(), 'Lent');
+    assert.equal(await leve.inputValue(), '100');
+    await p.selectOption('#styloProfilTrace', 'normal');
+    assert.equal(await leve.inputValue(), '150');
+    await p.selectOption('#styloProfilTrace', { label: 'Lent' });
+    assert.equal(await leve.inputValue(), '100');
+    assert.equal(await gcodeEnregistre(p), g);
+    // le projet porte ses valeurs : rouvert ailleurs, sans le profil, le même fichier
+    await p.click('#styloProjetEnregistrer');
+    await attendreAppel(p, 'stylo_projet_enregistrer');
+    const projet = (await appels(p, 'stylo_projet_enregistrer'))[0].texte;
+    await p.locator('#styloTrace .actions').getByText('Supprimer').click();
+    assert.equal(await p.locator('#styloProfilTrace option', { hasText: 'Lent' }).count(), 0);
+    assert.equal(await leve.inputValue(), '100', 'ses valeurs restent');
+    await p.context().close();
+    const q = await ouvrir(scenario);
+    await q.click('#onglet-stylo');
+    await q.setInputFiles('#styloProjetFichier', { name: 'reglages.pfstylo', mimeType: 'application/json', buffer: Buffer.from(projet) });
+    await q.waitForFunction(() => document.querySelector('#msgDessin').textContent.includes('est ouvert'));
+    await q.waitForFunction(() => document.querySelectorAll('#styloBilan li').length === 3, null, { timeout: 10000 });
+    // les mêmes valeurs, les mêmes lignes ; seul le nom du profil, qui n'est plus là, devient « normal »
+    const rouvert = await gcodeEnregistre(q);
+    assert.equal(rouvert, g.replace('; reglage_profil_trace = Lent', '; reglage_profil_trace = normal'));
+    assert.ok(await q.locator('#styloTrace .modifie').isVisible(), 'sans son profil : « modifié » par rapport à Normal');
     await q.context().close();
   });
 
@@ -777,6 +925,9 @@ try {
     await p.click('#styloAjoutTexte');
     await p.fill('#styloTexte', 'Hello');
     await p.waitForFunction(() => document.querySelectorAll('#styloObjets li').length === 2);
+    await p.click('#styloFini');
+    await p.click('[data-niveau="tous"]'); // tous les réglages, en anglais aussi
+    await p.locator('#styloListe .stylo').nth(0).getByLabel('Drawing (mm/s)', { exact: true }).fill('33'); // une flèche de retour, son texte
     const tout = await p.evaluate(() => {
       const v = document.querySelector('#stylo'), t = [v.innerText, document.querySelector('#onglet-stylo').textContent];
       for (const e of v.querySelectorAll('option')) t.push(e.textContent);

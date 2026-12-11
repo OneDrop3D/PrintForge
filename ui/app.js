@@ -66,10 +66,11 @@ const ETATS = anglais
 const degres = (mesure, cible) =>
   `${Number(mesure ?? 0).toLocaleString(locale, { maximumFractionDigits: 1 })} °C` + (cible ? ` → ${Math.round(cible)} °C` : '');
 
-let reliee = false;
+let reliee = false, adresseReliee = '', annonce = '';
 async function lireConfig(remplir) {
   const c = await invoke('imprimante_config');
   if (remplir) $('#adresse').value = c.adresse;
+  adresseReliee = c.adresse;
   // la clé gardée ne vaut que pour l'adresse enregistrée : une autre adresse demande le code ou le mot de passe
   $('#motDePasse').placeholder = c.motDePasse ? L('Enregistré pour cette adresse (laissez vide)', 'Saved for this address (leave empty)') : '';
   reliee = !!c.adresse;
@@ -82,7 +83,12 @@ async function lireEtat() {
   if (!reliee || lecture || !visible('imprimante')) return;
   lecture = true;
   try {
-    const { version: v, statut: s } = await invoke('imprimante_etat');
+    const { version: v, statut: s, adresse } = await invoke('imprimante_etat');
+    // l'imprimante a changé d'adresse et PrintForge l'a retrouvée (même adresse matérielle) : dit une fois, gardé affiché
+    if (adresse && adresse !== adresseReliee) {
+      if (adresseReliee) annonce = L(`Imprimante retrouvée à ${adresse}.`, `Printer found again at ${adresse}.`);
+      adresseReliee = $('#adresse').value = adresse;
+    }
     if (!memoire.lire('pf-modele')) choisirModele(v.modele); // sinon, le modèle choisi à la main reste
     const p = s.printer || {}, j = s.job;
     $('#eNom').textContent = v.hostname || 'CORE One';
@@ -94,11 +100,22 @@ async function lireEtat() {
     if (j) $('#eTravail').textContent = `${Math.round(j.progress ?? 0)}${L(' %', '%')}`
       + (j.time_remaining != null ? L(`, encore ${duree(j.time_remaining)}`, `, ${duree(j.time_remaining)} left`) : '');
     $('#etat').hidden = false;
-    dire($('#msgEtat'), '');
-  } catch (e) { dire($('#msgEtat'), String(e), 'ko'); }
-  finally { lecture = false; }
+    $('#chercherEncore').hidden = true;
+    dire($('#msgEtat'), annonce, annonce ? 'ok' : '');
+  } catch (e) {
+    dire($('#msgEtat'), String(e), 'ko');
+    // pas retrouvée toute seule : l'utilisateur relance la recherche quand l'imprimante est allumée
+    $('#chercherEncore').hidden = !String(e).includes(L('Chercher encore', 'Search again'));
+  } finally { lecture = false; }
 }
 setInterval(lireEtat, 4000);
+$('#chercherEncore').onclick = async (ev) => {
+  ev.target.disabled = true;
+  dire($('#msgEtat'), L('Recherche de l’imprimante sur le réseau…', 'Searching the network for the printer…'));
+  try { await invoke('imprimante_retrouver'); await lireEtat(); }
+  catch (e) { dire($('#msgEtat'), String(e), 'ko'); }
+  finally { ev.target.disabled = false; }
+};
 
 $('#chercher').onclick = async (ev) => {
   const m = $('#msgChercher');
@@ -130,6 +147,7 @@ $('#enregistrer').onclick = async (ev) => {
   try {
     const v = await invoke('imprimante_enregistrer', { adresse: $('#adresse').value, motDePasse: $('#motDePasse').value });
     $('#motDePasse').value = '';
+    annonce = '';
     choisirModele(v.modele); // la liste des firmwares passe à cette imprimante
     dire(m, L('Imprimante reliée : ', 'Printer linked: ') + `${v.hostname || 'CORE One'}, firmware ${v.firmware || '?'}.`, 'ok');
   } catch (e) { dire(m, String(e), 'ko'); }
@@ -383,7 +401,7 @@ $('#envoyerMidi').onclick = (ev) => {
 };
 
 /* ---------- Mises à jour de l'application ---------- */
-let versionApp = '';
+let versionApp = '', echecPrecedent = null;
 function bandeau(titre, notes = '', installer = false) {
   $('#majTitre').textContent = titre;
   $('#majNotes').textContent = notes;
@@ -391,6 +409,7 @@ function bandeau(titre, notes = '', installer = false) {
   $('#majInstaller').hidden = !installer;
   $('#majInstaller').disabled = false;
   dire($('#majMessage'), '');
+  $('#majProgression').hidden = true;
   $('#bandeau').hidden = false;
 }
 // Au démarrage, rien ne s'affiche sans mise à jour (manifeste pas encore publié, hors ligne) ; le bouton, lui, répond toujours.
@@ -401,25 +420,35 @@ async function verifierMaj(manuel) {
     const v = m && m.version + (m.beta ? L(' (bêta)', ' (beta)') : '');
     if (m) bandeau(L(`OneDrop PrintForge ${v} est disponible.`, `OneDrop PrintForge ${v} is available.`), String(m.notes || '').replace(/^#.*\n+/, '').replace(/\*\*/g, ''), true);
     else if (manuel) bandeau(L('OneDrop PrintForge est à jour', 'OneDrop PrintForge is up to date') + (versionApp ? ` (version ${versionApp}).` : '.'));
+    else if (echecPrecedent) bandeau(L('La dernière mise à jour n’a pas abouti.', 'The last update did not complete.'));
   } catch (e) { if (manuel) bandeau(L(`Vérification impossible : ${e}`, `Could not check: ${e}`)); }
+  // une mise à jour automatique revenue en arrière (la nouvelle version ne démarrait pas…) : la raison, une fois
+  if (echecPrecedent && !$('#bandeau').hidden) { dire($('#majMessage'), echecPrecedent, 'ko'); echecPrecedent = null; }
 }
 $('#majVerifier').onclick = () => verifierMaj(true);
 // « Recevoir les versions bêta » : gardé sur cet ordinateur ; le changer relance la vérification
 $('#majBeta').checked = memoire.lire('pf-beta') === 'oui';
 $('#majBeta').onchange = () => { memoire.ecrire('pf-beta', $('#majBeta').checked ? 'oui' : 'non'); verifierMaj(true); };
 $('#majFermer').onclick = () => { $('#bandeau').hidden = true; };
+// « Mettre à jour » (comme Multibook) : téléchargée avec sa progression et vérifiée, puis l'application se ferme et se
+// rouvre toute seule dans la nouvelle version. Repli, raison dite : l'installateur dans Téléchargements, ouvert.
 $('#majInstaller').onclick = async (ev) => {
-  const m = $('#majMessage');
+  const m = $('#majMessage'), barre = $('#majProgression');
   ev.target.disabled = true; dire(m, L('Téléchargement de la mise à jour…', 'Downloading the update…'));
+  barre.value = 0; barre.hidden = false;
+  const progression = new T.core.Channel();
+  progression.onmessage = ({ fait, total }) => { barre.value = total ? Math.round(fait / total * 100) : 0; };
   try {
-    const r = await invoke('maj_installer', { beta: $('#majBeta').checked });
-    // AppImage (Linux) : remplacée sur place, l'application redémarre seule ; sinon montrée dans Téléchargements
-    if (r.redemarre) dire(m, L('La mise à jour est téléchargée, vérifiée et installée : OneDrop PrintForge redémarre.', 'The update is downloaded, verified and installed: OneDrop PrintForge is restarting.'), 'ok');
-    else if (/\.AppImage$/i.test(r.chemin)) dire(m, nomDe(r.chemin) + L(' est téléchargé et vérifié, dans Téléchargements : lancez-le, et gardez-le à la place de cette version.',
+    const r = await invoke('maj_installer', { beta: $('#majBeta').checked, progression });
+    barre.value = 100;
+    if (r.mode === 'redemarrage') return dire(m, L('La mise à jour est téléchargée et vérifiée : OneDrop PrintForge se ferme et se rouvre dans la nouvelle version.',
+      'The update is downloaded and verified: OneDrop PrintForge closes and reopens in the new version.'), 'ok');
+    const raison = r.raison ? r.raison + ' ' : '';
+    if (/\.AppImage$/i.test(r.chemin)) dire(m, raison + nomDe(r.chemin) + L(' est téléchargé et vérifié, dans Téléchargements : lancez-le, et gardez-le à la place de cette version.',
       ' is downloaded and verified, in Downloads: start it, and keep it instead of this version.'), 'ok');
-    else dire(m, nomDe(r.chemin) + L(' est téléchargé et vérifié, et s’ouvre. Sur Mac, glissez OneDrop PrintForge dans Applications pour remplacer cette version ; sur Windows, suivez l’installateur ; sous Linux, installez le paquet avec l’outil de logiciels qui s’ouvre.',
+    else dire(m, raison + nomDe(r.chemin) + L(' est téléchargé et vérifié, et s’ouvre. Sur Mac, glissez OneDrop PrintForge dans Applications pour remplacer cette version ; sur Windows, suivez l’installateur ; sous Linux, installez le paquet avec l’outil de logiciels qui s’ouvre.',
       ' is downloaded and verified, and is opening. On Mac, drag OneDrop PrintForge into Applications to replace this version; on Windows, follow the installer; on Linux, install the package with the software tool that opens.'), 'ok');
-  } catch (e) { dire(m, String(e), 'ko'); ev.target.disabled = false; }
+  } catch (e) { dire(m, String(e), 'ko'); barre.hidden = true; ev.target.disabled = false; }
 };
 
 /* ---------- Démarrage ---------- */
@@ -429,5 +458,5 @@ invoke('langue', { anglais }).catch(() => {}).then(() => {
   ouvrir(VUES.find((v) => v === memoire.lire('pf-vue') && !$('#onglet-' + v).hidden) || 'imprimante');
   lireConfig(true).then(lireEtat).catch((e) => dire($('#msgEtat'), String(e), 'ko'));
   if (!versionsLues) actualiserVersions(); // déjà lancée si l'application rouvre sur l'onglet Firmware
-  verifierMaj(false);
+  invoke('maj_echec_precedent').catch(() => null).then((e) => { echecPrecedent = e; verifierMaj(false); });
 });

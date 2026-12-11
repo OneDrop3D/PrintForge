@@ -32,6 +32,12 @@ fn client(delai: Duration) -> ureq::Agent {
 
 /// Un fichier publié (firmware, installateur), rendu seulement si sa taille et son empreinte sont les bonnes.
 fn telecharger(url: &str, taille: u64, sha256: &str) -> Result<Vec<u8>, String> {
+    telecharger_avec(url, taille, sha256, &mut |_| {})
+}
+
+/// Le même, `avance` recevant le nombre d’octets reçus au fil du téléchargement (barre de progression).
+fn telecharger_avec(url: &str, taille: u64, sha256: &str, avance: &mut dyn FnMut(u64)) -> Result<Vec<u8>, String> {
+    use std::io::Read;
     if !url.starts_with("https://") {
         return Err(tr!("Adresse de téléchargement refusée : {url}", "Download address refused: {url}"));
     }
@@ -43,12 +49,16 @@ fn telecharger(url: &str, taille: u64, sha256: &str) -> Result<Vec<u8>, String> 
         return Err(tr!("Téléchargement impossible (code {}).", "Download failed (code {}).", r.status().as_u16()));
     }
     // un octet de plus que prévu suffit à voir qu’un fichier est trop long
-    let octets = r
-        .body_mut()
-        .with_config()
-        .limit(taille + 1)
-        .read_to_vec()
-        .map_err(|e| tr!("Téléchargement interrompu ({e}) : réessayez.", "Download interrupted ({e}): try again."))?;
+    let mut lecteur = r.body_mut().with_config().limit(taille + 1).reader();
+    let (mut octets, mut tampon) = (Vec::new(), vec![0u8; 256 * 1024]);
+    loop {
+        let n = lecteur.read(&mut tampon).map_err(|e| tr!("Téléchargement interrompu ({e}) : réessayez.", "Download interrupted ({e}): try again."))?;
+        if n == 0 {
+            break;
+        }
+        octets.extend_from_slice(&tampon[..n]);
+        avance(octets.len() as u64);
+    }
     if octets.len() as u64 != taille || !format!("{:x}", Sha256::digest(&octets)).eq_ignore_ascii_case(sha256) {
         return Err(tr!("Le fichier est arrivé abîmé (taille ou empreinte différente) : réessayez.", "The file arrived damaged (wrong size or checksum): try again."));
     }
@@ -69,6 +79,7 @@ fn main() {
             imprimante::imprimante_enregistrer,
             imprimante::imprimante_etat,
             imprimante::imprimantes_chercher,
+            imprimante::imprimante_retrouver,
             imprimante::envoyer_fichier,
             imprimante::imprimer,
             musique::musique_envoyer,
@@ -85,6 +96,7 @@ fn main() {
             mmu::mmu_flasher,
             maj::maj_verifier,
             maj::maj_installer,
+            maj::maj_echec_precedent,
             themes::themes_bibliotheque,
             themes::theme_enregistrer,
             themes::theme_sources,

@@ -42,6 +42,8 @@
   .bandeau summary { cursor: pointer; color: var(--muet); margin-top: 2px; }
   #majNotes { white-space: pre-line; max-height: 150px; overflow: auto; max-width: 65ch; margin-top: 6px; }
   #majBetaAide { margin: 2px 0 0; }
+  #majProgression { display: block; width: 100%; max-width: 360px; margin-top: 8px; accent-color: var(--orange); }
+  #majProgression[hidden] { display: none; }
 
   .vue { flex: 1; min-height: 0; overflow: auto; padding: 22px 20px 28px; }
   .colonne { max-width: 760px; margin: 0 auto; display: grid; gap: 14px; }
@@ -55,6 +57,28 @@
   .ligne + .ligne, .ligne.espace, label.case + .ligne { margin-top: 12px; }
   .ligne:empty { display: none; }
   label.champ { display: block; margin-top: 12px; font-size: 14px; color: var(--muet); }
+  /* un réglage : son nom et sa saisie, la flèche « valeur du profil » à droite (place gardée), puis son aide */
+  div.champ { display: grid; grid-template-columns: minmax(0, 1fr) 30px; column-gap: 4px; align-items: end; margin-top: 12px; font-size: 14px; color: var(--muet); }
+  div.champ > label { display: block; min-width: 0; }
+  div.champ > label.case { margin: 0; color: var(--encre); font-size: 16px; }
+  div.champ input[type=range] { display: block; width: 100%; margin: 6px 0 0; }
+  div.champ > .retour { margin-bottom: 4px; color: var(--orange-2); }
+  div.champ > .retour[hidden] { display: block; visibility: hidden; }
+  div.champ > .aide, div.champ > .message { grid-column: 1 / -1; margin: 2px 0 0; }
+  #stylo[data-niveau="simple"] .tous { display: none !important; }
+  .choix2 { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .choix2 .bouton { padding: 8px 6px; }
+  .choix2 .bouton[aria-pressed="true"] { background: var(--orange); border-color: var(--orange); color: #1b1412; }
+  details.partie { border-top: 1px solid var(--ligne); margin-top: 14px; padding-top: 8px; }
+  details.partie > summary { font-size: 17px; font-weight: 700; cursor: pointer; padding: 4px 0; }
+  .modifie { display: inline-block; border: 1px solid var(--orange); border-radius: 999px; padding: 0 9px; font-size: 14px; font-weight: 600; color: var(--encre); }
+  .actions { margin-top: 8px; }
+  .actions .bouton { padding: 5px 10px; font-size: 15px; }
+  .nom-profil { margin-top: 8px; }
+  .nom-profil input[type=text] { flex: 1; min-width: 140px; margin: 0; }
+  dl.limites { display: grid; grid-template-columns: auto 1fr; gap: 2px 12px; margin: 6px 0 0; font-size: 15px; color: var(--muet); }
+  dl.limites dd { margin: 0; }
+  .aide-bas { margin: 12px 0 0; }
   label.case { display: flex; gap: 8px; align-items: center; margin-top: 10px; }
   input[type=text], input[type=password], input[type=number], select, textarea { display: block; width: 100%; max-width: 360px; margin-top: 4px;
     font: inherit; font-size: 16px; color: var(--encre); background: var(--bg); border: 1px solid var(--ligne); border-radius: 10px; padding: 7px 10px; }
@@ -201,6 +225,7 @@
     <details id="majDetails"><summary data-en="What’s new">Nouveautés</summary><div id="majNotes"></div></details>
     <label class="case"><input type="checkbox" id="majBeta" aria-describedby="majBetaAide"><span data-en="Receive beta versions">Recevoir les versions bêta</span></label>
     <p class="muet" id="majBetaAide" data-en="Beta versions arrive before the others, so you can try them. They may contain bugs.">Les versions bêta arrivent avant les autres, pour les essayer. Elles peuvent contenir des erreurs.</p>
+    <progress id="majProgression" max="100" value="0" hidden aria-label="Téléchargement de la mise à jour" data-en-aria-label="Update download"></progress>
     <p class="message" id="majMessage" role="status"></p>
   </div>
   <div class="ligne">
@@ -223,11 +248,13 @@
         <dt class="travail" data-en="Print">Impression</dt><dd class="travail" id="eTravail"></dd>
       </dl>
       <p class="message" id="msgEtat" role="status"></p>
+      <div class="ligne"><button class="bouton" id="chercherEncore" hidden data-en="Search again">Chercher encore</button></div>
     </section>
 
     <section class="carte">
       <h2 data-en="Link the printer">Relier l’imprimante</h2>
       <p class="muet" data-en="The printer and this computer must be on the same network, with PrusaLink enabled on the printer (<b>Settings › Network › PrusaLink</b>). To link it, show a code on the printer: <b>Settings › OneDrop3D Features › Pair PrintForge</b>, then enter it here. With the official firmware, enter the PrusaLink password instead.">L’imprimante et cet ordinateur doivent être sur le même réseau, avec PrusaLink activé sur l’imprimante (<b>Réglages › Réseau › PrusaLink</b>). Pour la relier, affichez un code sur l’imprimante : <b>Réglages › Fonctions OneDrop3D › Associer PrintForge</b>, puis saisissez-le ici. Avec le firmware officiel, saisissez plutôt le mot de passe de PrusaLink.</p>
+      <p class="muet" data-en="If the printer’s address changes, PrintForge finds it again by itself. For an address that never changes: in your router’s settings, reserve an address for the printer.">Si l’adresse de l’imprimante change, PrintForge la retrouve tout seul. Pour une adresse qui ne change plus : dans les réglages de votre box, réservez une adresse pour l’imprimante.</p>
       <div class="ligne"><button class="bouton" id="chercher" data-en="Search the network">Chercher sur le réseau</button></div>
       <div class="ligne" id="trouvees"></div>
       <p class="message" id="msgChercher" role="status"></p>
@@ -490,6 +517,12 @@
           <input type="range" id="styloBlanc" min="1" max="254" step="1" aria-label="Garder plus, ou garder moins" data-en-aria-label="Keep more, or keep less">
           <div class="bornes"><span data-en="Keep more">Garder plus</span><span data-en="Keep less">Garder moins</span></div>
           <label class="case"><input type="checkbox" id="styloVoirImage"><span data-en="See the image under the lines">Voir l’image sous les traits</span></label>
+          <div class="tous" id="styloChampsLissage">
+            <p class="champ-titre" data-en="Smoothing">Lissage</p>
+            <input type="range" id="styloLissage" min="0" max="100" step="5" aria-label="Lissage : doux, ou fidèle" data-en-aria-label="Smoothing: soft, or faithful">
+            <div class="bornes"><span data-en="Soft">Doux</span><span data-en="Faithful (none at the far right)">Fidèle (aucun tout à droite)</span></div>
+            <label class="case" id="styloChampBarbes"><input type="checkbox" id="styloBarbes"><span data-en="Remove the small barbs">Retirer les barbes</span></label>
+          </div>
           <div class="reglages" id="styloChampsHachures">
             <label class="champ"><span data-en="Line gap (mm)">Écart des lignes (mm)</span><input type="number" id="styloEcart" min="0.3" max="10" step="0.1"></label>
             <label class="champ"><span data-en="Line angle (°)">Angle des lignes (°)</span><input type="number" id="styloAngleHachures" min="-180" max="180" step="5"></label>
@@ -516,20 +549,41 @@
         </div>
       </section>
 
+      <!-- Réglages (plan §10) : trois parties comme les trois onglets de PrusaSlicer ; « Simple » ou « Tous les réglages » -->
       <section class="carte" id="styloPanneauFeuille">
-        <h2 data-en="Sheet">Feuille</h2>
-        <p class="muet" data-en="A5, always laid upright on the base. “Landscape” turns the drawing.">A5, toujours posée en hauteur sur la base. « Paysage » tourne le dessin.</p>
-        <div class="ligne">
-          <label class="case"><input type="radio" name="styloSens" value="portrait" checked><span data-en="Portrait">Portrait</span></label>
-          <label class="case"><input type="radio" name="styloSens" value="paysage"><span data-en="Landscape">Paysage</span></label>
+        <h2 data-en="Settings">Réglages</h2>
+        <div class="choix2" id="styloNiveau" role="group" aria-label="Réglages montrés" data-en-aria-label="Settings shown">
+          <button class="bouton" data-niveau="simple" aria-pressed="true" data-en="Simple">Simple</button>
+          <button class="bouton" data-niveau="tous" aria-pressed="false" data-en="All settings">Tous les réglages</button>
         </div>
-        <label class="champ"><span data-en="SVG curve precision (mm)">Précision des courbes SVG (mm)</span><input type="number" id="styloPrecision" min="0.02" max="0.2" step="0.01" value="0.05"></label>
-        <h2 class="espace" data-en="Pens">Stylos</h2>
-        <p class="muet" data-en="Drawn in this order. Each colour of an SVG drawing goes to a pen.">Tracés dans cet ordre. Chaque couleur d’un dessin SVG va à un stylo.</p>
-        <div class="liste" id="styloCouleurs"></div>
-        <div id="styloListe"></div>
-        <p class="muet" id="styloAideAppui" data-en="Pressure: the force sensor brings the tip to this weight (80 g draws well). Press depth: added after that contact.">Pression : le capteur de force amène la pointe à ce poids (80 g trace bien). Appui : ajouté après ce contact.</p>
-        <div class="ligne"><button class="bouton" id="styloAjouter" data-en="Add a pen">Ajouter un stylo</button></div>
+        <p class="message" id="msgReglages" role="status"></p>
+        <details class="partie" open>
+          <summary data-en="Drawing">Tracé</summary>
+          <div id="styloTrace"></div>
+        </details>
+        <details class="partie" open>
+          <summary data-en="Pens">Stylos</summary>
+          <p class="muet" data-en="Drawn in this order. Each colour of an SVG drawing goes to a pen.">Tracés dans cet ordre. Chaque couleur d’un dessin SVG va à un stylo.</p>
+          <div class="liste" id="styloCouleurs"></div>
+          <div id="styloListe"></div>
+          <p class="muet" id="styloAideAppui" data-en="Pressure: the force sensor brings the tip to this weight (80 g draws well, 20 g for a fine tip). Press depth: added after that contact.">Pression : le capteur de force amène la pointe à ce poids (80 g trace bien, 20 g pour une pointe fine). Appui : ajouté après ce contact.</p>
+          <p class="muet tous" id="styloAideStylo" data-en="Lift: height of the tip between two lines. Wait: time for the ink to flow. Tip width: used to join lines and to skip short ones.">Levée : hauteur de la pointe entre deux traits. Attente : le temps que l’encre coule. Largeur de la pointe : sert à raccorder les traits et à ôter les plus courts.</p>
+          <div class="ligne"><button class="bouton" id="styloAjouter" data-en="Add a pen">Ajouter un stylo</button></div>
+        </details>
+        <details class="partie" open>
+          <summary data-en="Sheet">Feuille</summary>
+          <p class="muet" data-en="A5, always laid upright on the base. “Landscape” turns the drawing.">A5, toujours posée en hauteur sur la base. « Paysage » tourne le dessin.</p>
+          <div class="ligne">
+            <label class="case"><input type="radio" name="styloSens" value="portrait" checked><span data-en="Portrait">Portrait</span></label>
+            <label class="case"><input type="radio" name="styloSens" value="paysage"><span data-en="Landscape">Paysage</span></label>
+          </div>
+          <div class="tous" id="styloMarges"></div>
+          <div class="tous">
+            <h3 data-en="Limits of the printer">Limites de l’imprimante</h3>
+            <p class="muet" data-en="Set by the printer: they cannot be changed.">Fixées par l’imprimante : elles ne se changent pas.</p>
+            <dl class="limites" id="styloLimites"></dl>
+          </div>
+        </details>
       </section>
 
       <section class="carte">

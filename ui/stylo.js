@@ -22,12 +22,36 @@
   const deux = L(' : ', ': ');
   const RIEN = L('Rien à tracer : ajoutez un texte ou une image.', 'Nothing to draw: add a text or an image.');
 
+  // les types de stylo : les profils d'origine (stylo-geo.js : PROFILS, PRESSIONS), non modifiables
   const PROFILS = [['bille', 'Stylo bille', 'Ballpoint pen'], ['feutre_fin', 'Feutre fin', 'Fine felt-tip'], ['feutre_large', 'Feutre large', 'Broad felt-tip'],
-    ['marqueur', 'Marqueur', 'Marker'], ['crayon', 'Crayon', 'Pencil'], ['personnalise', 'Personnalisé', 'Custom']];
-  // les vitesses sont à chaque stylo ; levée, appui et attente suivent son profil (sauf « Personnalisé »)
-  const VITESSES = [['vitesse', 'Tracé (mm/s)', 'Drawing (mm/s)', 1], ['trajet', 'Stylo levé (mm/s)', 'Pen up (mm/s)', 5], ['z', 'Pose et levée (mm/s)', 'Down and up (mm/s)', 1]];
-  const REGLAGES = [['levee', 'Levée (mm)', 'Lift (mm)', 0.5], ['appui', 'Appui (mm)', 'Press depth (mm)', 0.05], ['attente', 'Attente à la pose (ms)', 'Wait on touch-down (ms)', 10]];
+    ['marqueur', 'Marqueur', 'Marker'], ['crayon', 'Crayon', 'Pencil'], ['pointe_fine', 'Pointe fine', 'Fine tip']];
+  // les profils de tracé d'origine : les trois allures
   const ALLURES = [['soigne', 'Soigné', 'Careful'], ['normal', 'Normal', 'Normal'], ['rapide', 'Rapide', 'Fast']];
+  // Les réglages (plan §10) : [clé, nom, nom anglais, unité, pas, aide, aide anglaise, (choix)]. Bornes : G.BORNES ;
+  // plafonds de l'imprimante : G.PLAFONDS. Ceux d'un stylo ont leur aide sous la liste (#styloAideAppui, #styloAideStylo).
+  const CHAMPS_STYLO = [
+    ['pression', 'Pression', 'Pressure', 'g', 5], ['vitesse', 'Tracé', 'Drawing', 'mm/s', 1],
+    ['levee', 'Levée', 'Lift', 'mm', 0.5], ['appui', 'Appui', 'Press depth', 'mm', 0.05], ['attente', 'Attente à la pose', 'Wait on touch-down', 'ms', 10],
+    ['largeur', 'Largeur de la pointe', 'Tip width', 'mm', 0.1]];
+  const CHAMPS_TRACE = [
+    ['trajet', 'Stylo levé', 'Pen up', 'mm/s', 5, 'Vitesse entre deux traits.', 'Speed between two lines.'],
+    ['z', 'Pose et levée', 'Down and up', 'mm/s', 1, 'Vitesse pour poser et lever la pointe.', 'Speed to lower and lift the tip.'],
+    ['raccord', 'Raccorder les traits proches', 'Join nearby lines', 'case', 0, 'Le stylo reste posé entre deux traits qui se touchent presque.', 'The pen stays down between lines that almost touch.'],
+    ['distanceRaccord', 'Distance de raccord', 'Joining distance', 'pointe', 0.5, 'Des bouts plus proches que cela sont raccordés.', 'Ends closer than this are joined.'],
+    ['traitMinimal', 'Ne pas tracer les traits plus courts que', 'Skip lines shorter than', 'pointe', 0.5, '0 : tout est tracé.', '0: everything is drawn.'],
+    ['precision', 'Précision des courbes', 'Curve precision', 'mm', 0.01, 'Écart permis entre la courbe et le tracé.', 'Allowed gap between the curve and the drawing.'],
+    ['ordre', 'Ordre du tracé', 'Drawing order', 'choix', 0, 'Le plus court chemin lève moins le stylo.', 'The shortest path lifts the pen less.',
+      [['court', 'Le plus court chemin', 'Shortest path'], ['dessin', 'L’ordre du dessin', 'Order of the drawing']]]];
+  const CHAMPS_IMAGES = [
+    ['lissage', 'Lissage', 'Smoothing', 'curseur', 5, 'Tout à droite : aucun lissage.', 'Far right: no smoothing.'],
+    ['hachuresEcart', 'Écart des hachures', 'Hatching gap', 'mm', 0.1, 'Distance entre deux lignes de hachures.', 'Distance between two hatching lines.'],
+    ['hachuresAngle', 'Angle des hachures', 'Hatching angle', '°', 5, '0° : lignes à l’horizontale.', '0°: horizontal lines.'],
+    ['vectorise', 'SVG en formes pleines tracé au milieu, à partir de', 'SVG of filled shapes drawn along the middle, from', '%', 5,
+      'La part du dessin en formes pleines (un dessin vectorisé).', 'The share of the drawing in filled shapes (a traced drawing).']];
+  const CHAMPS_FEUILLE = [
+    ['bords', 'Marge des bords', 'Side margin', 'mm', 1, 'Sous le cadre de la base.', 'Under the frame of the base.', 'margeBords'],
+    ['haut', 'Marge du haut', 'Top margin', 'mm', 1, 'Le stylo n’atteint pas le haut de la feuille.', 'The pen does not reach the top of the sheet.', 'margeHaut']];
+  const UNITES = { pointe: L('fois la pointe', 'times the tip width') };
   const MESSAGES = {
     texte: L('Les textes du dessin ne sont pas tracés : convertissez-les en chemins, ou ajoutez un bloc Texte.', 'The drawing’s texts are not drawn: convert them to paths, or add a Text block.'),
     image: L('Une image liée à un autre fichier n’est pas lue : rangez-la dans le SVG, ou ajoutez-la à part.', 'An image linked to another file is not read: embed it in the SVG, or add it on its own.'),
@@ -56,6 +80,10 @@
   /* ---------- État ---------- */
   // le projet (ce qui est gardé, annulé, enregistré) ; formes : id d'objet → { traits, l, h } dans son repère
   let orientation = 'portrait', stylos = [], objets = [], choisi = null, suivant = 0, resultat = null;
+  // le tracé (Tracé : allure, vitesses de la machine, raccord…) et ses marges ; perso : l'id d'un profil à soi
+  let trace = G.profilTrace('normal'), margesFeuille = { ...G.MARGES };
+  const CLE_PROFILS = 'pf-stylo-profils', CLE_NIVEAU = 'pf-stylo-niveau';
+  let profils = lireProfils(), niveau = memoire.lire(CLE_NIVEAU) === 'tous' ? 'tous' : 'simple';
   const attribution = new Map(), contenus = new Map(), formes = new Map(), clesFormes = new Map();
   const grisDe = new Map(), imagesDe = new Map(); // contenu de photo → { w, h, gris } ; → <img> (pour « Voir l'image »)
   const stylo = (id) => stylos.find((s) => s.id === id) || stylos[0];
@@ -65,8 +93,35 @@
     const c = plusProche(couleur, COULEURS, (x) => x[0]), base = L(c[1], c[2]);
     let nom = base;
     for (let k = 2; stylos.some((s) => s.nom === nom); k++) nom = `${base} ${k}`;
-    return { id: nouvelId(), nom, couleur, profil, ...G.PROFILS[profil], ...G.allure('normal', profil), pression: G.PRESSION };
+    return { id: nouvelId(), nom, couleur, profil, ...valeursStylo({ profil }) };
   }
+  /* ---------- Profils (plan §10.4) : ceux d'origine dans stylo-geo.js ; ceux à soi gardés dans « pf-stylo-profils » ---------- */
+  // { trace: [{ id, nom, valeurs }], stylo: [{ id, nom, type, valeurs }] } ; la vitesse d'un stylo y est celle de l'allure Normal
+  function lireProfils() {
+    let p;
+    try { p = JSON.parse(memoire.lire(CLE_PROFILS)) || {}; } catch { p = {}; }
+    const bon = (x) => x && typeof x.id === 'string' && typeof x.nom === 'string' && x.nom.trim() && x.valeurs && typeof x.valeurs === 'object';
+    const liste = (l) => (Array.isArray(l) ? l.filter(bon) : []);
+    return {
+      trace: liste(p.trace).map((x) => ({ id: x.id, nom: x.nom.slice(0, 40), valeurs: G.reglagesTrace(x.valeurs) })),
+      stylo: liste(p.stylo).map((x) => {
+        const type = G.PROFILS[x.type] ? x.type : 'feutre_fin', b = G.reglages({ profil: type, ...x.valeurs });
+        const pression = Math.round(Math.min(G.BORNES.pression[1], Math.max(G.BORNES.pression[0], Number(x.valeurs.pression) || G.PRESSIONS[type])));
+        return { id: x.id, nom: x.nom.slice(0, 40), type, valeurs: { vitesse: Math.min(500, Math.max(1, Number(x.valeurs.vitesse) || G.PROFILS[type].vitesse)), levee: b.levee, appui: b.appui, attente: b.attente, largeur: b.largeur, pression } };
+      }),
+    };
+  }
+  const garderProfils = () => memoire.ecrire(CLE_PROFILS, JSON.stringify(profils));
+  const profilStylo = (s) => profils.stylo.find((p) => p.id === s.perso);
+  const profilTraceAMoi = () => profils.trace.find((p) => p.id === trace.perso);
+  // les valeurs du profil d'un stylo, sa vitesse de tracé à l'allure du tracé
+  function valeursStylo(s) {
+    const p = profilStylo(s), t = G.PROFILS[s.profil] ? s.profil : 'feutre_fin', v = p ? p.valeurs : { ...G.PROFILS[t], pression: G.PRESSIONS[t] };
+    return { pression: v.pression, vitesse: G.allure(trace.allure, v).vitesse, levee: v.levee, appui: v.appui, attente: v.attente, largeur: v.largeur };
+  }
+  const valeursTrace = () => { const p = profilTraceAMoi(); return p ? p.valeurs : G.profilTrace(trace.allure); };
+  const differe = (a, b) => (typeof a === 'number' && typeof b === 'number' ? Math.abs(a - b) > 1e-9 : a !== b);
+  const modifie = (v, valeurs) => Object.entries(valeurs).some(([k, x]) => differe(v[k], x));
   stylos.push(nouveauStylo('000000'));
 
   /* ---------- Fil de calcul : le tracé et la conversion des images, hors du fil de la page ---------- */
@@ -98,7 +153,7 @@
   const crayon = document.createElement('canvas').getContext('2d');
   // les noms de couleurs CSS (« navy », « tomato ») traduits par le navigateur
   const nommer = (c) => { crayon.fillStyle = '#000000'; crayon.fillStyle = c; return crayon.fillStyle; };
-  const precision = () => Math.min(0.2, Math.max(0.02, Number($('#styloPrecision').value) || 0.05));
+  const precision = () => trace.precision;
   const formesSvg = new Map(); // contenu|précision → forme, messages
   // { lu } ou { erreur } : le message à montrer
   function lireSvg(nom, source) {
@@ -118,7 +173,8 @@
     return formesSvg.get(cle);
   }
   const cleForme = (o) => JSON.stringify(o.type === 'texte' ? [o.texte, o.hauteur, o.interligne, o.alignement]
-    : o.type === 'svg' ? [o.contenu, precision()] : [o.contenu, o.mode, o.seuil, o.mode === 'hachures' ? [o.ecart / o.echelle, o.angleHachures] : 0]);
+    : o.type === 'svg' ? [o.contenu, precision()]
+      : [o.contenu, o.mode, o.seuil, o.mode === 'hachures' ? [o.ecart / o.echelle, o.angleHachures] : [o.lissage, o.barbes, precision(), G.plafondEchelle(o.echelle)]]);
   // la forme de chaque objet, refaite si ce qui la définit a changé ; une photo est convertie par le fil de calcul
   function assurerFormes() {
     for (const o of objets) {
@@ -141,7 +197,7 @@
     // en attendant les traits, le cadre de l'image : l'objet se voit et se choisit déjà
     const k = G.PHOTO_COTE / Math.max(img.w, img.h);
     if (!formes.has(o.id)) formes.set(o.id, { traits: [], l: img.w * k, h: img.h * k });
-    const reglages = { mode: o.mode, seuil: o.seuil, ecart: o.ecart, angleHachures: o.angleHachures };
+    const reglages = { mode: o.mode, seuil: o.seuil, ecart: o.ecart, angleHachures: o.angleHachures, lissage: o.lissage, barbes: o.barbes, precision: precision() };
     jetons.set(o.id, ++jeton);
     if (fil) { fil.postMessage({ photo: { id: o.id, cle: o.contenu, reglages, echelle: o.echelle, jeton } }); return; }
     try { photoRecue({ photo: o.id, jeton, forme: G.formePhoto(img, reglages, o.echelle) }); }
@@ -175,7 +231,7 @@
   }
   // Une image choisie : réduite à 2 000 px pour l'analyse, sur fond blanc (la transparence devient du blanc), le seuil
   // du clair trouvé tout seul, recadrée sur ce qui est plus sombre, puis gardée à 1 600 px au plus (PNG, sans perte)
-  const COTE_IMAGE = 1600;
+  const COTE_IMAGE = 1600, COTE_MIN = 600, COTE_MAX = 3200;
   async function preparerImage(fichier) {
     const url = URL.createObjectURL(fichier);
     try {
@@ -188,8 +244,22 @@
       x.drawImage(im, 0, 0, c.width, c.height);
       const g = gris(c), seuil = G.seuilAuto(g.gris), b = G.boiteEncre(g, seuil, Math.round(Math.max(c.width, c.height) * 0.01));
       if (!b) return { erreur: L(`${cite(fichier.name)} est toute blanche : rien à tracer.`, `${cite(fichier.name)} is all white: nothing to draw.`) };
-      const r2 = Math.min(1, COTE_IMAGE / Math.max(b.w, b.h)), d = toile(Math.max(1, Math.round(b.w * r2)), Math.max(1, Math.round(b.h * r2)));
-      d.getContext('2d').drawImage(c, b.x, b.y, b.w, b.h, 0, 0, d.width, d.height);
+      // le dessin recadré, redessiné depuis l'image d'origine (un SVG reste net à toute taille)
+      const n = { x: b.x / r, y: b.y / r, w: b.w / r, h: b.h / r };
+      const rendre = (cote) => {
+        const k = cote / Math.max(n.w, n.h), d = toile(Math.max(1, Math.round(n.w * k)), Math.max(1, Math.round(n.h * k))), y = d.getContext('2d');
+        y.fillStyle = '#ffffff';
+        y.fillRect(0, 0, d.width, d.height);
+        y.drawImage(im, n.x, n.y, n.w, n.h, 0, 0, d.width, d.height);
+        return d;
+      };
+      // l'image de travail à la taille où les traits font 12 px d'épaisseur (10 à 14 : plan §11.2), de 600 à 3 200 px
+      let cote = Math.min(COTE_IMAGE, Math.max(n.w, n.h)), d = rendre(cote);
+      const e = G.epaisseurTraits(gris(d), seuil);
+      if (e > 0 && (e < 10 || e > 14)) {
+        const voulu = Math.round(Math.min(COTE_MAX, Math.max(COTE_MIN, cote * 12 / e)));
+        if (Math.abs(voulu - cote) > 40) { cote = voulu; d = rendre(cote); }
+      }
       return { donnees: d.toDataURL('image/png'), img: gris(d), seuil };
     } catch { return { erreur: L(`${cite(fichier.name)} n’est pas une image lisible.`, `${cite(fichier.name)} is not a readable image.`) }; }
     finally { URL.revokeObjectURL(url); }
@@ -215,7 +285,7 @@
   const nouveauContenu = () => 'c' + Date.now().toString(36) + (++suivant);
   // posé au centre de la zone, à une taille qui tient, déjà choisi : à déplacer tout de suite
   function poser(o, l, h) {
-    const z = G.cadre(orientation).zone;
+    const z = G.cadre(orientation, margesFeuille).zone;
     o.x = (z.x0 + z.x1) / 2;
     o.y = (z.y0 + z.y1) / 2;
     if (l > 0 && h > 0 && o.type !== 'texte') o.echelle = Math.min(o.type === 'svg' ? 1 : Infinity, 0.8 * Math.min((z.x1 - z.x0) / l, (z.y1 - z.y0) / h));
@@ -257,10 +327,8 @@
         await ajouterFichier(new File([blob], `${nom.replace(/\.svg$/i, '')}-image${incluses.length > 1 ? k + 1 : ''}.${blob.type === 'image/jpeg' ? 'jpg' : 'png'}`, { type: blob.type }));
       }
       if (!lu.traits.length) return incluses.length ? undefined : dire(m, L(`${cite(nom)} n’a aucun trait à tracer.`, `${cite(nom)} has no line to draw.`), 'ko');
-      // presque tout en formes pleines (un dessin vectorisé : chaque trait est une forme fine) : son contour passerait
-      // des deux côtés de chaque trait ; il est donc tracé comme une image, un seul passage au milieu
-      const points = (l) => l.reduce((a, t) => a + t.points.length, 0);
-      if (points(lu.traits.filter((t) => t.plein)) >= 0.7 * points(lu.traits)) {
+      // presque tout en formes pleines (un dessin vectorisé, réglage « SVG en formes pleines ») : tracé comme une image
+      if (G.vectorise(lu.traits, trace.vectorise)) {
         const image = await svgEnImage(source, nom, lu);
         if (image) {
           attribuer([lu.couleurs[0]]);
@@ -287,7 +355,8 @@
     contenus.set(contenu, { type: 'photo', nom, donnees: p.donnees });
     garderContenu(contenu);
     const k = G.PHOTO_COTE / Math.max(p.img.w, p.img.h);
-    const o = { id: nouvelId(), type: 'photo', nom, contenu, echelle: 1, angle: 0, cache: false, stylo: stylo ?? stylos[0].id, mode: 'auto', seuil: p.seuil, ecart: 1, angleHachures: 45 };
+    const o = { id: nouvelId(), type: 'photo', nom, contenu, echelle: 1, angle: 0, cache: false, stylo: stylo ?? stylos[0].id, mode: 'auto', seuil: p.seuil,
+      ecart: trace.hachuresEcart, angleHachures: trace.hachuresAngle, lissage: trace.lissage, barbes: true };
     grisDe.set(contenu, p.img);
     if (fil) fil.postMessage({ image: { cle: contenu, img: p.img } });
     decoder(p.donnees).then((im) => { imagesDe.set(contenu, im); ed.dessiner(); }).catch(() => {});
@@ -346,7 +415,7 @@
   /* ---------- Annuler, rétablir ---------- */
   const avant = [], apres = [];
   let dernierGenre = '', dernierTemps = 0;
-  const instantane = () => JSON.stringify({ orientation, stylos, attribution: [...attribution], objets });
+  const instantane = () => JSON.stringify({ orientation, stylos, attribution: [...attribution], objets, trace, marges: margesFeuille });
   // à appeler avant un changement ; une suite de petits gestes du même genre (frappe, flèches) ne compte qu'une fois
   function noter(genre = '') {
     const t = Date.now();
@@ -361,6 +430,8 @@
     const e = JSON.parse(json);
     orientation = e.orientation;
     stylos = e.stylos;
+    trace = e.trace;
+    margesFeuille = e.marges;
     attribution.clear();
     for (const [c, id] of e.attribution) attribution.set(c, id);
     const ids = new Set(e.objets.map((o) => o.id));
@@ -379,7 +450,7 @@
   /* ---------- La feuille interactive ---------- */
   let gesteNote = false;
   const ed = StyloEditeur($('#styloFeuille'), {
-    cadre: () => G.cadre(orientation),
+    cadre: () => G.cadre(orientation, margesFeuille),
     objets: () => objets,
     forme: (id) => formes.get(id),
     choisi: () => choisi,
@@ -494,6 +565,10 @@
       ecrire('styloBlanc', 255 - o.seuil);
       for (const b of document.querySelectorAll('[data-mode]')) b.setAttribute('aria-pressed', String(b.dataset.mode === o.mode));
       $('#styloChampsHachures').hidden = o.mode !== 'hachures';
+      $('#styloChampsLissage').hidden = o.mode === 'hachures';
+      $('#styloChampBarbes').hidden = o.mode !== 'trait';
+      ecrire('styloLissage', 100 - (o.lissage ?? G.REGLAGES_TRACE.lissage)); // à gauche doux, à droite fidèle
+      $('#styloBarbes').checked = o.barbes !== false;
       ecrire('styloEcart', o.ecart);
       ecrire('styloAngleHachures', o.angleHachures);
     }
@@ -529,6 +604,8 @@
   lier('styloBlanc', (o, v) => { o.seuil = 255 - nombre(v, 255 - o.seuil, 1, 254); });
   lier('styloEcart', (o, v) => { o.ecart = nombre(v, o.ecart, 0.3, 10); });
   lier('styloAngleHachures', (o, v) => { o.angleHachures = nombre(v, o.angleHachures, -180, 180); });
+  lier('styloLissage', (o, v) => { o.lissage = 100 - nombre(v, 100 - (o.lissage ?? 50), 0, 100); });
+  lier('styloBarbes', (o) => { o.barbes = $('#styloBarbes').checked; }, 'change');
   const tourner = (d) => { const o = objet(choisi); if (!o) return; noter(); o.angle = (((o.angle || 0) + d) % 360 + 360) % 360; afficherObjet(); ed.dessiner(); calculer(); };
   $('#styloTourneG').onclick = () => tourner(-90);
   $('#styloTourneD').onclick = () => tourner(90);
@@ -559,7 +636,176 @@
       return el('div', {}, pastille(c), el('span', { textContent: L('Couleur du dessin, tracée par', 'Drawing colour, drawn by') }), choix);
     }));
   }
+  /* ---------- Réglages (plan §10) : un champ, sa flèche « valeur du profil », ses bornes ---------- */
+  const RETOUR = '<path d="M9 5L4 10l5 5M4 10h11a5 5 0 0 1 0 10h-4" fill="none" stroke="currentColor" stroke-width="2"/>';
+  const temoins = { trace: [], stylos: [], feuille: [] }; // ce qui suit une valeur changée : flèches, « modifié », champs
+  const temoigner = () => { for (const l of Object.values(temoins)) for (const f of l) f(); };
+  const nombreLu = (v) => Number(v).toLocaleString(locale, { maximumFractionDigits: 2 });
+  let numero = 0;
+  // d : une ligne de CHAMPS_… ; lire() : la valeur ; ecrire(v) : la changer (après noter) ; profil() : celle du profil ;
+  // apres() : ce qu'il faut refaire ; borne : la clé de ses bornes ; aide : montrer la phrase d'aide ; message : où dire
+  // un refus (sous le champ, sinon)
+  function champReglage(d, { lire, ecrire, profil, apres, borne = d[0], aide = true, nomProfil = L('du profil', 'of the profile'), message: dehors }) {
+    const [cle, fr, en, unite, pas, afr, aen, choix] = d, nom = L(fr, en), u = UNITES[unite] || unite;
+    const titre = ['case', 'choix', 'curseur'].includes(unite) ? nom : `${nom} (${u})`, id = 'reglage-' + ++numero;
+    const message = dehors || el('p', { className: 'message', role: 'status' });
+    let saisie, montrer;
+    const changer = (v) => { noter('reglage-' + cle); ecrire(v); dire(message, ''); apres(); temoigner(); };
+    if (unite === 'case') {
+      saisie = el('input', { type: 'checkbox', id });
+      montrer = (v) => { saisie.checked = v; };
+      saisie.onchange = () => changer(saisie.checked);
+    } else if (unite === 'choix') {
+      saisie = el('select', { id }, ...choix.map(([v, f, e]) => new Option(L(f, e), v)));
+      montrer = (v) => { saisie.value = v; };
+      saisie.onchange = () => changer(saisie.value);
+    } else if (unite === 'curseur') { // à gauche doux, à droite fidèle (aucun lissage)
+      saisie = el('input', { type: 'range', id, min: 0, max: 100, step: pas });
+      montrer = (v) => { saisie.value = 100 - v; };
+      saisie.oninput = () => changer(100 - Number(saisie.value));
+    } else {
+      const [min, max] = G.BORNES[borne], plafond = G.PLAFONDS[borne];
+      saisie = el('input', { type: 'number', id, min, max, step: pas });
+      montrer = (v) => { saisie.value = v; };
+      const dedans = (n) => saisie.value !== '' && Number.isFinite(n) && n >= min && n <= max;
+      saisie.oninput = () => { const n = Number(saisie.value); if (dedans(n)) changer(n); };
+      // au-delà des bornes : ramené à la borne, et dit pourquoi (« limite de l'imprimante » pour un plafond du contrat)
+      saisie.onchange = () => {
+        const n = Number(saisie.value);
+        if (dedans(n)) return montrer(lire());
+        const haut = n > max, b = haut ? max : min, imprimante = plafond === 'les deux' || plafond === (haut ? 'max' : 'min');
+        const texte = `${nom}${deux}${nombreLu(b)} ${u} ${haut ? L('au plus', 'at most') : L('au moins', 'at least')}` + (imprimante ? L(', limite de l’imprimante.', ', the printer’s limit.') : '.');
+        if (saisie.value === '' || !Number.isFinite(n)) montrer(lire());
+        else { changer(b); montrer(b); dire(message, texte, 'ko'); }
+      };
+    }
+    const etiquette = unite === 'case' ? el('label', { className: 'case', htmlFor: id }, saisie, el('span', { textContent: titre }))
+      : el('label', { htmlFor: id }, el('span', { textContent: titre }), saisie,
+        ...(unite === 'curseur' ? [el('span', { className: 'bornes' }, el('span', { textContent: L('Doux', 'Soft') }), el('span', { textContent: L('Fidèle', 'Faithful') }))] : []));
+    const fleche = el('button', { type: 'button', className: 'icone retour', hidden: true, onclick: () => { changer(profil()); montrer(lire()); saisie.focus(); } }, icone(RETOUR));
+    const boite = el('div', { className: 'champ' }, etiquette, fleche);
+    if (aide && afr) {
+      const a = el('p', { className: 'aide muet', id: id + '-aide', textContent: L(afr, aen) });
+      saisie.setAttribute('aria-describedby', a.id);
+      boite.append(a);
+    }
+    if (!dehors) boite.append(message);
+    montrer(lire());
+    const lu = (v) => (unite === 'case' ? (v ? L('oui', 'yes') : L('non', 'no')) : unite === 'choix' ? L(...choix.find((c) => c[0] === v).slice(1))
+      : unite === 'curseur' ? `${100 - v} / 100` : `${nombreLu(v)} ${u}`);
+    return [boite, () => {
+      const v = profil(), autre = differe(lire(), v);
+      fleche.hidden = !autre;
+      const t = L(`Remettre la valeur ${nomProfil} : ${lu(v)}`, `Back to the value ${nomProfil}: ${lu(v)}`);
+      fleche.title = t;
+      fleche.setAttribute('aria-label', `${titre}${deux}${t}`);
+      if (document.activeElement !== saisie) montrer(lire());
+    }];
+  }
+  function champs(liste, genre, options) {
+    return liste.map((d) => { const [boite, temoin] = champReglage(d, options(d)); temoins[genre].push(temoin); return boite; });
+  }
+  // Un nom de profil demandé sous un élément : Entrée l'enregistre, Échap renonce
+  function demanderNom(apres, valeur, ok) {
+    document.querySelector('.nom-profil')?.remove();
+    const champ = el('input', { type: 'text', value: valeur, maxLength: 40, autocomplete: 'off' });
+    champ.setAttribute('aria-label', L('Nom du profil', 'Profile name'));
+    const fini = () => { boite.remove(); apres.querySelector('button')?.focus(); };
+    const valider = () => { const n = champ.value.trim(); if (!n) return champ.focus(); boite.remove(); ok(n); };
+    champ.onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); valider(); } else if (e.key === 'Escape') { e.preventDefault(); fini(); } };
+    const boite = el('div', { className: 'ligne nom-profil' }, champ, bouton(L('Enregistrer', 'Save'), valider), bouton(L('Annuler', 'Cancel'), fini));
+    apres.after(boite);
+    champ.focus();
+    champ.select();
+  }
+  const nomLibre = (liste) => { let k = liste.length + 1; while (liste.some((p) => p.nom === `${L('Mon profil', 'My profile')} ${k}`)) k++; return `${L('Mon profil', 'My profile')} ${k}`; };
+  // « modifié », puis Enregistrer sous…, Renommer…, Supprimer (ces deux-là pour un profil à soi) ; s : le stylo, ou rien pour le tracé
+  function actionsProfil(s, i) {
+    const genre = s ? 'stylo' : 'trace', liste = profils[genre], p = s ? profilStylo(s) : profilTraceAMoi();
+    const quoi = s ? L(` du stylo ${i + 1}`, ` of pen ${i + 1}`) : L(' du tracé', ' of the drawing settings');
+    const etat = el('span', { className: 'modifie', textContent: L('modifié', 'modified') });
+    const sous = bouton(L('Enregistrer sous…', 'Save as…'), () => demanderNom(ligne, nomLibre(liste), (nom) => {
+      noter();
+      const id = genre[0] + Date.now().toString(36) + (++suivant);
+      if (s) { profils.stylo.push({ id, nom, type: s.profil, valeurs: { ...valeursPropres(s), vitesse: s.vitesse / G.ALLURES[trace.allure].tracé } }); s.perso = id; }
+      else { const { perso, ...v } = trace; profils.trace.push({ id, nom, valeurs: G.reglagesTrace(v) }); trace.perso = id; }
+      garderProfils();
+      toutAfficher();
+      dire($('#msgReglages'), L(`Profil ${cite(nom)} enregistré.`, `Profile ${cite(nom)} saved.`), 'ok');
+    }), L(`Enregistrer le profil${quoi} sous…`, `Save the profile${quoi} as…`));
+    const renommer = bouton(L('Renommer…', 'Rename…'), () => demanderNom(ligne, p.nom, (nom) => { p.nom = nom; garderProfils(); toutAfficher(); }),
+      L(`Renommer le profil${quoi}`, `Rename the profile${quoi}`));
+    const suppr = bouton(L('Supprimer', 'Delete'), () => {
+      noter();
+      profils[genre] = liste.filter((x) => x !== p);
+      for (const t of stylos) if (t.perso === p.id) delete t.perso;
+      if (trace.perso === p.id) delete trace.perso;
+      garderProfils();
+      toutAfficher();
+      dire($('#msgReglages'), L(`Profil ${cite(p.nom)} supprimé. Ses valeurs restent là où il servait.`, `Profile ${cite(p.nom)} deleted. Its values stay where it was used.`), 'ok');
+    }, L(`Supprimer le profil${quoi}`, `Delete the profile${quoi}`));
+    for (const b of [sous, renommer, suppr]) b.classList.add('tous');
+    [renommer.hidden, suppr.hidden] = [!p, !p];
+    const ligne = el('div', { className: 'ligne actions' }, etat, sous, renommer, suppr);
+    temoins[s ? 'stylos' : 'trace'].push(() => {
+      etat.hidden = !(s ? modifie(s, valeursStylo(s)) : modifie(trace, valeursTrace()));
+      ligne.hidden = etat.hidden && niveau === 'simple'; // au niveau Simple, une ligne vide ne prend pas de place
+    });
+    return ligne;
+  }
+  const valeursPropres = (s) => Object.fromEntries(CHAMPS_STYLO.map(([k]) => [k, s[k]]));
+  // la liste des profils : ceux d'origine, puis « Mes profils »
+  function choixProfil(origine, miens, valeur) {
+    const c = el('select', {}, ...origine.map(([v, fr, en]) => new Option(L(fr, en), v)),
+      ...(miens.length ? [el('optgroup', { label: L('Mes profils', 'My profiles') }, ...miens.map((p) => new Option(p.nom, p.id)))] : []));
+    c.value = valeur;
+    return c;
+  }
+
+  /* ---------- Tracé : profil, allure, vitesses de la machine, raccord, ordre ; ce que prennent les images ajoutées ---------- */
+  // l'allure remet les vitesses : celle de chaque stylo (son type), stylo levé, pose et levée ; un profil d'origine la suit
+  function choisirAllure(a) {
+    noter();
+    Object.assign(trace, { allure: a, trajet: G.ALLURES[a].trajet, z: G.ALLURES[a].z });
+    for (const s of stylos) s.vitesse = valeursStylo(s).vitesse;
+    afficherReglages();
+    calculer();
+  }
+  function afficherTrace() {
+    temoins.trace = [];
+    const p = profilTraceAMoi(), choix = choixProfil(ALLURES, profils.trace, p ? p.id : trace.allure);
+    choix.id = 'styloProfilTrace';
+    choix.onchange = () => {
+      noter();
+      const x = profils.trace.find((q) => q.id === choix.value);
+      trace = x ? { ...x.valeurs, perso: x.id } : G.profilTrace(choix.value);
+      for (const s of stylos) s.vitesse = valeursStylo(s).vitesse;
+      assurerFormes();
+      afficherReglages();
+      calculer();
+    };
+    const allures = el('div', { className: 'choix3', id: 'styloAllure' }, ...ALLURES.map(([a, fr, en]) => {
+      const b = bouton(L(fr, en), () => choisirAllure(a));
+      b.setAttribute('aria-pressed', String(trace.allure === a));
+      b.dataset.allure = a;
+      return b;
+    }));
+    allures.setAttribute('aria-label', L('Allure', 'Pace'));
+    const opts = (d) => ({ lire: () => trace[d[0]], ecrire: (v) => { trace[d[0]] = v; }, profil: () => valeursTrace()[d[0]], apres: () => { assurerFormes(); calculer(); } });
+    const tracer = champs(CHAMPS_TRACE, 'trace', opts);
+    temoins.trace.push(() => { tracer[3].querySelector('input').disabled = !trace.raccord; }); // sans raccord, pas de distance
+    $('#styloTrace').replaceChildren(
+      el('div', { className: 'tous' }, el('label', { className: 'champ', htmlFor: choix.id }, el('span', { textContent: L('Profil de tracé', 'Drawing profile') }), choix)),
+      actionsProfil(null),
+      el('p', { className: 'champ-titre', textContent: L('Allure', 'Pace') }), allures,
+      el('div', { className: 'tous' }, ...tracer,
+        el('p', { className: 'muet aide-bas', textContent: L('Vitesse de tracé, levée, appui et attente : dans chaque stylo, plus bas.', 'Drawing speed, lift, press depth and wait: in each pen, below.') }),
+        el('h3', { textContent: L('Pour les images ajoutées ensuite', 'For the images added next') }), ...champs(CHAMPS_IMAGES, 'trace', opts)));
+  }
+
+  /* ---------- Stylos : chacun avec son type (profil), sa couleur, son nom, ses réglages ---------- */
   function afficherStylos() {
+    temoins.stylos = [];
     $('#styloListe').replaceChildren(...stylos.map((s, i) => {
       const changer = (f) => () => { noter('stylo-' + s.id); f(); ed.dessiner(); calculer(); };
       const couleur = el('input', { type: 'color', value: '#' + s.couleur });
@@ -568,48 +814,28 @@
       const nom = el('input', { type: 'text', value: s.nom, maxLength: 24, autocomplete: 'off' });
       nom.oninput = changer(() => { s.nom = nom.value; afficherCouleurs(); afficherObjet(false); });
       nom.setAttribute('aria-label', L(`Nom du stylo ${i + 1}`, `Name of pen ${i + 1}`));
-      const profil = el('select', {}, ...PROFILS.map(([v, fr, en]) => new Option(L(fr, en), v, false, v === s.profil)));
-      profil.setAttribute('aria-label', L(`Profil du stylo ${i + 1}`, `Profile of pen ${i + 1}`));
+      const p = profilStylo(s), profil = choixProfil(PROFILS, profils.stylo, p ? p.id : s.profil);
+      profil.setAttribute('aria-label', L(`Type du stylo ${i + 1}`, `Type of pen ${i + 1}`));
+      // un type choisi : toutes ses valeurs, la vitesse à l'allure du tracé
       profil.onchange = () => {
         noter();
-        s.profil = profil.value;
-        if (s.profil !== 'personnalise') Object.assign(s, G.PROFILS[s.profil], G.allure('normal', s.profil)); // Personnalisé part des valeurs d'avant
+        const x = profils.stylo.find((q) => q.id === profil.value);
+        if (x) Object.assign(s, { perso: x.id, profil: x.type }); else { delete s.perso; s.profil = profil.value; }
+        Object.assign(s, valeursStylo(s));
         afficherStylos();
+        temoigner();
         calculer();
       };
-      // les trois allures toutes faites ; celle qui correspond aux vitesses du stylo est enfoncée
-      const allures = el('div', { className: 'choix3' }, ...ALLURES.map(([a, fr, en]) => {
-        const v = G.allure(a, s.profil), b = bouton(L(fr, en), () => { noter(); Object.assign(s, v); afficherStylos(); calculer(); });
-        b.setAttribute('aria-pressed', String(s.vitesse === v.vitesse && s.trajet === v.trajet && s.z === v.z));
-        b.dataset.allure = a;
-        return b;
-      }));
-      allures.setAttribute('aria-label', L(`Allure du stylo ${i + 1}`, `Pace of pen ${i + 1}`));
-      const vitesses = VITESSES.map(([k, fr, en, pas]) => {
-        const [min, max] = G.BORNES[k], c = el('input', { type: 'number', min, max, step: pas, value: s[k] ?? G.reglages(s)[k] });
-        c.oninput = changer(() => { s[k] = Number(c.value); });
-        c.onchange = () => { c.value = s[k] = G.reglages(s)[k]; afficherStylos(); }; // ramenée dans ses bornes ; l'allure suit
-        return el('label', { className: 'champ' }, el('span', { textContent: L(fr, en) }), c);
-      });
-      const deplacer = (d) => () => { noter(); [stylos[i], stylos[i + d]] = [stylos[i + d], stylos[i]]; afficherStylos(); calculer(); };
+      const deplacer = (d) => () => { noter(); [stylos[i], stylos[i + d]] = [stylos[i + d], stylos[i]]; afficherStylos(); temoigner(); calculer(); };
       const haut = bouton('↑', deplacer(-1), L(`Monter le stylo ${i + 1}`, `Move pen ${i + 1} up`)), bas = bouton('↓', deplacer(1), L(`Descendre le stylo ${i + 1}`, `Move pen ${i + 1} down`));
-      const oter = el('button', { type: 'button', className: 'icone', onclick: () => { noter(); stylos.splice(i, 1); afficherStylos(); ed.dessiner(); calculer(); } }, icone(POUBELLE));
+      const oter = el('button', { type: 'button', className: 'icone', onclick: () => { noter(); stylos.splice(i, 1); afficherStylos(); temoigner(); ed.dessiner(); calculer(); } }, icone(POUBELLE));
       oter.setAttribute('aria-label', L(`Retirer le stylo ${i + 1}`, `Remove pen ${i + 1}`));
       [haut.disabled, bas.disabled, oter.disabled] = [i === 0, i === stylos.length - 1, stylos.length === 1];
-      const champs = REGLAGES.map(([k, fr, en, pas]) => {
-        const [min, max] = G.BORNES[k], c = el('input', { type: 'number', min, max, step: pas, value: s[k], disabled: s.profil !== 'personnalise' });
-        if (k === 'appui') c.setAttribute('aria-describedby', 'styloAideAppui');
-        c.oninput = changer(() => { s[k] = Number(c.value); });
-        c.onchange = () => { c.value = G.reglages(s)[k]; }; // la valeur gardée, ramenée dans ses bornes
-        return el('label', { className: 'champ' }, el('span', { textContent: L(fr, en) }), c);
-      });
-      // la pression visée au calage par le capteur : réglable pour tout profil
-      const [pmin, pmax] = G.BORNES.pression, pression = el('input', { type: 'number', min: pmin, max: pmax, step: 5, value: s.pression ?? G.PRESSION });
-      pression.oninput = changer(() => { s.pression = Number(pression.value); });
-      pression.onchange = () => { pression.value = s.pression = Math.round(Math.min(pmax, Math.max(pmin, Number(pression.value) || G.PRESSION))); };
-      pression.setAttribute('aria-describedby', 'styloAideAppui');
-      return el('div', { className: 'stylo' }, el('div', { className: 'tete-stylo' }, couleur, nom, oter, profil, haut, bas), allures,
-        el('div', { className: 'reglages' }, el('label', { className: 'champ' }, el('span', { textContent: L('Pression (g)', 'Pressure (g)') }), pression), ...vitesses, ...champs));
+      const refus = el('p', { className: 'message', role: 'status' }); // sous la grille : un refus ne la décale pas
+      const liste = champs(CHAMPS_STYLO, 'stylos', (d) => ({ lire: () => s[d[0]], ecrire: (v) => { s[d[0]] = v; }, profil: () => valeursStylo(s)[d[0]], apres: () => { ed.dessiner(); calculer(); }, aide: false, message: refus }));
+      // au niveau Simple : pression et vitesse de tracé
+      liste.forEach((b, k) => { if (k > 1) b.classList.add('tous'); b.querySelector('input').setAttribute('aria-describedby', k === 0 || k === 3 ? 'styloAideAppui' : 'styloAideStylo'); });
+      return el('div', { className: 'stylo' }, el('div', { className: 'tete-stylo' }, couleur, nom, oter, profil, haut, bas), actionsProfil(s, i), el('div', { className: 'reglages' }, ...liste), refus);
     }));
     $('#styloAjouter').disabled = stylos.length >= G.STYLOS_MAX;
     afficherCouleurs();
@@ -619,21 +845,50 @@
     const libre = COULEURS.find(([c]) => !stylos.some((s) => s.couleur === c)) || COULEURS[0];
     stylos.push(nouveauStylo(libre[0], stylos[0].profil));
     afficherStylos();
+    temoigner();
     calculer();
   };
+
+  /* ---------- Feuille : sens, marges, et les limites de l'imprimante (grisées) ---------- */
+  function afficherFeuille() {
+    temoins.feuille = [];
+    $('#styloMarges').replaceChildren(...champs(CHAMPS_FEUILLE, 'feuille', (d) => ({ borne: d[7], lire: () => margesFeuille[d[0]], ecrire: (v) => { margesFeuille[d[0]] = v; },
+      profil: () => G.MARGES[d[0]], nomProfil: L('d’origine', 'by default'), apres: () => { ed.ajuster(); calculer(); } })));
+    const [p0, p1] = G.BORNES.pression, B = G.BORNES;
+    const lignes = [[L('Feuille', 'Sheet'), `A5, ${G.FEUILLE.l} × ${G.FEUILLE.h} mm`],
+      [L('Stylo levé', 'Pen up'), `${B.trajet[1]} mm/s ${L('au plus', 'at most')}`], [L('Tracé', 'Drawing'), `${B.vitesse[1]} mm/s ${L('au plus', 'at most')}`],
+      [L('Pose et levée', 'Down and up'), `${B.z[1]} mm/s ${L('au plus', 'at most')}`], [L('Pression', 'Pressure'), L(`${p0} à ${p1} g`, `${p0} to ${p1} g`)],
+      [L('Marges', 'Margins'), L(`${B.margeBords[0]} mm au moins sur les bords, ${B.margeHaut[0]} mm en haut`, `${B.margeBords[0]} mm at least on the sides, ${B.margeHaut[0]} mm at the top`)],
+      [L('Stylos', 'Pens'), `${G.STYLOS_MAX} ${L('au plus', 'at most')}`]];
+    $('#styloLimites').replaceChildren(...lignes.flatMap(([a, b]) => [el('dt', { textContent: a }), el('dd', { textContent: b })]));
+  }
   for (const r of document.querySelectorAll('input[name=styloSens]')) r.onchange = () => {
     noter();
     orientation = r.value;
     ed.ajuster();
     calculer();
   };
-  $('#styloPrecision').onchange = () => { assurerFormes(); toutAfficher(); };
+
+  /* ---------- Niveau : Simple (allure, type, couleur, pression, vitesse de tracé) ou Tous les réglages ; gardé ---------- */
+  function montrerNiveau() {
+    $('#stylo').dataset.niveau = niveau;
+    for (const b of document.querySelectorAll('#styloNiveau [data-niveau]')) b.setAttribute('aria-pressed', String(b.dataset.niveau === niveau));
+    temoigner();
+  }
+  for (const b of document.querySelectorAll('#styloNiveau [data-niveau]')) b.onclick = () => { niveau = b.dataset.niveau; memoire.ecrire(CLE_NIVEAU, niveau); montrerNiveau(); };
+  montrerNiveau();
+  function afficherReglages() {
+    afficherTrace();
+    afficherStylos();
+    afficherFeuille();
+    temoigner();
+  }
 
   function toutAfficher() {
     for (const r of document.querySelectorAll('input[name=styloSens]')) r.checked = r.value === orientation;
     afficherObjets();
     afficherObjet();
-    afficherStylos();
+    afficherReglages();
     ed.ajuster();
     calculer();
     sauver();
@@ -642,8 +897,9 @@
   /* ---------- Calcul du tracé ---------- */
   // La promesse est tenue quand le résultat de ce calcul est arrivé.
   function recalculer() {
-    const entree = { orientation, objets: objets.map((o) => ({ ...o })), attribution: Object.fromEntries(attribution), stylos: stylos.map((s) => ({ ...s })),
-      genere_par: `OneDrop PrintForge ${versionApp}`.trim() };
+    const entree = { orientation, objets: objets.map((o) => ({ ...o })), attribution: Object.fromEntries(attribution),
+      stylos: stylos.map((s) => ({ ...s, profilNom: profilStylo(s)?.nom || s.profil })), reglages: { ...trace, profilNom: profilTraceAMoi()?.nom || trace.allure },
+      marges: { ...margesFeuille }, genere_par: `OneDrop PrintForge ${versionApp}`.trim() };
     const id = ++demande;
     if (!fil) { montrer(G.composer(entree, formes)); return Promise.resolve(); }
     return new Promise((ok) => { attendus.set(id, ok); fil.postMessage({ id, entree }); });
@@ -681,7 +937,7 @@
   const K = cv.width / G.FEUILLE.l; // pixels par mm
   const lecture = { t: 0, joue: false, avant: 0 };
   function dessiner() {
-    const x = cv.getContext('2d'), F = G.FEUILLE, Z = G.ZONE, bande = (F.h - Z.y1) * K;
+    const x = cv.getContext('2d'), F = G.FEUILLE, Z = G.zoneDe(margesFeuille), bande = (F.h - Z.y1) * K;
     x.setTransform(1, 0, 0, 1, 0, 0);
     x.fillStyle = '#ffffff';
     x.fillRect(0, 0, cv.width, cv.height);
@@ -798,12 +1054,21 @@
   function garderContenu(id) { try { localStorage.setItem(PREFIXE + id, JSON.stringify(contenus.get(id))); } catch { /* plus de place : il ne reviendra pas */ } }
   function sauver() {
     memoire.ecrire(CLE_PROJET, JSON.stringify({ format: 'pfstylo', version: G.PROJET_VERSION, orientation, stylos, attribution: Object.fromEntries(attribution),
-      objets, contenus: {}, suivant, reglages: { precision: $('#styloPrecision').value, voir: $('#styloVoirImage').checked, trajets: $('#styloTrajets').checked, vitesse: $('#styloVitesse').value } }));
+      objets, contenus: {}, suivant, trace, marges: margesFeuille, reglages: { voir: $('#styloVoirImage').checked, trajets: $('#styloTrajets').checked, vitesse: $('#styloVitesse').value } }));
   }
   // Un projet vérifié (G.lireProjet) devient l'état de l'onglet ; ses images sont décodées puis converties
+  // Les valeurs du projet sont reprises telles quelles : il se rouvre à l'identique, même si un profil a changé ou n'est plus là.
   function charger(p) {
     orientation = p.orientation;
-    stylos = p.stylos.map((s) => ({ ...G.PROFILS.feutre_fin, ...G.allure('normal', s.profil), pression: G.PRESSION, ...s, couleur: s.couleur.toUpperCase() }));
+    // avant le §10 : pas de « trace » ; stylo levé et pose étaient à chaque stylo (le premier les donne), la précision à part
+    const s0 = p.stylos[0], avant = { allure: s0.trajet === 80 && s0.z === 8 ? 'soigne' : 'normal', trajet: s0.trajet, z: s0.z, precision: p.reglages?.precision };
+    trace = { ...G.reglagesTrace(p.trace || avant), ...(typeof p.trace?.perso === 'string' && { perso: p.trace.perso }) };
+    margesFeuille = G.marges(p.marges);
+    stylos = p.stylos.map((s) => {
+      const type = G.PROFILS[s.profil] && s.profil !== 'personnalise' ? s.profil : 'feutre_fin'; // « Personnalisé » n'est plus : un Feutre fin modifié
+      const [p0, p1] = G.BORNES.pression, v = { ...G.reglages({ ...s, profil: type }), pression: Math.round(Math.min(p1, Math.max(p0, Number(s.pression) || G.PRESSIONS[type]))) };
+      return { id: s.id, nom: s.nom, couleur: s.couleur.toUpperCase(), profil: type, ...(typeof s.perso === 'string' && { perso: s.perso }), ...valeursPropres(v) };
+    });
     attribution.clear();
     for (const [c, id] of Object.entries(p.attribution)) attribution.set(c, Number(id));
     // seulement des contenus bien formés : un SVG en texte, une image en data:image
@@ -828,7 +1093,6 @@
     } catch { return; } // état illisible : on repart de zéro
     charger(p);
     const r = p.reglages || {};
-    if (r.precision) $('#styloPrecision').value = r.precision;
     $('#styloVoirImage').checked = !!r.voir;
     $('#styloTrajets').checked = r.trajets !== false;
     if (r.vitesse) $('#styloVitesse').value = r.vitesse;
@@ -843,7 +1107,8 @@
   $('#styloProjetEnregistrer').onclick = async () => {
     const m = $('#msgDessin');
     const utiles = Object.fromEntries([...new Set(objets.map((o) => o.contenu).filter(Boolean))].map((c) => [c, contenus.get(c)]));
-    const texte = JSON.stringify({ format: 'pfstylo', version: G.PROJET_VERSION, orientation, stylos, attribution: Object.fromEntries(attribution), objets, contenus: utiles, suivant });
+    const texte = JSON.stringify({ format: 'pfstylo', version: G.PROJET_VERSION, orientation, stylos, attribution: Object.fromEntries(attribution), objets, contenus: utiles, suivant,
+      trace, marges: margesFeuille });
     const chemin = await T.dialog.save({ defaultPath: `${nomFichier()}.pfstylo`, filters: [{ name: L('Projet de tracé', 'Drawing project'), extensions: ['pfstylo'] }] });
     if (!chemin) return;
     try { await invoke('stylo_projet_enregistrer', { chemin, texte }); dire(m, L(`${cite(nomDe(chemin))} est enregistré.`, `${cite(nomDe(chemin))} is saved.`), 'ok'); }

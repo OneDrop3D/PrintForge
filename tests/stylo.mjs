@@ -203,9 +203,9 @@ essai('Image au trait : un passage au milieu de chaque trait ; choix automatique
   assert.equal(f.traits.length, 1);
   assert.ok(f.traits[0].ferme);
   for (const p of f.traits[0].points) proche(Math.hypot(p[0], p[1]), 37.5, 0.5);
-  // un anneau barré : l'anneau en deux arcs, la barre en trois morceaux, aucune miette
+  // un anneau barré : l'anneau d'un seul geste, la barre d'un seul geste à travers ses deux croisements
   const barre = G.formePhoto(image(600, 600, (x, y) => Math.abs(Math.hypot(x - 300, y - 300) - 200) < 2 || (Math.abs(x - y) < 2.5 && x > 100 && x < 500)), { mode: 'trait', seuil: 128 });
-  assert.equal(barre.traits.length, 5);
+  assert.equal(barre.traits.length, 2);
   assert.ok(barre.traits.every((t) => longueur(t.points) > 5));
   // une forme pleine : son tour
   assert.equal(G.formePhoto(image(300, 300, (x, y) => Math.hypot(x - 150, y - 150) < 100), { mode: 'auto', seuil: 128 }).mode, 'contours');
@@ -246,13 +246,74 @@ essai('Dessin au trait (la voiture) : un seul passage par trait, des poses racco
   // les poses du stylo : les bouts qui se touchent sont raccordés, les miettes ôtées
   const stylo = { nom: 'Rouge', couleur: 'E53935', profil: 'feutre_fin', traits: apres.traits.map((t) => ({ ...t, points: t.points.map(([x, y]) => [x + 74, y + 90]) })) };
   const poses = G.fichier({ stylos: [stylo] }).texte.match(/^G0 /gm).length;
-  assert.ok(poses < apres.traits.length, `${poses} poses pour ${apres.traits.length} traits`);
+  // les lignes sont enchaînées à travers leurs croisements : peu de traits, une pose chacun au plus (0.1.15 : 25 traits, 16 poses)
+  assert.ok(apres.traits.length <= 18 && poses <= apres.traits.length, `${poses} poses pour ${apres.traits.length} traits`);
   // les longues courbes : sans marches d'escalier, le stylo tourne toujours du même côté sur le toit
   const toit = apres.traits.reduce((a, t) => (longueur(t.points) > longueur(a.points) ? t : a));
   const virages = toit.points.slice(2).map((p, i) => { const [a, b] = [toit.points[i], toit.points[i + 1]]; return Math.sign((b[0] - a[0]) * (p[1] - b[1]) - (b[1] - a[1]) * (p[0] - b[0])); }).filter(Boolean);
   const sens = Math.sign(virages.reduce((a, v) => a + v, 0)), memes = virages.filter((v) => v === sens).length / virages.length;
   assert.ok(memes > 0.9, `${Math.round(memes * 100)} % des virages du même côté`);
   console.log(`    voiture : ${milieu.toFixed(0)} mm de traits ; contours ${avant.traits.length} traits, ${total(avant).toFixed(0)} mm ; trait ${apres.traits.length} traits, ${total(apres).toFixed(0)} mm, ${poses} poses`);
+});
+
+// Le dessin piège du plan (§11.3) : traits de 10 px, croisement en X, en T, deux lignes qui se rejoignent en pointe,
+// une zone pleine, un angle vif, un bord en escalier
+function piege() {
+  const w = 760, h = 480, gris = new Uint8Array(w * h).fill(250), r = 5;
+  const disque = (x, y, rr = r) => { for (let yy = Math.floor(y - rr); yy <= y + rr; yy++) for (let xx = Math.floor(x - rr); xx <= x + rr; xx++) if (xx >= 0 && yy >= 0 && xx < w && yy < h && Math.hypot(xx + 0.5 - x, yy + 0.5 - y) <= rr) gris[yy * w + xx] = 10; };
+  const ligne = (a, b) => { const n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) * 2); for (let k = 0; k <= n; k++) disque(a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n); };
+  ligne([50, 100], [550, 100]);                       // H
+  ligne([150, 30], [350, 170]);                       // D : un X avec H
+  ligne([450, 100], [450, 200]);                      // V : un T sous H
+  ligne([50, 250], [250, 300]); ligne([50, 350], [250, 300]); ligne([250, 300], [350, 300]); // la pointe
+  disque(450, 320, 45);                               // la zone pleine
+  ligne([560, 220], [560, 380]); ligne([560, 380], [720, 380]); // l'angle vif
+  // le bord en escalier : un trait sans adoucissement, marche après marche
+  for (let x = 100; x <= 650; x++) { const y = Math.round(430 + (x - 100) * 30 / 550); for (let yy = y - 5; yy < y + 5; yy++) gris[yy * w + x] = 10; }
+  return { w, h, gris };
+}
+// le tremblement : la somme des changements de direction (degrés) par unité de longueur, angles vifs (> 50°) à part
+function tremblement(traits) {
+  let tourne = 0, lg = 0;
+  for (const t of traits) {
+    lg += longueur(t.points);
+    for (let i = 1; i < t.points.length - 1; i++) {
+      const [a, b, c] = [t.points[i - 1], t.points[i], t.points[i + 1]];
+      let d = Math.abs(Math.atan2(c[1] - b[1], c[0] - b[0]) - Math.atan2(b[1] - a[1], b[0] - a[0])) * 180 / Math.PI;
+      if (d > 180) d = 360 - d;
+      if (d <= 50) tourne += d;
+    }
+  }
+  return tourne / lg;
+}
+
+essai('Trait (§11) : d’un geste à travers les croisements, sans barbe ni boucle, zone pleine par son tour, angle vif gardé, escalier lissé', () => {
+  const img = piege(), e = G.epaisseurTraits(img, 128);
+  proche(e, 10, 1.5);
+  const t0 = performance.now(), traits = G.traitsAuMilieu(img, 128, 0.1), ms = performance.now() - t0;
+  const proche2 = (p, q, tol) => Math.hypot(p[0] - q[0], p[1] - q[1]) <= tol;
+  const trouve = (a, b, tol = 8) => traits.find((t) => [t.points[0], t.points.at(-1)].some((p) => proche2(p, a, tol)) && [t.points[0], t.points.at(-1)].some((p) => proche2(p, b, tol)));
+  // H passe tout droit au X et au T ; D traverse H d'un seul trait ; V finit sur H
+  assert.ok(trouve([50, 100], [550, 100]), 'H d’un seul trait');
+  assert.ok(trouve([150, 30], [350, 170]), 'D d’un seul trait, à travers H');
+  assert.ok(trouve([450, 100], [450, 200]), 'V du T jusqu’à H');
+  // la zone pleine : son tour (rayon 45), rien de griffonné dedans
+  const tour = traits.find((t) => t.ferme && t.points.every((p) => Math.abs(Math.hypot(p[0] - 450, p[1] - 320) - 45) < 3));
+  assert.ok(tour, 'le tour de la zone pleine');
+  assert.ok(!traits.some((t) => t !== tour && t.points.some((p) => Math.hypot(p[0] - 450, p[1] - 320) < 35)), 'rien dedans');
+  // l'angle vif reste vif
+  const coin = traits.find((t) => t.points.some((p) => proche2(p, [560, 380], 4)));
+  assert.ok(coin, 'l’angle vif tenu');
+  // le bord en escalier : une ligne lisse (moins de 0,5° par pixel), à moins de 1,5 px de la droite
+  const escalier = trouve([100, 430], [650, 460], 10);
+  assert.ok(escalier, 'la ligne en escalier d’un seul trait');
+  for (const p of escalier.points) assert.ok(Math.abs(p[1] - (430 + (p[0] - 100) * 30 / 550)) < 1.5, `${p}`);
+  assert.ok(tremblement([escalier]) < 0.05, `tremblement ${tremblement([escalier]).toFixed(3)} ° par pixel`);
+  // ni barbe ni boucle : aucun trait plus court que e, aucune boucle plus courte que 4 e
+  assert.ok(traits.every((t) => longueur(t.points) >= e), traits.map((t) => longueur(t.points).toFixed(0)).join(' '));
+  assert.ok(!traits.some((t) => t.ferme && longueur(t.points) < 4 * e));
+  assert.ok(traits.length <= 8, `${traits.length} traits`);
+  assert.ok(ms < 2000, `${ms} ms`);
 });
 
 essai('Raccorder : un trait qui commence où finit le précédent le prolonge ; les miettes sont ôtées', () => {
@@ -365,8 +426,8 @@ essai('Texte : « Été à Noël », accents posés, largeur attendue', () => {
 
 essai('Profils : bornés, Z et vitesses dans le contrat', () => {
   assert.deepEqual(G.reglages({ profil: 'personnalise', vitesse: 500, levee: 0, appui: 2, attente: -3 }), { profil: 'personnalise', vitesse: 100, levee: 1, appui: 0.5, attente: 0, largeur: 0.5, trajet: 150, z: 20 });
-  // un profil connu impose levée, appui, attente et largeur ; les vitesses sont celles du stylo (sinon celle du profil)
-  assert.deepEqual(G.reglages({ profil: 'marqueur', vitesse: 1, levee: 9 }), { profil: 'marqueur', ...G.PROFILS.marqueur, vitesse: 5, trajet: 150, z: 20 });
+  // les valeurs du stylo d'abord (réglages, §10), bornées ; celles qui lui manquent viennent de son type
+  assert.deepEqual(G.reglages({ profil: 'marqueur', vitesse: 1, levee: 9 }), { profil: 'marqueur', ...G.PROFILS.marqueur, vitesse: 5, levee: 9, trajet: 150, z: 20 });
   assert.equal(G.reglages({ profil: 'crayon' }).vitesse, G.PROFILS.crayon.vitesse);
   const r = G.fichier({ stylos: [{ nom: 'A"b;c', couleur: '#123456', profil: 'personnalise', vitesse: 999, levee: 99, appui: -9, attente: 9999,
     traits: [{ points: [[10, 10], [20, 20]], ferme: false }, { points: [[30, 30], [40, 30]], ferme: false }] }] });
@@ -408,13 +469,30 @@ essai('Fichier : M73 tous les 5 % de la longueur, X/Y dans la boîte, trajets en
   proche(plan.longueur, 40 * 120, 1e-9);
 });
 
-essai('Fichier de référence : l’exemple du contrat (§1.6), octet pour octet', () => {
+// Les lignes « ; reglage_… » (§10.5) : des commentaires en plus, juste avant M862.3 ; sans elles, le fichier d'avant
+const REGLAGE = /^; reglage_[a-z0-9_]+ = .+$/;
+function sansReglages(texte) {
+  const l = texte.split('\n'), i = l.findIndex((x) => REGLAGE.test(x)), j = l.indexOf('M862.3 P "COREONE"');
+  assert.ok(i > 0 && /^; estimated printing time/.test(l[i - 1]) && l.slice(i, j).every((x) => REGLAGE.test(x)), 'les réglages juste après les lignes du contrat');
+  assert.ok(!l.slice(j).some((x) => x.startsWith(';')), 'aucun commentaire après l’en-tête');
+  return [...l.slice(0, i), ...l.slice(j)].join('\n');
+}
+const reglage = (texte, nom) => (new RegExp(`^; reglage_${nom} = (.*)$`, 'm').exec(texte) || [])[1];
+
+essai('Fichier de référence : l’exemple du contrat (§1.6), octet pour octet (les lignes « ; reglage_ » mises à part)', () => {
   const P = G.PROFILS;
   const { texte } = G.fichier({ orientation: 'portrait', genere_par: 'OneDrop PrintForge 0.1.14', stylos: [
     { nom: 'Noir', couleur: '000000', profil: 'feutre_fin', ...P.feutre_fin, traits: [{ points: [[40, 60], [100, 60], [100, 120], [40, 120], [40, 60]], ferme: true }] },
     { nom: 'Rouge', couleur: 'E53935', profil: 'bille', ...P.bille, traits: [{ points: [[100, 120], [40, 60]], ferme: false }] },
   ] });
-  assert.equal(texte, fs.readFileSync(path.join(ici, 'stylo-exemple.gcode'), 'utf8'));
+  assert.equal(sansReglages(texte), fs.readFileSync(path.join(ici, 'stylo-exemple.gcode'), 'utf8'));
+  // les valeurs d'origine, écrites en clair
+  assert.deepEqual(texte.split('\n').filter((l) => REGLAGE.test(l)).slice(0, 9), ['; reglage_profil_trace = normal', '; reglage_allure = normal', '; reglage_raccord = oui',
+    '; reglage_distance_raccord_pointes = 1.00', '; reglage_trait_minimal_pointes = 1.00', '; reglage_precision_mm = 0.05', '; reglage_ordre = plus_court_chemin',
+    '; reglage_marge_bords_mm = 6.00', '; reglage_marge_haut_mm = 40.00']);
+  assert.equal(reglage(texte, 'stylo_2_profil'), 'bille');
+  assert.equal(reglage(texte, 'stylo_2_largeur_pointe_mm'), '0.40');
+  assert.equal(reglage(texte, 'stylo_1_pression_g'), 'celle_de_l_ecran');
 });
 
 essai('Fichier de référence : l’exemple du contrat reconstruit à partir de deux objets SVG posés sur la feuille', () => {
@@ -423,7 +501,11 @@ essai('Fichier de référence : l’exemple du contrat reconstruit à partir de 
   const P = G.PROFILS, stylos = [{ id: 7, nom: 'Noir', couleur: '000000', profil: 'feutre_fin', ...P.feutre_fin }, { id: 8, nom: 'Rouge', couleur: 'E53935', profil: 'bille', ...P.bille }];
   const objets = [1, 2].map((id) => ({ id, type: 'svg', x: 70, y: 90, echelle: 1, angle: 0 }));
   const { resultat } = G.composer({ orientation: 'portrait', objets, attribution: { '000000': 7, E53935: 8 }, stylos, genere_par: 'OneDrop PrintForge 0.1.14' }, formes);
-  assert.equal(resultat.texte, fs.readFileSync(path.join(ici, 'stylo-exemple.gcode'), 'utf8'));
+  assert.equal(sansReglages(resultat.texte), fs.readFileSync(path.join(ici, 'stylo-exemple.gcode'), 'utf8'));
+  // les réglages d'origine donnés en entier (comme la page les envoie) : mêmes lignes de code
+  const tout = G.composer({ orientation: 'portrait', objets, attribution: { '000000': 7, E53935: 8 }, stylos, genere_par: 'OneDrop PrintForge 0.1.14',
+    reglages: G.profilTrace('normal'), marges: G.MARGES }, formes);
+  assert.equal(tout.resultat.texte, resultat.texte);
 });
 
 essai('Firmware : publiée à partir de la .48, version d’essai permise avec avertissement, le reste refusé', () => {
@@ -449,12 +531,150 @@ essai('Nom d’un stylo : 23 octets au plus (tampon du firmware), sans couper un
   assert.equal(nom('Noir'), 'Noir');
 });
 
-essai('Pression d’un stylo : M2021 … Q<grammes>, bornée à 20 → 200, absente si le stylo n’en a pas', () => {
+essai('Pression d’un stylo : M2021 … Q<grammes>, bornée à 10 → 200, absente si le stylo n’en a pas', () => {
   const ligne = (pression) => /^M2021 .*$/m.exec(G.fichier({ stylos: [{ nom: 'x', couleur: '000000', profil: 'bille', pression, traits: [{ points: [[10, 10], [20, 10]] }] }] }).texte)[0];
   assert.equal(ligne(80), 'M2021 S1 P1 N"x" C"000000" Q80');
   assert.equal(ligne(500), 'M2021 S1 P1 N"x" C"000000" Q200');
-  assert.equal(ligne(3.4), 'M2021 S1 P1 N"x" C"000000" Q20');
+  assert.equal(ligne(3.4), 'M2021 S1 P1 N"x" C"000000" Q10');
+  assert.equal(ligne(15), 'M2021 S1 P1 N"x" C"000000" Q15');
   assert.equal(ligne(undefined), 'M2021 S1 P1 N"x" C"000000"');
+  // chaque type de stylo a sa pression d'origine : 80 g, et 20 g pour une pointe fine (porte-mine, feutre très fin)
+  assert.deepEqual(G.PRESSIONS, { bille: 80, feutre_fin: 80, feutre_large: 80, marqueur: 80, crayon: 80, pointe_fine: 20, personnalise: 80 });
+  assert.ok(G.PROFILS.pointe_fine.vitesse < G.PROFILS.feutre_fin.vitesse && G.PROFILS.pointe_fine.appui < G.PROFILS.feutre_fin.appui, 'pointe fine : vitesse et appui doux');
+});
+
+/* ---------- Réglages (§10) : chacun change le fichier comme prévu, bornes comprises ---------- */
+{
+  const deux = [{ points: [[20, 20], [60, 20]] }, { points: [[60.3, 20], [100, 20]] }]; // deux traits presque bout à bout
+  const f = (rf = {}, s = {}, traits = deux, mf) => G.fichier({ stylos: [{ nom: 'x', couleur: '000000', profil: 'feutre_fin', ...G.PROFILS.feutre_fin, traits, ...s }], reglages: rf, marges: mf }).texte;
+  const n = (t, re) => (t.match(re) || []).length;
+  const borne = (k, v) => G.reglagesTrace({ [k]: v })[k];
+
+  essai('Réglage allure : Soigné, Normal, Rapide donnent stylo levé et pose ; inconnue → Normal', () => {
+    assert.deepEqual([G.profilTrace('soigne').trajet, G.profilTrace('soigne').z], [80, 8]);
+    assert.equal(G.reglagesTrace({ allure: 'soigne' }).trajet, 80);
+    assert.equal(G.reglagesTrace({ allure: 'n_importe' }).allure, 'normal');
+    assert.equal(reglage(f({ allure: 'rapide' }), 'allure'), 'rapide');
+    // la vitesse de tracé suit l'allure et le type de stylo, ou les valeurs d'un profil à lui
+    assert.equal(G.allure('soigne', { vitesse: 40 }).vitesse, 24);
+  });
+  essai('Réglage vitesse stylo levé : G0 … F, 10 → 150 mm/s (150 : limite de l’imprimante), pour tous les stylos', () => {
+    assert.match(f({ trajet: 80 }), /^G0 X20\.00 Y20\.00 F4800$/m);
+    assert.match(f({ trajet: 80 }, { trajet: 120 }), /F4800$/m, 'le réglage du tracé passe avant celui du stylo');
+    assert.deepEqual([borne('trajet', 999), borne('trajet', 1)], [150, 10]);
+    assert.equal(G.PLAFONDS.trajet, 'max');
+    assert.equal(reglage(f({ trajet: 80 }), 'stylo_1_vitesse_stylo_leve_mm_s'), '80');
+  });
+  essai('Réglage vitesse de pose et de levée : G1 Z … F, 1 → 20 mm/s (20 : limite de l’imprimante)', () => {
+    assert.match(f({ z: 8 }), /^G1 Z99\.90 F480$/m);
+    assert.deepEqual([borne('z', 99), borne('z', 0.2)], [20, 1]);
+    assert.equal(G.PLAFONDS.z, 'max');
+  });
+  essai('Réglage raccorder les traits proches : oui, un seul G0 ; non, deux', () => {
+    assert.equal(n(f({ raccord: true }), /^G0 /gm), 1);
+    assert.equal(n(f({ raccord: false }), /^G0 /gm), 2);
+    assert.equal(reglage(f({ raccord: false }), 'raccord'), 'non');
+  });
+  essai('Réglage distance de raccord : en largeurs de pointe, 0 → 5', () => {
+    // 0,3 mm d'écart ; pointe 0,5 mm : raccordés à 1 fois la pointe, pas à 0,5 fois (0,25 mm)
+    assert.equal(n(f({ distanceRaccord: 1 }), /^G0 /gm), 1);
+    assert.equal(n(f({ distanceRaccord: 0.5 }), /^G0 /gm), 2);
+    // la pointe d'un marqueur (2 mm) raccorde de plus loin
+    const loin = [{ points: [[20, 20], [60, 20]] }, { points: [[61.5, 20], [100, 20]] }];
+    assert.equal(n(f({}, { profil: 'marqueur', ...G.PROFILS.marqueur }, loin), /^G0 /gm), 1);
+    assert.deepEqual([borne('distanceRaccord', -1), borne('distanceRaccord', 9)], [0, 5]);
+  });
+  essai('Réglage ne pas tracer les traits plus courts que : en largeurs de pointe, 0 → 5', () => {
+    const court = [{ points: [[20, 20], [21, 20]] }, { points: [[40, 40], [80, 40]] }]; // 1 mm et 40 mm
+    assert.equal(n(f({}, {}, court), /^G0 /gm), 2, 'pointe 0,5 mm : le trait de 1 mm est tracé');
+    assert.equal(n(f({ traitMinimal: 3 }, {}, court), /^G0 /gm), 1, '3 fois 0,5 mm : il ne l’est plus');
+    assert.equal(n(f({ traitMinimal: 0 }, {}, [{ points: [[20, 20], [20.05, 20]] }]), /^G1 X/gm), 1, '0 : tout est tracé');
+    assert.deepEqual([borne('traitMinimal', -1), borne('traitMinimal', 9)], [0, 5]);
+  });
+  essai('Réglage précision des courbes : 0,02 → 0,2 mm ; une image suit la précision sur la feuille', () => {
+    const anneau = image(400, 400, (x, y) => Math.abs(Math.hypot(x - 200, y - 200) - 150) < 3);
+    const pts = (p) => G.formePhoto(anneau, { mode: 'trait', seuil: 128, precision: p }).traits[0].points.length;
+    assert.ok(pts(0.02) > 1.5 * pts(0.2), `${pts(0.02)} points à 0,02 mm, ${pts(0.2)} à 0,2 mm`);
+    assert.deepEqual([borne('precision', 0.001), borne('precision', 3)], [0.02, 0.2]);
+    assert.equal(reglage(f({ precision: 0.1 }), 'precision_mm'), '0.10');
+  });
+  essai('Réglage ordre du tracé : le plus court chemin, ou l’ordre du dessin', () => {
+    const loin = [{ points: [[100, 100], [110, 100]] }, { points: [[20, 20], [30, 20]] }];
+    const premier = (rf) => /^G0 X([\d.]+)/m.exec(f(rf, {}, loin))[1];
+    assert.equal(premier({}), '20.00', 'le plus proche du coin de la boîte d’abord');
+    assert.equal(premier({ ordre: 'dessin' }), '100.00');
+    assert.equal(reglage(f({ ordre: 'dessin' }), 'ordre'), 'dessin');
+  });
+  essai('Réglages des images : lissage (0 → 100), retirer les barbes, hachures par défaut, dessin vectorisé (50 → 100 %)', () => {
+    const img = piege();
+    const t0 = G.traitsAuMilieu(img, 128, 0.1, { lissage: 0 }), t50 = G.traitsAuMilieu(img, 128, 0.1), t100 = G.traitsAuMilieu(img, 128, 0.1, { lissage: 100 });
+    assert.ok(tremblement(t0) > tremblement(t50) && tremblement(t50) > tremblement(t100), `${tremblement(t0).toFixed(3)} > ${tremblement(t50).toFixed(3)} > ${tremblement(t100).toFixed(3)}`);
+    // une barre à quatre petites bosses : une seule ligne, ou la ligne et ses quatre barbes
+    const bosses = image(600, 200, (x, y) => (Math.abs(y - 100) < 5 && x > 50 && x < 550) || [150, 250, 350, 450].some((c) => Math.abs(x - c) < 4 && y > 85 && y < 100));
+    assert.deepEqual([G.traitsAuMilieu(bosses, 128, 0.1).length, G.traitsAuMilieu(bosses, 128, 0.1, { barbes: false }).length], [1, 5]);
+    assert.deepEqual([borne('lissage', -5), borne('lissage', 500), borne('hachuresEcart', 0), borne('hachuresAngle', 400), borne('vectorise', 10)], [0, 100, 0.3, 180, 50]);
+    // dessin vectorisé : la part des points en formes pleines
+    const traits = [{ plein: true, points: [[0, 0], [1, 0], [1, 1]] }, { points: [[0, 0], [1, 1]] }]; // 60 % en formes pleines
+    assert.equal(G.vectorise(traits), false);
+    assert.equal(G.vectorise(traits, 50), true);
+    // dans l'en-tête, ceux de chaque image tracée
+    const formes = new Map([[1, { traits: [{ points: [[0, 0], [10, 0]] }], l: 10, h: 1, mode: 'trait' }]]);
+    const { resultat } = G.composer({ orientation: 'portrait', stylos: [{ id: 1, nom: 'x', couleur: '000000', profil: 'bille' }],
+      objets: [{ id: 1, type: 'photo', x: 70, y: 90, echelle: 1, angle: 0, mode: 'trait', seuil: 120, lissage: 30, barbes: false }] }, formes);
+    assert.deepEqual(['mode', 'clair', 'lissage', 'retirer_barbes'].map((k) => reglage(resultat.texte, 'image_1_' + k)), ['trait', '120', '30', 'non']);
+  });
+  essai('Réglages marges : bords 5 → 40 mm, haut 30 → 100 mm (5 et 30 : limites de l’imprimante) ; rien n’en sort', () => {
+    assert.deepEqual(G.zoneDe({ bords: 20, haut: 50 }), { x0: 20, y0: 20, x1: 128, y1: 160 });
+    assert.deepEqual(G.marges({ bords: 1, haut: 10 }), { bords: 5, haut: 30 });
+    assert.deepEqual(G.marges({ bords: 99, haut: 999 }), { bords: 40, haut: 100 });
+    assert.deepEqual([G.PLAFONDS.margeBords, G.PLAFONDS.margeHaut], ['min', 'min']);
+    const formes = new Map([[1, { traits: [{ points: [[-65, 0], [65, 0]] }], l: 130, h: 0 }]]); // forme centrée sur (x ; y)
+    const { resultat, coupe } = G.composer({ orientation: 'portrait', stylos: [{ id: 1, nom: 'x', couleur: '000000', profil: 'bille' }],
+      objets: [{ id: 1, type: 'svg', x: 74, y: 100, echelle: 1, angle: 0 }], marges: { bords: 20, haut: 50 } }, formes);
+    assert.ok(coupe);
+    assert.match(resultat.texte, /^M2020 V1 W148\.00 H210\.00 X20\.00 Y100\.00 I128\.00 J100\.00 P1$/m);
+    assert.equal(reglage(resultat.texte, 'marge_bords_mm'), '20.00');
+  });
+  essai('Réglages d’un stylo : vitesse de tracé 5 → 100 mm/s (100 : limite de l’imprimante), levée, appui, attente, largeur de la pointe', () => {
+    assert.deepEqual(['vitesse', 'levee', 'appui', 'attente', 'largeur'].map((k) => G.reglages({ profil: 'bille', [k]: 1e6 })[k]), [100, 10, 0.5, 500, 5]);
+    assert.deepEqual(['vitesse', 'levee', 'appui', 'attente', 'largeur'].map((k) => G.reglages({ profil: 'bille', [k]: -1e6 })[k]), [5, 1, -0.2, 0, 0.1]);
+    assert.match(f({}, { vitesse: 70 }), /^G1 X60\.00 Y20\.00 F4200$/m);
+    assert.match(f({}, { levee: 5 }), /^G1 Z105\.00 F1200$/m);
+    assert.match(f({}, { appui: 0.3 }), /^G1 Z99\.70 F1200$/m);
+    assert.match(f({}, { attente: 120 }), /^G4 P120$/m);
+    assert.equal(reglage(f({}, { largeur: 0.8 }), 'stylo_1_largeur_pointe_mm'), '0.80');
+    assert.deepEqual([G.PLAFONDS.vitesse, G.PLAFONDS.pression], ['max', 'les deux']);
+  });
+}
+
+essai('Trait : un bout qui finit près d’une autre ligne la rejoint, et un T reste fermé une fois lissé', () => {
+  // une barre de 10 px et un montant qui s'arrête 3 px sous elle : le montant doit finir sur le milieu de la barre
+  const img = image(600, 300, (x, y) => (Math.abs(y - 100) < 5 && x > 50 && x < 550) || (Math.abs(x - 300) < 5 && y > 108 && y < 250));
+  const traits = G.traitsAuMilieu(img, 128, 0.1);
+  const bouts = traits.flatMap((t) => [t.points[0], t.points.at(-1)]);
+  const montant = traits.find((t) => [t.points[0], t.points.at(-1)].some((p) => Math.hypot(p[0] - 300, p[1] - 245) < 8));
+  assert.ok(montant, 'le montant');
+  const haut = [montant.points[0], montant.points.at(-1)].reduce((a, p) => (p[1] < a[1] ? p : a));
+  assert.ok(Math.abs(haut[1] - 100) < 1.5 && Math.abs(haut[0] - 300) < 3, `le montant finit en ${haut.map((v) => v.toFixed(1))}`);
+  const barre = traits.find((t) => longueur(t.points) > 480);
+  assert.ok(barre, 'la barre d’un seul trait');
+  // le bout du montant est sur le trait de la barre lui-même, une fois lissée : le T est fermé
+  const surBarre = Math.min(...barre.points.slice(1).map((q, i) => G.ecartSegment(haut, barre.points[i], q)));
+  assert.ok(surBarre < 0.5, `le montant s’arrête à ${surBarre.toFixed(2)} px de la barre`);
+  assert.equal(bouts.filter((p) => Math.hypot(p[0] - 300, p[1] - 108) < 6).length, 0, 'plus de bout en l’air sous la barre');
+});
+
+essai('Précision sur la feuille : les segments restent à moins de la précision de la courbe lissée, à toute échelle', () => {
+  // la simplification garde chaque point à moins de tol du segment qui le remplace
+  const courbe = Array.from({ length: 400 }, (_, i) => [i, 40 * Math.sin(i / 30)]);
+  for (const tol of [0.2, 0.5, 1]) {
+    const s = G.simplifier(courbe, tol);
+    let pire = 0;
+    for (const p of courbe) pire = Math.max(pire, Math.min(...s.slice(1).map((q, i) => G.ecartSegment(p, s[i], q))));
+    assert.ok(pire <= tol + 1e-9, `${pire} > ${tol}`);
+  }
+  // une image est simplifiée pour la plus grande échelle de son palier : 0,8 → 1, 1,1 → 2 ; en mm sur la feuille
+  assert.deepEqual([0.3, 0.8, 1, 1.1, 2, 2.5].map(G.plafondEchelle), [0.5, 1, 1, 2, 2, 4]);
 });
 
 essai('Couleur d’un stylo : C"RRGGBB", 6 chiffres hexadécimaux en majuscules, sans dièse', () => {
