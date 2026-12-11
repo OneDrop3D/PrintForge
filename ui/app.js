@@ -1,4 +1,4 @@
-/* OneDrop PrintForge : trois vues (Imprimante, Firmware, Envoyer) et le bandeau des mises à jour.
+/* OneDrop PrintForge : les vues (Imprimante, Firmware, Envoyer ; Thèmes et Stylo ont leur fichier) et le bandeau des mises à jour.
    Tout ce qui touche l’imprimante, GitHub ou les disques passe par les commandes Rust (src-tauri/src).
    En français ou en anglais : les textes anglais de la page sont dans ses attributs data-en*, ceux des messages dans L(),
    ceux du code Rust dans tr! (commande « langue »). */
@@ -34,7 +34,7 @@ function duree(s) {
 }
 
 /* ---------- Vues ---------- */
-const VUES = ['imprimante', 'firmware', 'envoyer', 'themes'];
+const VUES = ['imprimante', 'firmware', 'envoyer', 'themes', 'stylo'];
 function ouvrir(vue) {
   for (const b of document.querySelectorAll('[data-vue]')) b.setAttribute('aria-selected', String(b.dataset.vue === vue));
   for (const v of VUES) $('#' + v).hidden = v !== vue;
@@ -177,9 +177,16 @@ function choisirModele(m) {
   $('#modele').value = m;
   memoire.ecrire('pf-modele', m);
   afficherModele();
+  montrerStylo();
+}
+// L'onglet Stylo : CORE One seulement (la base et le porte-stylo sont faits pour elle)
+function montrerStylo() {
+  $('#onglet-stylo').hidden = $('#modele').value !== 'coreone';
+  if ($('#onglet-stylo').hidden && !$('#stylo').hidden) ouvrir('imprimante');
 }
 $('#modele').value = modeles.includes(memoire.lire('pf-modele')) ? memoire.lire('pf-modele') : 'coreone';
-$('#modele').onchange = () => { memoire.ecrire('pf-modele', $('#modele').value); afficherModele(); };
+montrerStylo();
+$('#modele').onchange = () => { memoire.ecrire('pf-modele', $('#modele').value); afficherModele(); montrerStylo(); };
 
 // Les deux listes relues ensemble (bouton « Actualiser la liste », ou onglet ouvert après 5 min) ; jamais pendant une
 // copie ou un flash, qui gardent la version choisie au départ
@@ -409,7 +416,7 @@ $('#majInstaller').onclick = async (ev) => {
 T.app.getVersion().then((v) => { versionApp = v; $('#versionApp').textContent = ` · ${v}`; }).catch(() => {});
 // Le code Rust apprend la langue avant tout autre appel : ses messages arrivent dans celle de la page
 invoke('langue', { anglais }).catch(() => {}).then(() => {
-  ouvrir(VUES.find((v) => v === memoire.lire('pf-vue')) || 'imprimante');
+  ouvrir(VUES.find((v) => v === memoire.lire('pf-vue') && !$('#onglet-' + v).hidden) || 'imprimante');
   lireConfig(true).then(lireEtat).catch((e) => dire($('#msgEtat'), String(e), 'ko'));
   if (!versionsLues) actualiserVersions(); // déjà lancée si l'application rouvre sur l'onglet Firmware
   verifierMaj(false);

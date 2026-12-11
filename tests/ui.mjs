@@ -496,6 +496,130 @@ try {
     await p.context().close();
   });
 
+  // Un dessin à deux couleurs : un cadre noir (attribut) et un chevron rouge (classe d'une feuille de style), et un texte
+  // que le tracé ignore
+  const DEUX_COULEURS = `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="100mm" height="80mm" viewBox="0 0 100 80">
+    <style>.r { stroke: #E53935; fill: none }</style>
+    <rect x="5" y="5" width="90" height="70" rx="5" fill="none" stroke="black"/>
+    <path class="r" d="M10 70 L50 10 L90 70"/>
+    <text x="10" y="40">ignoré</text>
+  </svg>`;
+  const importerSvg = async (p) => {
+    await p.click('#onglet-stylo');
+    await p.setInputFiles('#styloFichier', { name: 'deux.svg', mimeType: 'image/svg+xml', buffer: Buffer.from(DEUX_COULEURS) });
+    await p.waitForFunction(() => document.querySelectorAll('#styloListe .stylo').length === 2);
+  };
+  // pixels de l'aperçu proches du noir, et du rouge du dessin
+  const pixels = (p) => p.evaluate(() => {
+    const c = document.querySelector('#styloApercu'), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
+    let noir = 0, rouge = 0;
+    for (let i = 0; i < d.length; i += 4) {
+      if (d[i] < 60 && d[i + 1] < 60 && d[i + 2] < 60) noir++;
+      if (d[i] > 180 && d[i + 1] < 110 && d[i + 2] < 110) rouge++;
+    }
+    return { noir, rouge };
+  });
+  const STYLO_FW = { version: { hostname: 'coreone-atelier', firmware: '9.1.0+18000.OD3D.48', printer: '7.1.0', modele: 'coreone' }, statut: {} };
+
+  await essai('Stylo : SVG à deux couleurs, aperçu, lecture, envoi, firmware refusé, enregistrement', async () => {
+    const p = await ouvrir({ imprimante_etat: STYLO_FW, stylo_envoyer: { nom: 'stylo-deux.gcode', lance: true }, stylo_enregistrer: null,
+      dialogue_enregistrer: '/Users/moi/stylo-deux.gcode' });
+    assert.ok(await p.locator('#onglet-stylo').isVisible(), 'onglet visible pour la CORE One');
+    await importerSvg(p);
+    assert.deepEqual(await p.$$eval('#styloListe input[type=text]', (e) => e.map((x) => x.value)), ['Noir', 'Rouge']);
+    assert.equal(await p.locator('#styloCouleurs > div').count(), 2);
+    assert.match(await texte(p, '#styloNotes'), /textes du dessin ne sont pas tracés/);
+    await p.waitForFunction(() => document.querySelectorAll('#styloBilan li').length === 3);
+    const vu = await pixels(p);
+    assert.ok(vu.noir > 200 && vu.rouge > 200, `aperçu : ${JSON.stringify(vu)}`);
+    assert.ok(await p.locator('#styloCoupe').isHidden());
+    // lecture animée : le curseur avance, puis s'arrête à la pause
+    await p.click('#styloLire');
+    await p.waitForTimeout(400);
+    await p.click('#styloLire');
+    const avance = Number(await p.inputValue('#styloCurseur'));
+    assert.ok(avance > 0 && avance < 1000, `curseur à ${avance}`);
+    // un texte avec le 2e stylo, et un profil personnalisé : ses quatre champs s'ouvrent
+    await p.fill('#styloTexte', 'Été à Noël');
+    await p.selectOption('#styloTexteStylo', { index: 1 });
+    await p.locator('#styloListe .stylo').first().locator('select').selectOption('personnalise');
+    assert.equal(await p.locator('#styloListe .stylo').first().locator('input[type=number]:enabled').count(), 4);
+    assert.equal(await p.locator('#styloListe .stylo').nth(1).locator('input[type=number]:disabled').count(), 4);
+    await capture(p, 'stylo-clair-fr');
+    // envoi : le firmware est lu d'abord, puis le fichier part avec l'en-tête du contrat
+    await p.click('#styloEnvoyer');
+    await attendreAppel(p, 'stylo_envoyer');
+    const { nom, texte: g, imprimer } = (await appels(p, 'stylo_envoyer'))[0];
+    assert.deepEqual([nom, imprimer], ['deux', true]);
+    assert.ok(g.startsWith('; od3d-stylo 1\n') && g.endsWith('M2022\n'));
+    assert.match(g, /^M862\.6 P"OD3D Stylo"$/m);
+    assert.equal(g.match(/^M2021 /gm).length, 2);
+    assert.match(g, /^M2021 S1 P2 N"Noir" C"000000"$/m);
+    assert.match(g, /^; stylo_1 = Noir ; 000000 ; personnalise ;/m);
+    const [, x0, y0, x1, y1] = /^M2020 V1 W148\.00 H210\.00 X([\d.]+) Y([\d.]+) I([\d.]+) J([\d.]+) P2$/m.exec(g).map(Number);
+    assert.ok(x0 >= 6 && x1 <= 142 && y0 >= 6 && y1 <= 175, 'boîte dans la zone utile');
+    for (const [, x, y] of g.matchAll(/^G[01] X([\d.]+) Y([\d.]+)/gm)) assert.ok(x >= x0 && x <= x1 && y >= y0 && y <= y1, `${x} ${y}`);
+    await p.waitForFunction(() => document.querySelector('#msgStylo').className.includes('ok'));
+    assert.equal(await texte(p, '#msgStylo'), '« stylo-deux.gcode » est sur l’imprimante : c’est parti.');
+    // un firmware sans mode stylo : envoi refusé, avec la raison ; l'enregistrement reste permis
+    await changer(p, { imprimante_etat: { version: { firmware: '6.2.0+8000', printer: '7.1.0', modele: 'coreone' }, statut: {} } });
+    await p.click('#styloEnvoyer');
+    await p.waitForFunction(() => document.querySelector('#msgStylo').textContent.includes('6.2.0'));
+    assert.match(await texte(p, '#msgStylo'), /^Envoi refusé : le firmware 6\.2\.0\+8000 n’a pas le mode stylo\. .*enregistrer le fichier\.$/);
+    assert.match(await p.getAttribute('#msgStylo', 'class'), /ko/);
+    await changer(p, { imprimante_etat: { version: { firmware: '9.1.0+17830.OD3D.46', printer: '7.1.0', modele: 'coreone' }, statut: {} } });
+    await p.click('#styloEnvoyer');
+    await p.waitForFunction(() => document.querySelector('#msgStylo').textContent.includes('trop ancien'));
+    assert.equal((await appels(p, 'stylo_envoyer')).length, 1);
+    // une version d'essai (compilée hors tag, sans numéro) : envoyée, avec un avertissement
+    await changer(p, { imprimante_etat: { version: { firmware: '9.1.0+17900.OD3D', printer: '7.1.0', modele: 'coreone' }, statut: {} } });
+    await p.click('#styloEnvoyer');
+    await attendreAppel(p, 'stylo_envoyer', 2);
+    await p.waitForFunction(() => document.querySelector('#msgStylo').textContent.startsWith('Version d’essai'));
+    assert.equal(await texte(p, '#msgStylo'), 'Version d’essai du firmware : le mode stylo peut manquer. « stylo-deux.gcode » est sur l’imprimante : c’est parti.');
+    // l'aide de l'appui, liée à chaque champ Appui
+    assert.match(await texte(p, '#styloAideAppui'), /capteur de force\. L’appui s’ajoute à ce contact\./);
+    assert.equal(await p.locator('#styloListe input[aria-describedby=styloAideAppui]').count(), 2);
+    assert.match(await texte(p, '#styloAidePorte'), /porte ouverte pendant tout le tracé, et reconnaît le stylo à son poids/);
+    // paysage, puis enregistrement dans un fichier
+    await p.check('input[name=styloSens][value=paysage]');
+    await p.click('#styloEnregistrer');
+    await attendreAppel(p, 'stylo_enregistrer');
+    const enr = (await appels(p, 'stylo_enregistrer'))[0];
+    assert.equal(enr.chemin, '/Users/moi/stylo-deux.gcode');
+    assert.match(enr.texte, /^; orientation = paysage$/m);
+    assert.deepEqual((await appels(p, 'dialog.save'))[0].filters, [{ name: 'G-code', extensions: ['gcode'] }]);
+    await p.waitForFunction(() => document.querySelector('#msgStylo').className.includes('ok'));
+    await p.context().close();
+  });
+
+  await essai('Stylo : caché pour la CORE One L ; page en anglais, sombre', async () => {
+    const l = await ouvrir({ imprimante_etat: { ...STYLO_FW, version: { ...STYLO_FW.version, printer: '8.1.0', modele: 'coreonel' } } });
+    await l.waitForFunction(() => document.querySelector('#onglet-stylo').hidden);
+    assert.ok(await l.locator('#stylo').isHidden());
+    await l.context().close();
+
+    const p = await ouvrir({ imprimante_etat: STYLO_FW }, true);
+    await p.evaluate(() => localStorage.setItem('pf-langue', 'en'));
+    await p.reload();
+    await importerSvg(p);
+    await p.waitForFunction(() => document.querySelectorAll('#styloBilan li').length === 3);
+    const sansTexte = await texte(p, '#styloBilan');
+    await p.fill('#styloTexte', 'Hello');
+    await p.waitForFunction((avant) => document.querySelector('#styloBilan').innerText !== avant, sansTexte);
+    const tout = await p.evaluate(() => {
+      const v = document.querySelector('#stylo'), t = [v.innerText, document.querySelector('#onglet-stylo').textContent];
+      for (const e of v.querySelectorAll('option')) t.push(e.textContent);
+      for (const e of v.querySelectorAll('[aria-label], [placeholder], [title]')) t.push(e.getAttribute('aria-label') || '', e.getAttribute('placeholder') || '', e.getAttribute('title') || '');
+      return t.join('\n');
+    });
+    const francais = tout.match(/[éèêàâçùûôîœ«»]|\b(le|la|les|du|des|une?|et|est|stylo|feuille|texte|dessin|couleur|lire|vitesse|tracer|envoyer)\b/gi);
+    assert.equal(francais, null, `texte français restant : ${francais}`);
+    assert.deepEqual(await p.$$eval('#styloListe input[type=text]', (e) => e.map((x) => x.value)), ['Black', 'Red']);
+    await capture(p, 'stylo-sombre-en');
+    await p.context().close();
+  });
+
   assert.deepEqual(erreurs, [], 'erreurs JavaScript dans la page');
   console.log(`\n${resultats.length} essais réussis, aucune erreur dans la page.`);
 } catch (e) {

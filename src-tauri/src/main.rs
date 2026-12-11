@@ -1,7 +1,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 /* OneDrop PrintForge : le compagnon des CORE One qui ont le firmware OneDrop3D. Un module par partie : l’imprimante
- * et l’envoi de fichiers (PrusaLink), la musique, le firmware (clé USB ou réseau), celui du MMU3 (port USB du MMU),
- * les mises à jour de l’application. */
+ * et l’envoi de fichiers (PrusaLink), la musique, le tracé au stylo, le firmware (clé USB ou réseau), celui du MMU3
+ * (port USB du MMU), les mises à jour de l’application. */
 use std::sync::atomic::AtomicBool;
 
 /// La langue des messages, donnée par l'interface (commande `langue`) avant tout autre appel : anglais, ou français.
@@ -19,6 +19,7 @@ mod imprimante;
 mod maj;
 mod mmu;
 mod musique;
+mod stylo;
 mod themes;
 
 use sha2::{Digest, Sha256};
@@ -72,6 +73,8 @@ fn main() {
             imprimante::imprimer,
             musique::musique_envoyer,
             musique::musique_cle,
+            stylo::stylo_envoyer,
+            stylo::stylo_enregistrer,
             firmware::firmware_versions,
             firmware::firmware_cles,
             firmware::firmware_copier,

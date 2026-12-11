@@ -1,5 +1,11 @@
 # Journal des versions
 
+## Version 0.1.14
+
+- **Stylo** : nouvel onglet (CORE One seulement) pour tracer au stylo sur une feuille A5. Importez un dessin SVG ou écrivez un texte (accents compris). Une couleur = un stylo, chacun avec son profil (stylo bille, feutre, marqueur, crayon ou personnalisé). L'aperçu rejoue le tracé ; « Envoyer et tracer » l'envoie à l'imprimante, qui vous guide pas à pas. Il faut un firmware OneDrop3D avec le mode stylo ; sinon, « Enregistrer le fichier… ».
+
+---
+
 ## Version 0.1.13
 
 - **Versions bêta** : sous « Mises à jour », la case « Recevoir les versions bêta » (décochée au départ) propose les nouvelles versions avant les autres, pour les essayer ; elles sont marquées « (bêta) » et peuvent contenir des erreurs.

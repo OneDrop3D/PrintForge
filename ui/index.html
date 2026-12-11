@@ -23,7 +23,7 @@
   .marque img { width: 38px; height: 38px; display: block; }
   .marque b { display: block; font-size: 15px; line-height: 1.2; }
   .marque span { display: block; font-size: 12px; color: var(--sur-plaque); }
-  .selecteur { flex: 1; max-width: 620px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; padding: 4px; border-radius: 13px; background: var(--plaque-2); }
+  .selecteur { flex: 1; max-width: 700px; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 6px; padding: 4px; border-radius: 13px; background: var(--plaque-2); }
   .selecteur button { font: inherit; font-size: 15px; font-weight: 650; min-height: 40px; padding: 6px 12px; border: 0; border-radius: 10px;
     background: none; color: var(--sur-plaque); cursor: pointer; }
   .selecteur button:hover { color: #fff; background: rgba(255, 255, 255, .08); }
@@ -54,9 +54,10 @@
   .ligne:empty { display: none; }
   label.champ { display: block; margin-top: 12px; font-size: 12.5px; color: var(--muet); }
   label.case { display: flex; gap: 8px; align-items: center; margin-top: 10px; }
-  input[type=text], input[type=password], input[type=number], select { display: block; width: 100%; max-width: 360px; margin-top: 4px;
+  input[type=text], input[type=password], input[type=number], select, textarea { display: block; width: 100%; max-width: 360px; margin-top: 4px;
     font: inherit; font-size: 14px; color: var(--encre); background: var(--bg); border: 1px solid var(--ligne); border-radius: 10px; padding: 7px 10px; }
-  input:focus-visible, select:focus-visible, .bouton:focus-visible, summary:focus-visible { outline: 2px solid var(--bleu); outline-offset: 1px; }
+  textarea { max-width: none; resize: vertical; }
+  input:focus-visible, select:focus-visible, textarea:focus-visible, .bouton:focus-visible, summary:focus-visible { outline: 2px solid var(--bleu); outline-offset: 1px; }
   .bouton { font: inherit; font-weight: 600; color: var(--encre); background: var(--carte); border: 1px solid var(--ligne); border-radius: 10px;
     padding: 8px 14px; cursor: pointer; transition: border-color .15s, background .15s; overflow-wrap: anywhere; }
   .bouton:hover:not(:disabled) { border-color: var(--orange); }
@@ -103,8 +104,32 @@
   .notes { grid-column: 1 / -1; display: grid; gap: 6px; padding: 8px 0 4px 16px; }
   .notes .ligne { margin: 0; flex-wrap: nowrap; }
   .notes select { display: inline-block; width: auto; margin: 0; }
+  /* Stylo : réglages à gauche ; aperçu de la feuille et envoi à droite, qui restent en vue */
+  .deux { max-width: 1120px; margin: 0 auto; display: grid; grid-template-columns: minmax(0, 1fr) 400px; gap: 14px; align-items: start; }
+  .deux > .colonne { max-width: none; margin: 0; }
+  .deux > .colonne + .colonne { position: sticky; top: 0; max-height: calc(100vh - 96px); overflow: auto; }
+  @media (max-width: 900px) { .deux { grid-template-columns: minmax(0, 1fr); } .deux > .colonne + .colonne { position: static; max-height: none; } }
+  .reglages { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 0 12px; }
+  .reglages input, .reglages select { max-width: none; }
+  .stylo { border: 1px solid var(--ligne); border-radius: 10px; padding: 8px 10px 10px; margin-top: 10px; }
+  .stylo .ligne { gap: 6px; }
+  .stylo input[type=text] { display: inline-block; flex: 1; min-width: 120px; margin: 0; }
+  .stylo select, #styloCouleurs select { display: inline-block; width: auto; margin: 0; }
+  .stylo .bouton { padding: 5px 10px; }
+  #styloAideAppui { margin: 8px 0 0; }
+  .pastille, .liste > div > .pastille { flex: none; min-width: 0; width: 22px; height: 22px; border-radius: 6px; border: 1px solid var(--ligne); }
+  #styloCurseur { flex: 1; min-width: 120px; width: auto; max-width: none; margin: 0; }
+  #styloVitesse { display: inline-block; width: auto; margin: 0 0 0 4px; }
+  #styloBilan { list-style: none; padding: 0; margin: 10px 0 0; }
+  #styloBilan li { display: flex; gap: 8px; align-items: center; }
+  #styloBilan .pastille { width: 14px; height: 14px; border-radius: 4px; }
+  /* la feuille entière reste visible, même dans une fenêtre basse */
+  #styloApercu { display: block; height: min(510px, calc(100vh - 300px)); min-height: 280px; width: auto; max-width: 100%; aspect-ratio: 148 / 210; margin: 0 auto; border: 1px solid var(--ligne); border-radius: 6px; }
   [hidden] { display: none !important; }
   @media (max-width: 860px) { .marque span, #versionApp { display: none; } .selecteur button { font-size: 14px; } }
+  /* fenêtre étroite (720 px au plus étroit) : les cinq onglets tiennent sans déborder */
+  @media (max-width: 860px) { header { gap: 10px; } .selecteur { gap: 3px; } .selecteur button { padding: 6px 7px; } #majVerifier { padding: 7px 8px; } }
+  @media (max-width: 780px) { .marque b { display: none; } }
 </style>
 </head>
 <body>
@@ -115,6 +140,7 @@
     <button role="tab" id="onglet-firmware" aria-controls="firmware" data-vue="firmware">Firmware</button>
     <button role="tab" id="onglet-envoyer" aria-controls="envoyer" data-vue="envoyer" data-en="Send">Envoyer</button>
     <button role="tab" id="onglet-themes" aria-controls="themes" data-vue="themes" data-en="Themes">Thèmes</button>
+    <button role="tab" id="onglet-stylo" aria-controls="stylo" data-vue="stylo" data-en="Pen">Stylo</button>
   </nav>
   <button id="majVerifier" title="Rechercher une mise à jour de l’application" data-en-title="Look for an app update"><span data-en="Updates">Mises à jour</span><span id="versionApp"></span></button>
   <button id="langue" title="Switch to English" data-en-title="Passer en français" data-en="FR">EN</button>
@@ -362,8 +388,87 @@
   </div>
 </main>
 
+<main class="vue" id="stylo" role="tabpanel" aria-labelledby="onglet-stylo" hidden>
+  <div class="deux">
+    <div class="colonne">
+      <section class="carte">
+        <h2 data-en="Draw with a pen">Tracer au stylo</h2>
+        <p class="muet" data-en="A drawing or a text, drawn with a pen on an A5 sheet. The pen goes into the pen holder of the head, the sheet onto the base. The printer guides you step by step.">Un dessin ou un texte, tracé au stylo sur une feuille A5. Le stylo va dans le porte-stylo de la tête, la feuille sur la base. L’imprimante vous guide pas à pas.</p>
+        <div class="ligne"><button class="bouton" id="styloSvg" data-en="Import an SVG drawing…">Importer un dessin SVG…</button><span class="muet" id="styloNomSvg" data-en="No drawing">Aucun dessin</span><button class="bouton" id="styloRetirer" hidden data-en="Remove the drawing">Retirer le dessin</button></div>
+        <input type="file" id="styloFichier" accept=".svg,image/svg+xml" hidden>
+        <ul class="muet" id="styloNotes"></ul>
+        <p class="message" id="msgDessin" role="status"></p>
+      </section>
+
+      <section class="carte">
+        <h2 data-en="Text">Texte</h2>
+        <label class="champ"><span data-en="Text to draw">Texte à tracer</span><textarea id="styloTexte" rows="3" spellcheck="false"></textarea></label>
+        <div class="reglages">
+          <label class="champ"><span data-en="Capital height (mm)">Hauteur des capitales (mm)</span><input type="number" id="styloHauteur" min="3" max="30" step="0.5" value="8"></label>
+          <label class="champ"><span data-en="Line spacing">Interligne</span><input type="number" id="styloInterligne" min="1" max="3" step="0.1" value="1.6"></label>
+          <label class="champ"><span data-en="Alignment">Alignement</span><select id="styloAlignement"><option value="gauche" data-en="Left">À gauche</option><option value="centre" data-en="Centre">Au centre</option><option value="droite" data-en="Right">À droite</option></select></label>
+          <label class="champ"><span data-en="Pen">Stylo</span><select id="styloTexteStylo"></select></label>
+          <label class="champ"><span data-en="Shift right (mm)">Décalage à droite (mm)</span><input type="number" id="styloDx" min="0" max="160" step="1" value="0"></label>
+          <label class="champ"><span data-en="Shift down (mm)">Décalage vers le bas (mm)</span><input type="number" id="styloDy" min="0" max="160" step="1" value="0"></label>
+        </div>
+        <p class="muet" data-en="The text starts at the top left of the zone. It goes to the next line at the edge of the zone.">Le texte part du coin haut gauche de la zone. Il va à la ligne au bord de la zone.</p>
+      </section>
+
+      <section class="carte">
+        <h2 data-en="Pens">Stylos</h2>
+        <p class="muet" data-en="One colour of the drawing = one pen, drawn in this order. To draw two colours with the same pen, choose that pen for both.">Une couleur du dessin = un stylo, tracés dans cet ordre. Pour tracer deux couleurs avec le même stylo, choisissez ce stylo pour les deux.</p>
+        <div class="liste" id="styloCouleurs"></div>
+        <div id="styloListe"></div>
+        <p class="muet" id="styloAideAppui" data-en="Pressure: the printer finds where the tip touches with its force sensor. The pressure is added to that contact.">Appui : l’imprimante trouve le contact de la pointe avec son capteur de force. L’appui s’ajoute à ce contact.</p>
+        <div class="ligne espace"><button class="bouton" id="styloAjouter" data-en="Add a pen">Ajouter un stylo</button></div>
+      </section>
+
+      <section class="carte">
+        <h2 data-en="Sheet">Feuille</h2>
+        <p class="muet" data-en="A5, always laid upright on the base. “Landscape” turns the drawing.">A5, toujours posée en hauteur sur la base. « Paysage » tourne le dessin.</p>
+        <div class="ligne">
+          <label class="case"><input type="radio" name="styloSens" value="portrait" checked><span data-en="Portrait">Portrait</span></label>
+          <label class="case"><input type="radio" name="styloSens" value="paysage"><span data-en="Landscape">Paysage</span></label>
+        </div>
+        <div class="ligne">
+          <label class="case"><input type="radio" name="styloPlace" value="ajuster" checked><span data-en="Fit to the zone">Ajuster à la zone</span></label>
+          <label class="case"><input type="radio" name="styloPlace" value="reel"><span data-en="Real size">Taille réelle</span></label>
+        </div>
+        <label class="champ"><span data-en="Curve precision (mm)">Précision des courbes (mm)</span><input type="number" id="styloPrecision" min="0.02" max="0.2" step="0.01" value="0.05"></label>
+      </section>
+    </div>
+
+    <div class="colonne">
+      <section class="carte">
+        <h2 data-en="Preview">Aperçu</h2>
+        <canvas id="styloApercu" role="img" aria-label="Aperçu du tracé sur la feuille" data-en-aria-label="Preview of the drawing on the sheet"></canvas>
+        <p class="muet" data-en="The sheet as laid on the base: the back of the printer is at the top. The pen cannot reach the shaded band: it is held in front of the nozzle.">La feuille telle que posée : le fond de l’imprimante est en haut. Le stylo ne va pas dans la bande teintée : il est tenu devant la buse.</p>
+        <p class="message ko" id="styloCoupe" hidden data-en="Part of the drawing goes out of the zone: it is cut off.">Une partie du dessin sort de la zone : elle est coupée.</p>
+        <div class="ligne">
+          <button class="bouton" id="styloLire" data-en="Play">Lire</button>
+          <input type="range" id="styloCurseur" min="0" max="1000" value="1000" aria-label="Avancement du tracé" data-en-aria-label="Drawing progress">
+          <label><span data-en="Speed">Vitesse</span> <select id="styloVitesse"><option value="1">× 1</option><option value="5">× 5</option><option value="10" selected>× 10</option><option value="20">× 20</option><option value="50">× 50</option></select></label>
+        </div>
+        <label class="case"><input type="checkbox" id="styloTrajets" checked><span data-en="Show the lifted moves (grey)">Montrer les trajets stylo levé (en gris)</span></label>
+        <ul id="styloBilan"></ul>
+      </section>
+
+      <section class="carte">
+        <h2 data-en="Send">Envoyer</h2>
+        <p class="muet" data-en="The printer will guide you: pen removed at the start.">L’imprimante vous guidera : stylo retiré au départ.</p>
+        <p class="muet" id="styloAidePorte" data-en="The printer asks for the door to stay open during the whole drawing, and recognises the pen by its weight before calibrating.">L’imprimante demande la porte ouverte pendant tout le tracé, et reconnaît le stylo à son poids avant de se caler.</p>
+        <div class="ligne"><button class="bouton principal" id="styloEnvoyer" data-en="Send and draw">Envoyer et tracer</button><button class="bouton" id="styloEnregistrer" data-en="Save the file…">Enregistrer le fichier…</button><button class="bouton" id="styloLancer" hidden data-en="Draw now">Tracer maintenant</button></div>
+        <p class="message" id="msgStylo" role="status"></p>
+      </section>
+    </div>
+  </div>
+</main>
+
 <script src="app.js"></script>
 <script src="od3t.js"></script>
 <script src="themes.js"></script>
+<script src="stylo-police.js"></script>
+<script src="stylo-geo.js"></script>
+<script src="stylo.js"></script>
 </body>
 </html>
