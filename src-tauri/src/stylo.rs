@@ -44,9 +44,22 @@ pub fn stylo_enregistrer(chemin: String, texte: String) -> Result<(), String> {
     std::fs::write(&chemin, texte).map_err(|e| tr!("Enregistrement impossible : {e}", "Could not save: {e}"))
 }
 
+/// Un projet de l'onglet Stylo (.pfstylo, JSON écrit par la page) : enregistré à l'endroit choisi.
+#[tauri::command(async)]
+pub fn stylo_projet_enregistrer(chemin: String, texte: String) -> Result<(), String> {
+    if !texte.starts_with("{\"format\":\"pfstylo\"") || texte.len() > 60_000_000 {
+        return Err(tr!("Ce n’est pas un projet de tracé au stylo.", "This is not a pen drawing project."));
+    }
+    let mut chemin = OsString::from(chemin);
+    if !chemin.to_string_lossy().to_lowercase().ends_with(".pfstylo") {
+        chemin.push(".pfstylo");
+    }
+    std::fs::write(&chemin, texte).map_err(|e| tr!("Enregistrement impossible : {e}", "Could not save: {e}"))
+}
+
 #[cfg(test)]
 mod tests {
-    use super::{nom_fichier, stylo_enregistrer, verifier};
+    use super::{nom_fichier, stylo_enregistrer, stylo_projet_enregistrer, verifier};
 
     #[test]
     fn noms_et_entete() {
@@ -64,6 +77,10 @@ mod tests {
         stylo_enregistrer(dossier.join("carre").to_string_lossy().into(), texte.into()).unwrap();
         assert_eq!(std::fs::read_to_string(dossier.join("carre.gcode")).unwrap(), texte);
         assert!(stylo_enregistrer(dossier.join("x.gcode").to_string_lossy().into(), "G28\n".into()).is_err());
+        let projet = r#"{"format":"pfstylo","version":1}"#;
+        stylo_projet_enregistrer(dossier.join("feuille").to_string_lossy().into(), projet.into()).unwrap();
+        assert_eq!(std::fs::read_to_string(dossier.join("feuille.pfstylo")).unwrap(), projet);
+        assert!(stylo_projet_enregistrer(dossier.join("y").to_string_lossy().into(), "[]".into()).is_err());
         assert!(!dossier.join("x.gcode").exists());
         std::fs::remove_dir_all(&dossier).unwrap();
     }

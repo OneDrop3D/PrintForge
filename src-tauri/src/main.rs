@@ -75,6 +75,7 @@ fn main() {
             musique::musique_cle,
             stylo::stylo_envoyer,
             stylo::stylo_enregistrer,
+            stylo::stylo_projet_enregistrer,
             firmware::firmware_versions,
             firmware::firmware_cles,
             firmware::firmware_copier,

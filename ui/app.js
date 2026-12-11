@@ -12,6 +12,10 @@ const memoire = {
 const anglais = (memoire.lire('pf-langue') || navigator.language || 'en').slice(0, 2).toLowerCase() !== 'fr';
 const L = (fr, en) => (anglais ? en : fr), locale = L('fr-FR', 'en-GB');
 const cite = (t) => L(`« ${t} »`, `“${t}”`);
+// Rien n'est écrit sur une clé USB sans un « oui » : le nom de la clé et ce qui y sera écrit (audit PF-04)
+const accordCle = (question) => T.dialog.ask(question,
+  { title: 'OneDrop PrintForge', kind: 'warning', okLabel: L('Écrire sur la clé', 'Write to the drive'), cancelLabel: L('Annuler', 'Cancel') });
+const RIEN_ECRIT = L('Rien n’a été écrit sur la clé.', 'Nothing was written to the drive.');
 if (anglais) {
   document.documentElement.lang = 'en';
   for (const e of document.querySelectorAll('[data-en]')) e.innerHTML = e.dataset.en;
@@ -66,7 +70,8 @@ let reliee = false;
 async function lireConfig(remplir) {
   const c = await invoke('imprimante_config');
   if (remplir) $('#adresse').value = c.adresse;
-  $('#motDePasse').placeholder = c.motDePasse ? L('Enregistré (laissez vide pour le garder)', 'Saved (leave empty to keep it)') : '';
+  // la clé gardée ne vaut que pour l'adresse enregistrée : une autre adresse demande le code ou le mot de passe
+  $('#motDePasse').placeholder = c.motDePasse ? L('Enregistré pour cette adresse (laissez vide)', 'Saved for this address (leave empty)') : '';
   reliee = !!c.adresse;
   $('#sansImprimante').hidden = reliee;
 }
@@ -221,6 +226,9 @@ async function copier(cle) {
   const v = versionChoisie(), m = $('#msgCle');
   if (!v) return dire(m, L('Les versions ne sont pas encore lues : rebranchez la clé dans un instant.', 'The versions are not read yet: plug the drive in again in a moment.'), 'ko');
   occupe = true; $('#copier').disabled = true;
+  const oui = await accordCle(L(`Écrire le firmware ${v.version} sur la clé ${cite(cle.nom)} ?\nLes autres fichiers .bbf de la clé seront effacés.\nPuis la clé sera éjectée.`,
+    `Write firmware ${v.version} to the drive ${cite(cle.nom)}?\nThe drive’s other .bbf files will be deleted.\nThen the drive will be ejected.`));
+  if (!oui) { occupe = false; $('#copier').disabled = false; return dire(m, RIEN_ECRIT); }
   dire(m, L(`Téléchargement de ${v.version} sur ${cite(cle.nom)}…`, `Downloading ${v.version} to ${cite(cle.nom)}…`));
   try {
     const r = await invoke('firmware_copier', { cle: cle.chemin, version: v });
@@ -354,6 +362,8 @@ $('#cleMidi').onclick = async (ev) => {
   const cle = cles.find((c) => !c.probleme);
   if (!cle) return dire(m, cles.length ? L(`La clé ${cite(cles[0].nom)} ne convient pas : ${cles[0].probleme}.`, `The drive ${cite(cles[0].nom)} won’t do: ${cles[0].probleme}.`)
     : L('Branchez une clé USB sur cet ordinateur.', 'Plug a USB drive into this computer.'), 'ko');
+  if (!(await accordCle(L(`Écrire la musique de ${cite(nomDe(midi))} sur la clé ${cite(cle.nom)} ?\nUn fichier G-code et le fichier MIDI.\nPuis la clé sera éjectée.`,
+    `Write the music of ${cite(nomDe(midi))} to the drive ${cite(cle.nom)}?\nA G-code file and the MIDI file.\nThen the drive will be ejected.`)))) return dire(m, RIEN_ECRIT);
   ev.target.disabled = true;
   dire(m, L(`Écriture sur la clé ${cite(cle.nom)}…`, `Writing to the drive ${cite(cle.nom)}…`));
   try {

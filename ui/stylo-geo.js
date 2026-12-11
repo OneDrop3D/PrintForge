@@ -8,8 +8,10 @@
   /* ---------- Cotes de la base et du porte-stylo (plan §0) : à changer ici seulement, si la pièce change ---------- */
   const FEUILLE = { nom: 'A5', l: 148, h: 210 };
   const MARGE = 6;       // les bords de la feuille, sous le cadre de la base
-  const MARGE_HAUT = 35; // le stylo est tenu 36,5 mm devant la buse : le haut de la feuille est hors d'atteinte
-  const ZONE = { x0: MARGE, y0: MARGE, x1: FEUILLE.l - MARGE, y1: FEUILLE.h - MARGE_HAUT }; // X 6 → 142, Y 6 → 175
+  // Le stylo est tenu devant la buse : le haut de la feuille est hors d'atteinte. 40 mm : un stylo de Ø 20 atteint
+  // Y 175,6 seulement (contrat stylo-3 : zone conseillée Y ≤ 170). Ne la changer qu'ici : zone, aperçu, tests en découlent.
+  const MARGE_HAUT = 40;
+  const ZONE = { x0: MARGE, y0: MARGE, x1: FEUILLE.l - MARGE, y1: FEUILLE.h - MARGE_HAUT }; // X 6 → 142, Y 6 → 170
 
   /* ---------- Contrat du fichier (plan §1) ---------- */
   const Z_PAPIER = 100;                  // Z du fichier = 100 + hauteur de la pointe au-dessus de la feuille
@@ -19,18 +21,30 @@
   const STYLOS_MAX = 8;
   // Valeurs de départ, à ajuster après les essais T126 et T127 ; un profil connu impose les siennes
   const PROFILS = {
-    bille: { vitesse: 40, levee: 2, appui: 0.25, attente: 0 },
-    feutre_fin: { vitesse: 50, levee: 2, appui: 0.1, attente: 0 },
-    feutre_large: { vitesse: 60, levee: 3, appui: 0.15, attente: 0 },
-    marqueur: { vitesse: 60, levee: 4, appui: 0.2, attente: 50 },
-    crayon: { vitesse: 30, levee: 2, appui: 0.3, attente: 0 },
-    personnalise: { vitesse: 50, levee: 2, appui: 0.1, attente: 0 },
+    bille: { vitesse: 40, levee: 2, appui: 0.25, attente: 0, largeur: 0.4 },
+    feutre_fin: { vitesse: 50, levee: 2, appui: 0.1, attente: 0, largeur: 0.5 },
+    feutre_large: { vitesse: 60, levee: 3, appui: 0.15, attente: 0, largeur: 1.2 },
+    marqueur: { vitesse: 60, levee: 4, appui: 0.2, attente: 50, largeur: 2 },
+    crayon: { vitesse: 30, levee: 2, appui: 0.3, attente: 0, largeur: 0.4 },
+    personnalise: { vitesse: 50, levee: 2, appui: 0.1, attente: 0, largeur: 0.5 },
   };
-  const BORNES = { vitesse: [5, 100], levee: [1, 10], appui: [-0.2, 0.5], attente: [0, 500] };
-  // Le premier firmware qui a le mode stylo : [version de Prusa, numéro OneDrop3D].
-  // shortcut: provisoire (la bêta od3d-9.1.0.47 ne l'a pas), à fixer à la publication du firmware au mode stylo
+  // largeur : le trait de la pointe (mm). Un trait plus court ne se voit pas, il ferait un pâté : il n'est pas tracé ;
+  // deux traits dont les bouts sont plus près se suivent sans lever le stylo.
+  const BORNES = { vitesse: [5, 100], levee: [1, 10], appui: [-0.2, 0.5], attente: [0, 500], pression: [20, 200], largeur: [0.1, 5],
+    trajet: [10, F_TRAJET / 60], z: [1, F_Z / 60] };
+  // Allures toutes faites : vitesse de tracé (× celle du profil), stylo levé et pose (mm/s) ; le contrat reste le plafond
+  const ALLURES = { soigne: { tracé: 0.6, trajet: 80, z: 8 }, normal: { tracé: 1, trajet: 150, z: 20 }, rapide: { tracé: 1.5, trajet: 150, z: 20 } };
+  const PRESSION = 80; // g : visée au calage Z par le capteur (M2021 Q) ; mesuré par l'utilisateur : 80 g, bon trait ; 230 g, trop
+  // Le premier firmware qui a le mode stylo (bêta od3d-9.1.0.48) : [version de Prusa, numéro OneDrop3D]
   const STYLO_FIRMWARE_MIN = [9, 1, 0, 48];
   const NOM_OCTETS = 23; // M2021 N"…" : le firmware lit 24 octets au plus et en montre 23 (M2020_od3d.cpp)
+
+  // Plafonds d'un dessin SVG : au-delà, la lecture s'arrête avec un message (un fichier énorme ou piégé gelait la page)
+  const LIMITES = { octets: 10e6, elements: 100000, profondeur: 64, traits: 20000, points: 200000 };
+  /** Une limite atteinte : « limite » dit laquelle (une clé de LIMITES). */
+  class Limite extends Error {
+    constructor(limite) { super(`SVG : limite « ${limite} » atteinte (${LIMITES[limite]})`); this.limite = limite; }
+  }
 
   const PX = 25.4 / 96; // un pixel CSS en mm
   const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
@@ -192,21 +206,28 @@
     }
     return r;
   }
-  /** Les sous-chemins en lignes brisées, dans le repère de m (mm), à tol près ({ points, ferme }). */
-  function aplatir(sousChemins, m, tol) {
+  /** Les sous-chemins en lignes brisées, dans le repère de m (mm), à tol près ({ points, ferme }). « reste » : points
+      encore permis ; au-delà, Limite (un seul chemin peut en donner des millions). Un point infini ôte son trait. */
+  function aplatir(sousChemins, m, tol, reste = Infinity) {
     const sortie = [];
     for (const sp of sousChemins) {
       let p = appliquer(m, sp.depart);
       const pts = [p];
       for (const g of sp.segs) {
-        if (g.length === 2) { p = appliquer(m, g); pts.push(p); continue; }
-        const e = appliquer(m, [g[4], g[5]]);
-        cubique(pts, p, appliquer(m, [g[0], g[1]]), appliquer(m, [g[2], g[3]]), e, tol, 0);
-        p = e;
+        if (g.length === 2) { p = appliquer(m, g); pts.push(p); }
+        else {
+          const e = appliquer(m, [g[4], g[5]]);
+          cubique(pts, p, appliquer(m, [g[0], g[1]]), appliquer(m, [g[2], g[3]]), e, tol, 0);
+          p = e;
+        }
+        if (pts.length > reste) throw new Limite('points');
       }
       if (sp.ferme) pts.push(pts[0]);
       const net = fusionner(pts, tol);
-      if (net.length > 1) sortie.push({ points: net, ferme: sp.ferme && net.length > 2 });
+      if (net.length > 1 && net.every(([x, y]) => Number.isFinite(x) && Number.isFinite(y))) {
+        sortie.push({ points: net, ferme: sp.ferme && net.length > 2 });
+        reste -= net.length;
+      }
     }
     return sortie;
   }
@@ -284,18 +305,27 @@
 
   /** Les traits d'un SVG, en mm, y vers le bas : { traits: [{ couleur, points, ferme }], couleurs (dans l'ordre
       d'apparition), messages (ce qui est ignoré : texte, image, defs, decoupe, cache) }. La couleur est celle du
-      trait, sinon celle du remplissage (le contour est tracé). */
+      trait, sinon celle du remplissage (le contour est tracé). Lève Limite au-delà de LIMITES : éléments (copies
+      par « use » comprises), profondeur des groupes et des « use », traits, points ; une référence circulaire est
+      ignorée. */
   function lireSvg(racine, { tolerance = 0.05, nommer } = {}) {
     const ids = new Map(), feuille = new Map(), messages = new Set(), traits = [], enCours = new Set();
     const tol = borner(Number(tolerance) || 0.05, [0.02, 0.2]);
-    (function inventaire(e) {
+    let elements = 0, points = 0;
+    const compter = () => { if (++elements > LIMITES.elements) throw new Limite('elements'); };
+    (function inventaire(e, prof) {
+      compter();
+      if (prof > LIMITES.profondeur) throw new Limite('profondeur');
       const id = e.getAttribute('id');
       if (id) ids.set(id, e);
       if (e.localName === 'style') lireFeuille(e.textContent, feuille);
-      for (const c of e.children) inventaire(c);
-    })(racine);
-    function visiter(e, m, parent, racineSvg) {
+      for (const c of e.children) inventaire(c, prof + 1);
+    })(racine, 0);
+    elements = 0; // le parcours ci-dessous recompte, copies comprises
+    function visiter(e, m, parent, racineSvg, prof) {
       const nom = e.localName;
+      compter();
+      if (prof > LIMITES.profondeur) throw new Limite('profondeur');
       if (nom === 'defs') {
         if ([...e.children].some((c) => FORMES.has(c.localName) || c.localName === 'g')) messages.add('defs');
         return;
@@ -311,7 +341,7 @@
       if (GROUPES.has(nom)) {
         // shortcut: le viewBox d'un svg imbriqué est ignoré, seul son décalage x, y compte
         if (nom === 'svg' && !racineSvg) m = mul(m, [1, 0, 0, 1, u('x'), u('y')]);
-        for (const c of e.children) visiter(c, m, p, false);
+        for (const c of e.children) visiter(c, m, p, false, prof + 1);
         return;
       }
       if (nom === 'use') {
@@ -319,16 +349,21 @@
         if (!ref || enCours.has(ref)) return;
         enCours.add(ref);
         const mu = mul(m, [1, 0, 0, 1, u('x'), u('y')]);
-        if (ref.localName === 'symbol') for (const c of ref.children) visiter(c, mu, p, false);
-        else visiter(ref, mu, p, false);
+        if (ref.localName === 'symbol') for (const c of ref.children) visiter(c, mu, p, false, prof + 1);
+        else visiter(ref, mu, p, false, prof + 1);
         enCours.delete(ref);
         return;
       }
       const actuelle = (v) => (String(v).toLowerCase() === 'currentcolor' ? p.color : v);
-      const couleur = hex(actuelle(p.stroke), nommer) ?? hex(actuelle(p.fill), nommer);
-      if (couleur) for (const t of aplatir(forme(e, u), m, tol)) traits.push({ couleur, ...t });
+      const trait = hex(actuelle(p.stroke), nommer), couleur = trait ?? hex(actuelle(p.fill), nommer);
+      if (!couleur) return;
+      for (const t of aplatir(forme(e, u), m, tol, LIMITES.points - points)) {
+        traits.push(trait ? { couleur, ...t } : { couleur, plein: true, ...t }); // plein : le tour d'une forme remplie
+        points += t.points.length;
+        if (traits.length > LIMITES.traits) throw new Limite('traits');
+      }
     }
-    visiter(racine, matriceDocument(racine), { fill: 'black', stroke: 'none', color: 'black' }, true);
+    visiter(racine, matriceDocument(racine), { fill: 'black', stroke: 'none', color: 'black' }, true, 0);
     return { traits, couleurs: [...new Set(traits.map((t) => t.couleur))], messages: [...messages] };
   }
 
@@ -445,9 +480,12 @@
   /** Un texte en traits dans la zone (repère du cadre, y vers le haut) : hauteur des capitales en mm, interligne
       (× hauteur), alignement (gauche, centre, droite), décalage depuis le coin haut gauche de la zone ; retour à la
       ligne à la largeur de la zone. */
-  function texte(chaine, { hauteur = 8, interligne = 1.6, alignement = 'gauche', dx = 0, dy = 0 } = {}, z = ZONE) {
-    const s = hauteur / CAP, largeur = (z.x1 - z.x0 - dx) / s, lignes = [], traits = [];
-    for (const para of String(chaine).split(/\r?\n/)) {
+  function texte(chaine, { hauteur = 8, interligne = 1.6, alignement = 'gauche', dx = 0, dy = 0, sansRetour = false } = {}, z = ZONE) {
+    const s = hauteur / CAP, paras = String(chaine).split(/\r?\n/), lignes = [], traits = [];
+    // sans retour : les lignes tapées, alignées sur la plus longue
+    const largeur = sansRetour ? Math.max(0, ...paras.map(chasse)) : (z.x1 - z.x0 - dx) / s;
+    for (const para of paras) {
+      if (sansRetour) { lignes.push(para); continue; }
       let cour = '';
       for (const mot of para.split(' ')) {
         const essai = cour ? `${cour} ${mot}` : mot;
@@ -476,22 +514,45 @@
 
   /* ---------- Tri, durée et fichier ---------- */
   /** Plus proche voisin depuis « depart » : un trait est retourné si son autre bout est plus près, un contour fermé
-      commence à son sommet le plus proche. */
+      commence à son sommet le plus proche. Les départs possibles sont rangés dans une grille : on ne cherche qu'autour
+      du point courant, d'anneau en anneau (20 000 traits en une fraction de seconde au lieu de plusieurs secondes). */
   function trier(traits, depart) {
-    const reste = traits.filter((t) => t.points.length > 1).map((t) => ({ t, b: boite([t]) })), sortie = [];
+    const liste = traits.filter((t) => t.points.length > 1), sortie = [];
+    if (!liste.length) return sortie;
+    const b = boite(liste), pas = Math.max(0.5, Math.sqrt(((b.x1 - b.x0 + 1) * (b.y1 - b.y0 + 1)) / liste.length));
+    const nx = Math.floor((b.x1 - b.x0) / pas) + 1, ny = Math.floor((b.y1 - b.y0) / pas) + 1;
+    const colonne = (x) => borner(Math.floor((x - b.x0) / pas), [0, nx - 1]), ligne = (y) => borner(Math.floor((y - b.y0) / pas), [0, ny - 1]);
+    const grille = new Map(); // case → départs [trait, sommet, retourné]
+    const ranger = (p, d) => { const k = ligne(p[1]) * nx + colonne(p[0]); if (!grille.has(k)) grille.set(k, []); grille.get(k).push(d); };
+    liste.forEach((t, i) => {
+      const pts = t.points;
+      if (t.ferme) for (let q = 0; q < pts.length - 1; q++) ranger(pts[q], [i, q, false]);
+      else { ranger(pts[0], [i, 0, false]); ranger(pts[pts.length - 1], [i, 0, true]); }
+    });
+    const pris = new Uint8Array(liste.length), point = ([i, q, inv]) => (inv ? liste[i].points[liste[i].points.length - 1] : liste[i].points[q]);
     let p = depart;
-    while (reste.length) {
-      let meilleur = Infinity, k = 0, j = 0, inverse = false;
-      reste.forEach(({ t, b }, i) => {
-        if (Math.hypot(Math.max(b.x0 - p[0], 0, p[0] - b.x1), Math.max(b.y0 - p[1], 0, p[1] - b.y1)) >= meilleur) return;
-        const pts = t.points;
-        const voir = (d, jj, inv) => { if (d < meilleur) [meilleur, k, j, inverse] = [d, i, jj, inv]; };
-        if (t.ferme) for (let q = 0; q < pts.length - 1; q++) voir(dist(p, pts[q]), q, false);
-        else { voir(dist(p, pts[0]), 0, false); voir(dist(p, pts[pts.length - 1]), 0, true); }
-      });
-      const { t } = reste.splice(k, 1)[0];
+    for (let n = 0; n < liste.length; n++) {
+      let meilleur = Infinity, choix = null;
+      const cx = colonne(p[0]), cy = ligne(p[1]);
+      // les cases de l'anneau r + 1 sont à r pas au moins : au-delà du meilleur trouvé, inutile de chercher
+      for (let r = 0; r <= nx + ny && !(meilleur < (r - 1) * pas); r++)
+        for (let y = cy - r; y <= cy + r; y++) {
+          if (y < 0 || y >= ny) continue;
+          const bord = y === cy - r || y === cy + r;
+          for (let x = cx - r; x <= cx + r; x += bord || r === 0 ? 1 : 2 * r) {
+            if (x < 0 || x >= nx) continue;
+            for (const d of grille.get(y * nx + x) || []) {
+              if (pris[d[0]]) continue;
+              const e = dist(p, point(d));
+              // à égalité, l'ordre de la liste : le résultat ne dépend pas de la grille
+              if (e < meilleur || (e === meilleur && (d[0] < choix[0] || (d[0] === choix[0] && (d[1] < choix[1] || (d[1] === choix[1] && !d[2] && choix[2])))))) [meilleur, choix] = [e, d];
+            }
+          }
+        }
+      const [i, q, inverse] = choix, t = liste[i];
+      pris[i] = 1;
       let pts = t.points;
-      if (t.ferme && j) pts = [...pts.slice(j, -1), ...pts.slice(0, j), pts[j]];
+      if (t.ferme && q) pts = [...pts.slice(q, -1), ...pts.slice(0, q), pts[q]];
       else if (inverse) pts = [...pts].reverse();
       sortie.push({ ...t, points: pts });
       p = pts[pts.length - 1];
@@ -499,11 +560,30 @@
     return sortie;
   }
 
-  /** Les réglages d'un stylo dans leurs bornes ; un profil connu impose ses valeurs. */
+  const longueurDe = (pts) => pts.reduce((a, p, i) => a + (i ? dist(p, pts[i - 1]) : 0), 0);
+  /** Des traits déjà dans l'ordre du tracé : un trait qui commence à moins de « tol » de la fin du précédent le
+      prolonge, sans lever le stylo (moins de poses, moins de pâtés). */
+  function raccorder(traits, tol) {
+    const sortie = [];
+    for (const t of traits) {
+      const avant = sortie[sortie.length - 1];
+      if (avant && dist(avant.points[avant.points.length - 1], t.points[0]) <= tol) avant.points = [...avant.points, ...t.points], avant.ferme = false;
+      else sortie.push({ ...t, points: [...t.points] });
+    }
+    return sortie;
+  }
+  /** Les réglages d'un stylo dans leurs bornes. Ses vitesses (tracé, stylo levé, pose et levée) sont à lui ; levée,
+      appui, attente et largeur viennent de son profil, sauf « personnalisé ». */
   function reglages(s) {
-    const profil = PROFILS[s.profil] ? s.profil : 'personnalise', v = profil === 'personnalise' ? s : PROFILS[profil];
-    const lire = (k, arrondi) => Math.round(borner(Number(v[k]) || 0, BORNES[k]) * arrondi) / arrondi;
-    return { profil, vitesse: lire('vitesse', 1), levee: lire('levee', 100), appui: lire('appui', 100), attente: lire('attente', 1) };
+    const profil = PROFILS[s.profil] ? s.profil : 'personnalise', v = profil === 'personnalise' ? { ...PROFILS.personnalise, ...s } : PROFILS[profil];
+    const lire = (o, k, arrondi, defaut) => Math.round(borner(Number(o[k] ?? defaut) || 0, BORNES[k]) * arrondi) / arrondi;
+    return { profil, vitesse: lire(s, 'vitesse', 1, PROFILS[profil].vitesse), levee: lire(v, 'levee', 100), appui: lire(v, 'appui', 100), attente: lire(v, 'attente', 1),
+      largeur: lire(v, 'largeur', 100), trajet: lire(s, 'trajet', 1, F_TRAJET / 60), z: lire(s, 'z', 10, F_Z / 60) };
+  }
+  /** Les vitesses d'une allure pour un profil : { vitesse, trajet, z }. */
+  function allure(nom, profil) {
+    const a = ALLURES[nom] || ALLURES.normal, base = (PROFILS[profil] || PROFILS.personnalise).vitesse;
+    return { vitesse: Math.round(borner(base * a.tracé, BORNES.vitesse)), trajet: a.trajet, z: a.z };
   }
   /** Durée au format de PrusaSlicer, avec toujours les minutes, comme dans le contrat : « 1h 2m 3s », « 0m 9s ». */
   function dureeSlicer(secondes) {
@@ -530,15 +610,16 @@
     const b = boite(actifs.flatMap((s) => s.traits)), depart = [b.x0, b.y0];
     const plan = actifs.map((s, i) => {
       const r = reglages(s), bas = borner(Z_PAPIER - r.appui, [Z_MIN, Z_MAX]), haut = borner(Z_PAPIER + r.levee, [Z_MIN, Z_MAX]);
+      const fTrajet = Math.round(r.trajet * 60), fZ = Math.round(r.z * 60);
       const mouvements = [];
       let pos = depart, z = Z_PAPIER + SURVOL;
       const aller = (a, trace) => {
         const d = dist(pos, a);
-        mouvements.push({ de: pos, a, trace, duree: d / (trace ? r.vitesse : F_TRAJET / 60), longueur: trace ? d : 0 });
+        mouvements.push({ de: pos, a, trace, duree: d / (trace ? r.vitesse : r.trajet), longueur: trace ? d : 0 });
         pos = a;
       };
-      const hauteur = (zz, leve) => { mouvements.push({ de: pos, a: pos, z: zz, leve, duree: Math.abs(zz - z) / (F_Z / 60), longueur: 0 }); z = zz; };
-      for (const t of trier(s.traits, depart)) {
+      const hauteur = (zz, leve) => { mouvements.push({ de: pos, a: pos, z: zz, leve, duree: Math.abs(zz - z) / r.z, longueur: 0 }); z = zz; };
+      for (const t of raccorder(trier(s.traits.filter((x) => longueurDe(x.points) >= r.largeur), depart), r.largeur)) {
         aller(t.points[0], false);
         hauteur(bas, false);
         if (r.attente) mouvements.push({ de: pos, a: pos, attente: r.attente, duree: r.attente / 1000, longueur: 0 });
@@ -546,7 +627,9 @@
         hauteur(haut, true);
       }
       const somme = (k) => mouvements.reduce((x, m) => x + m[k], 0);
-      return { ...r, nom: nomPropre(s.nom, i), couleur: hex(s.couleur) || '000000', mouvements, longueur: somme('longueur'), duree: somme('duree') };
+      // la pression n'est écrite que si le stylo en a une : un fichier sans Q marche comme avant (contrat §1.4)
+      const pression = s.pression == null || s.pression === '' || !Number.isFinite(Number(s.pression)) ? null : Math.round(borner(Number(s.pression), BORNES.pression));
+      return { ...r, fTrajet, fZ, nom: nomPropre(s.nom, i), couleur: hex(s.couleur) || '000000', pression, mouvements, longueur: somme('longueur'), duree: somme('duree') };
     });
     const longueur = plan.reduce((x, s) => x + s.longueur, 0), duree = plan.reduce((x, s) => x + s.duree, 0), n = plan.length;
     if (!(longueur > 0)) return null;
@@ -562,19 +645,19 @@
     const progres = () => { dernier = pourcent(); lignes.push(`M73 P${dernier} R${Math.max(0, Math.ceil((duree - tempsFait) / 60 - 1e-9))}`); };
     progres();
     plan.forEach((s, i) => {
-      lignes.push(`M2021 S${i + 1} P${n} N"${s.nom}" C"${s.couleur}"`);
+      lignes.push(`M2021 S${i + 1} P${n} N"${s.nom}" C"${s.couleur}"` + (s.pression == null ? '' : ` Q${s.pression}`));
       let f = 0, ici = '';
       s.mouvements.forEach((m, k) => {
         tempsFait += m.duree;
         fait += m.longueur;
         if (m.attente) lignes.push(`G4 P${m.attente}`);
         else if (m.z != null) {
-          lignes.push(`G1 Z${f2(m.z)} F${F_Z}`);
-          f = F_Z;
+          lignes.push(`G1 Z${f2(m.z)} F${s.fZ}`);
+          f = s.fZ;
           if (m.leve && k < s.mouvements.length - 1 && pourcent() >= dernier + 5) progres();
         } else {
           const xy = `X${f2(m.a[0])} Y${f2(m.a[1])}`, fv = s.vitesse * 60;
-          if (!m.trace) { lignes.push(`G0 ${xy} F${F_TRAJET}`); f = F_TRAJET; }
+          if (!m.trace) { lignes.push(`G0 ${xy} F${s.fTrajet}`); f = s.fTrajet; }
           else if (xy !== ici) { lignes.push(`G1 ${xy}` + (f !== fv ? ` F${fv}` : '')); f = fv; }
           ici = xy;
         }
@@ -583,6 +666,332 @@
     });
     lignes.push('M2022');
     return { texte: lignes.join('\n') + '\n', plan: { boite: b, stylos: plan, longueur, duree } };
+  }
+
+  /* ---------- Objets de l'éditeur : bloc de texte, SVG, photo ---------- */
+  // Un objet : { id, type, x, y (centre, mm du cadre), echelle, angle (degrés, sens des aiguilles d'une montre), stylo,
+  // cache } ; sa forme : ses traits dans son propre repère (mm, y vers le haut, centrés), avec sa largeur et sa hauteur.
+
+  /** Du repère de l'objet au cadre : échelle, rotation autour de son centre, déplacement. */
+  function matriceObjet(o) {
+    const a = -(Number(o.angle) || 0) * Math.PI / 180, e = Number(o.echelle) || 1;
+    return [Math.cos(a) * e, Math.sin(a) * e, -Math.sin(a) * e, Math.cos(a) * e, Number(o.x) || 0, Number(o.y) || 0];
+  }
+  /** Les quatre coins de l'objet dans le cadre (bas gauche, bas droit, haut droit, haut gauche). */
+  function coinsObjet(o, f) {
+    const m = matriceObjet(o), l = f.l / 2, h = f.h / 2;
+    return [[-l, -h], [l, -h], [l, h], [-l, h]].map((p) => appliquer(m, p));
+  }
+  /** La boîte de l'objet tourné, dans le cadre. */
+  const boiteObjet = (o, f) => boite([{ points: coinsObjet(o, f) }]);
+  /** L'objet tient-il dans la zone ? */
+  const dansZone = (o, f, z) => { const b = boiteObjet(o, f); return b.x0 >= z.x0 - 1e-9 && b.y0 >= z.y0 - 1e-9 && b.x1 <= z.x1 + 1e-9 && b.y1 <= z.y1 + 1e-9; };
+
+  // des traits mis au centre de leur boîte (ou de « boite »), y retourné s'il le faut
+  function centrer(traits, retourner, b = boite(traits)) {
+    if (!b) return { traits: [], l: 0, h: 0 };
+    const cx = (b.x0 + b.x1) / 2, cy = (b.y0 + b.y1) / 2;
+    return { traits: traits.map((t) => ({ ...t, points: t.points.map(([x, y]) => [x - cx, retourner ? cy - y : y - cy]) })), l: b.x1 - b.x0, h: b.y1 - b.y0 };
+  }
+  const compterPoints = (traits) => traits.reduce((n, t) => n + t.points.length, 0);
+  function verifierLimites(traits) {
+    if (traits.length > LIMITES.traits) throw new Limite('traits');
+    if (compterPoints(traits) > LIMITES.points) throw new Limite('points');
+  }
+  /** La forme d'un SVG lu (lireSvg) : à sa taille réelle, couleurs gardées. */
+  const formeSvg = (lu) => centrer(lu.traits, true);
+  /** La forme d'un bloc de texte : les lignes tapées, la hauteur des capitales en mm. */
+  function formeTexte(chaine, { hauteur = 8, interligne = 1.6, alignement = 'gauche' } = {}) {
+    const traits = texte(chaine, { hauteur, interligne, alignement, sansRetour: true }, { x0: 0, y0: -1e6, x1: 1e6, y1: 0 });
+    verifierLimites(traits);
+    return centrer(traits, false);
+  }
+
+  /* Photo ou dessin (PNG, JPEG) en traits. img : { w, h, gris } (un octet par pixel, ligne par ligne, 0 = noir), déjà
+     ramenée à 1 000 pixels de côté au plus par la page. */
+  const PHOTO_COTE = 100; // mm du plus grand côté, avant l'échelle de l'objet
+
+  // Carrés mobiles : contours fermés des zones plus sombres que le seuil, le point placé où le gris passe le seuil.
+  // Les deux coins sombres d'un carré en diagonale restent séparés.
+  const CAS = [[], [['L', 'B']], [['B', 'R']], [['L', 'R']], [['T', 'R']], [['L', 'B'], ['T', 'R']], [['T', 'B']], [['T', 'L']],
+    [['L', 'T']], [['T', 'B']], [['L', 'T'], ['B', 'R']], [['T', 'R']], [['L', 'R']], [['B', 'R']], [['L', 'B']], []];
+  function contours(img, seuil) {
+    const { w, h, gris } = img, W = w + 2, H = h + 2;
+    const val = (x, y) => (x < 0 || y < 0 || x >= w || y >= h ? 255 : gris[y * w + x]); // bord clair : tout se ferme
+    const voisin1 = new Int32Array(2 * W * H).fill(-1), voisin2 = new Int32Array(2 * W * H).fill(-1);
+    const cleH = (x, y) => 2 * ((y + 1) * W + x + 1), cleV = (x, y) => 2 * ((y + 1) * W + x + 1) + 1;
+    const lier = (a, b) => {
+      if (voisin1[a] < 0) voisin1[a] = b; else voisin2[a] = b;
+      if (voisin1[b] < 0) voisin1[b] = a; else voisin2[b] = a;
+    };
+    for (let y = -1; y < h; y++) for (let x = -1; x < w; x++) {
+      const cas = (val(x, y) < seuil) * 8 + (val(x + 1, y) < seuil) * 4 + (val(x + 1, y + 1) < seuil) * 2 + (val(x, y + 1) < seuil);
+      if (cas === 0 || cas === 15) continue;
+      const a = { T: cleH(x, y), B: cleH(x, y + 1), L: cleV(x, y), R: cleV(x + 1, y) };
+      for (const [p, q] of CAS[cas]) lier(a[p], a[q]);
+    }
+    const point = (k) => {
+      const v = k & 1, c = k >> 1, x = (c % W) - 1, y = Math.floor(c / W) - 1;
+      const a = val(x, y), b = v ? val(x, y + 1) : val(x + 1, y), t = a === b ? 0.5 : borner((seuil - 0.5 - a) / (b - a), [0, 1]);
+      return v ? [x + 0.5, y + t + 0.5] : [x + t + 0.5, y + 0.5]; // pixels à leur centre
+    };
+    const vu = new Uint8Array(2 * W * H), traits = [];
+    let points = 0;
+    for (let k0 = 0; k0 < voisin1.length; k0++) {
+      if (voisin1[k0] < 0 || vu[k0]) continue;
+      const pts = [];
+      let avant = -1, k = k0;
+      while (k >= 0 && !vu[k]) {
+        vu[k] = 1;
+        pts.push(point(k));
+        const suite = voisin1[k] !== avant ? voisin1[k] : voisin2[k];
+        [avant, k] = [k, suite];
+      }
+      pts.push(pts[0]);
+      const net = simplifier(lisser(pts, true, 3), 0.5), b = boite([{ points: net }]);
+      if (net.length < 4 || (b.x1 - b.x0 < 2 && b.y1 - b.y0 < 2)) continue; // une poussière
+      traits.push({ points: net, ferme: true });
+      points += net.length;
+      if (traits.length > LIMITES.traits) throw new Limite('traits');
+      if (points > LIMITES.points) throw new Limite('points');
+    }
+    return traits;
+  }
+  // Les points d'une image vont en escalier : une moyenne glissante sur rayon points les lisse, pour que le stylo suive
+  // la courbe et pas les marches (les bouts d'une ligne ouverte restent : elle se raccorde à ses voisines)
+  function lisser(pts, ferme, rayon = 2) {
+    const n = ferme ? pts.length - 1 : pts.length;
+    if (n < 5) return pts;
+    const sortie = [];
+    for (let i = 0; i < n; i++) {
+      if (!ferme && (i === 0 || i === n - 1)) { sortie.push(pts[i]); continue; }
+      let sx = 0, sy = 0, c = 0;
+      for (let k = -rayon; k <= rayon; k++) {
+        const j = ferme ? (i + k + n) % n : i + k;
+        if (j < 0 || j >= n) continue;
+        sx += pts[j][0]; sy += pts[j][1]; c++;
+      }
+      sortie.push([sx / c, sy / c]);
+    }
+    if (ferme) sortie.push(sortie[0]);
+    return sortie;
+  }
+  // Douglas-Peucker : les points à moins de tol de la ligne qui les remplace sont ôtés
+  function simplifier(pts, tol) {
+    if (pts.length < 3) return pts;
+    const garder = new Uint8Array(pts.length), pile = [[0, pts.length - 1]];
+    garder[0] = garder[pts.length - 1] = 1;
+    while (pile.length) {
+      const [a, b] = pile.pop();
+      let loin = -1, k = -1;
+      for (let i = a + 1; i < b; i++) { const d = ecart(pts[i], pts[a], pts[b]); if (d > loin) [loin, k] = [d, i]; }
+      if (loin > tol) { garder[k] = 1; pile.push([a, k], [k, b]); }
+    }
+    return pts.filter((_, i) => garder[i]);
+  }
+  // Hachures : lignes parallèles (angle en degrés, écart en pixels) là où l'image est plus sombre que le seuil
+  function hachures(img, seuil, ecartPx, angle) {
+    const { w, h, gris } = img, a = angle * Math.PI / 180, d = [Math.cos(a), Math.sin(a)], n = [-Math.sin(a), Math.cos(a)];
+    const R = Math.hypot(w, h) / 2, pas = 0.5, traits = [];
+    let points = 0;
+    const noir = (x, y) => x >= 0 && y >= 0 && x < w && y < h && gris[Math.floor(y) * w + Math.floor(x)] < seuil;
+    for (let k = -Math.floor(R / ecartPx); k <= R / ecartPx; k++) {
+      let debut = null, avant = null;
+      for (let u = -R; u <= R + pas; u += pas) {
+        const p = [w / 2 + n[0] * k * ecartPx + d[0] * u, h / 2 + n[1] * k * ecartPx + d[1] * u], sombre = noir(p[0], p[1]);
+        if (sombre && !debut) debut = p;
+        if (!sombre && debut) { traits.push({ points: [debut, avant], ferme: false }); debut = null; points += 2; }
+        avant = p;
+      }
+      if (traits.length > LIMITES.traits) throw new Limite('traits');
+    }
+    return traits.filter((t) => dist(t.points[0], t.points[1]) > 1e-9);
+  }
+  /* Détourage : le blanc (ou presque) du fond est retiré. Le seuil part de celui d'Otsu (il sépare le mieux le
+     clair du sombre), borné pour qu'une page presque vide ne prenne pas son papier pour de l'encre. */
+  function seuilAuto(gris) {
+    const histo = new Float64Array(256);
+    for (const v of gris) histo[v]++;
+    let total = gris.length, somme = 0, sommeB = 0, poidsB = 0, meilleur = 0, seuil = 128;
+    for (let v = 0; v < 256; v++) somme += v * histo[v];
+    for (let v = 0; v < 256; v++) {
+      poidsB += histo[v];
+      if (!poidsB) continue;
+      const poidsF = total - poidsB;
+      if (!poidsF) break;
+      sommeB += v * histo[v];
+      const ecartV = poidsB * poidsF * (sommeB / poidsB - (somme - sommeB) / poidsF) ** 2;
+      if (ecartV > meilleur) [meilleur, seuil] = [ecartV, v + 1];
+    }
+    return borner(seuil, [60, 230]);
+  }
+  /** La boîte de l'encre (pixels plus sombres que seuil), avec une marge : le fond autour est retiré. null : rien. */
+  function boiteEncre(img, seuil, marge = 2) {
+    let x0 = Infinity, y0 = Infinity, x1 = -1, y1 = -1;
+    for (let y = 0; y < img.h; y++) for (let x = 0; x < img.w; x++) if (img.gris[y * img.w + x] < seuil) {
+      if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
+    }
+    if (x1 < 0) return null;
+    return { x: Math.max(0, x0 - marge), y: Math.max(0, y0 - marge), w: Math.min(img.w, x1 + marge + 1) - Math.max(0, x0 - marge), h: Math.min(img.h, y1 + marge + 1) - Math.max(0, y0 - marge) };
+  }
+  /** L'amincissement de Zhang et Suen : chaque trait d'encre réduit à une ligne d'un pixel, au milieu. Rend le
+      squelette (1 = trait), sur l'image bordée d'un pixel blanc (largeur w + 2). */
+  // les 8 voisins (N, NE, E, SE, S, SO, O, NO) et ceux qui se touchent entre eux
+  const VOISINS = [[0, -1], [1, -1], [1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0], [-1, -1]];
+  const TOUCHE = VOISINS.map((a) => VOISINS.map((c) => Math.max(Math.abs(a[0] - c[0]), Math.abs(a[1] - c[1])) === 1));
+  function unGroupe(presents) {
+    const vu = new Set([presents[0]]), pile = [presents[0]];
+    while (pile.length) { const a = pile.pop(); for (const c of presents) if (!vu.has(c) && TOUCHE[a][c]) { vu.add(c); pile.push(c); } }
+    return vu.size === presents.length;
+  }
+  function squelette(img, seuil) {
+    const { w, h, gris } = img, W = w + 2, b = new Uint8Array(W * (h + 2));
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) b[(y + 1) * W + x + 1] = gris[y * w + x] < seuil ? 1 : 0;
+    const V = [-W, -W + 1, 1, W + 1, W, W - 1, -1, -W - 1]; // p2 à p9, dans le sens des aiguilles d'une montre
+    const peut = (i, passe) => {
+      const p = V.map((d) => b[i + d]), n = p.reduce((a, v) => a + v, 0);
+      if (n < 2 || n > 6) return false;
+      let a = 0;
+      for (let q = 0; q < 8; q++) if (!p[q] && p[(q + 1) % 8]) a++;
+      if (a !== 1) return false;
+      const [p2, , p4, , p6, , p8] = p;
+      return passe ? !(p2 && p4 && p8) && !(p2 && p6 && p8) : !(p2 && p4 && p6) && !(p4 && p6 && p8);
+    };
+    const marque = new Uint8Array(b.length);
+    let cand = [], passe = 0, vides = 0;
+    for (let i = 0; i < b.length; i++) if (b[i] && (!b[i - W] || !b[i + 1] || !b[i + W] || !b[i - 1])) cand.push(i);
+    while (vides < 2 && cand.length) {
+      const retirer = cand.filter((i) => b[i] && peut(i, passe));
+      for (const i of retirer) b[i] = 0;
+      // à revoir : les candidats encore là, et l'encre que les pixels retirés viennent de découvrir
+      const suite = [];
+      for (const i of cand) if (b[i] && !marque[i]) { marque[i] = 1; suite.push(i); }
+      for (const i of retirer) for (const d of V) { const j = i + d; if (b[j] && !marque[j]) { marque[j] = 1; suite.push(j); } }
+      for (const i of suite) marque[i] = 0;
+      vides = retirer.length ? 0 : vides + 1;
+      passe ^= 1;
+      cand = suite;
+    }
+    // les marches d'escalier : un pixel en coin (deux voisins à angle droit) dont les voisins restent reliés sans lui
+    // est de trop ; il ferait croire à un croisement et couperait la ligne en miettes
+    for (let i = 0; i < b.length; i++) {
+      if (!b[i]) continue;
+      const presents = [0, 1, 2, 3, 4, 5, 6, 7].filter((q) => b[i + V[q]]);
+      if (presents.length >= 2 && [[0, 2], [2, 4], [4, 6], [6, 0]].some(([a, c]) => b[i + V[a]] && b[i + V[c]]) && unGroupe(presents)) b[i] = 0;
+    }
+    return { b, W };
+  }
+  // Le squelette en lignes : d'un bout ou d'un croisement à l'autre, puis les boucles qui restent
+  function lignesDuSquelette({ b, W }) {
+    const V = [-W, -W + 1, 1, W + 1, W, W - 1, -1, -W - 1];
+    const degre = (i) => V.reduce((a, d) => a + b[i + d], 0), vu = new Uint8Array(b.length), faits = new Set(), lignes = [];
+    const pt = (i) => [(i % W) - 1 + 0.5, Math.floor(i / W) - 1 + 0.5];
+    const marcher = (depart, premier) => {
+      const pts = [pt(depart)];
+      let avant = depart, i = premier;
+      for (;;) {
+        pts.push(pt(i));
+        if (degre(i) !== 2 || i === depart) break;
+        vu[i] = 1;
+        const suite = V.map((d) => i + d).find((j) => b[j] && j !== avant && (!vu[j] || j === depart));
+        if (suite === undefined) break;
+        [avant, i] = [i, suite];
+      }
+      return pts;
+    };
+    for (let n = 0; n < b.length; n++) {
+      if (!b[n] || degre(n) === 2) continue;
+      for (const d of V) {
+        const q = n + d;
+        if (!b[q] || vu[q]) continue;
+        if (degre(q) !== 2) { const cle = Math.min(n, q) + ':' + Math.max(n, q); if (faits.has(cle)) continue; faits.add(cle); }
+        lignes.push(marcher(n, q));
+      }
+    }
+    for (let n = 0; n < b.length; n++) if (b[n] && !vu[n] && degre(n) === 2) {
+      vu[n] = 1;
+      const suite = V.map((d) => n + d).find((j) => b[j] && !vu[j]);
+      if (suite !== undefined) { const pts = marcher(n, suite); pts.push(pts[0]); lignes.push(pts); }
+    }
+    return lignes;
+  }
+  function traitsDuSquelette(img, seuil) {
+    const traits = [];
+    let points = 0;
+    for (const l of lignesDuSquelette(squelette(img, seuil))) {
+      const boucle = l.length > 3 && l[0][0] === l[l.length - 1][0] && l[0][1] === l[l.length - 1][1];
+      const net = simplifier(lisser(l, boucle, 5), 0.8), ferme = boucle; // 57 % des virages dans le bon sens sans lissage, 100 % ainsi
+      if (net.reduce((a, p, i) => a + (i ? dist(p, net[i - 1]) : 0), 0) < 2) continue; // un brin de moins de 2 pixels
+      traits.push({ points: net, ferme });
+      points += net.length;
+      if (traits.length > LIMITES.traits) throw new Limite('traits');
+      if (points > LIMITES.points) throw new Limite('points');
+    }
+    return traits;
+  }
+  /** La façon de tracer une image, choisie d'après l'épaisseur moyenne de son encre (surface ÷ longueur du milieu) :
+      un dessin au trait (traits de 3 % de l'image au plus, 3 mm à la taille d'origine) est tracé par son milieu
+      (« trait »), des formes pleines par leur tour (« contours »). */
+  function modeAuto(img, seuil) {
+    let encre = 0;
+    for (const v of img.gris) if (v < seuil) encre++;
+    const { b } = squelette(img, seuil), milieu = b.reduce((a, v) => a + v, 0);
+    if (!milieu) return 'contours';
+    const epaisseur = encre / milieu * PHOTO_COTE / Math.max(img.w, img.h);
+    return epaisseur <= 3 ? 'trait' : 'contours';
+  }
+  /** La forme d'une image : { mode: trait, contours ou hachures (auto : choisi par modeAuto), seuil (0 à 255 : plus clair,
+      c'est du fond), ecart (mm sur la feuille), angle des hachures (degrés) }, pour un objet d'échelle « echelle ».
+      Son cadre est celui de l'image. Rend aussi le mode retenu. */
+  function formePhoto(img, { mode = 'auto', seuil = 128, ecart = 1, angleHachures = 45 } = {}, echelle = 1) {
+    if (!(img.w > 0 && img.h > 0)) return { traits: [], l: 0, h: 0, mode };
+    const k = PHOTO_COTE / Math.max(img.w, img.h), s = borner(Number(seuil) || 128, [1, 255]); // mm par pixel, avant l'échelle
+    const retenu = mode === 'auto' ? modeAuto(img, s) : mode;
+    const traits = retenu === 'hachures' ? hachures(img, s, Math.max(0.5, borner(Number(ecart) || 1, [0.3, 10]) / echelle / k), Number(angleHachures) || 0)
+      : retenu === 'trait' ? traitsDuSquelette(img, s) : contours(img, s);
+    const enMm = traits.map((t) => ({ ...t, points: t.points.map(([x, y]) => [x * k, y * k]) }));
+    return { ...centrer(enMm, true, { x0: 0, y0: 0, x1: img.w * k, y1: img.h * k }), mode: retenu };
+  }
+
+  /** Tout le tracé de la feuille, sans DOM : appelé par le fil de calcul (stylo-calcul.js) ou, sans lui, par la page.
+      entree : orientation, objets (de l'éditeur, dans l'ordre des calques), attribution (couleur d'un SVG → id du
+      stylo), stylos ({ id, nom, couleur, profil, vitesse, levee, appui, attente }), genere_par ; formes : id de
+      l'objet → sa forme. Rend { resultat (celui de fichier), coupe, trop } ; trop : plus de points que LIMITES.points
+      sur toute la feuille (rien n'est calculé). */
+  function composer({ orientation, objets = [], attribution = {}, stylos, genere_par }, formes) {
+    const z = cadre(orientation).zone, traits = [], ids = stylos.map((s) => s.id);
+    const stylo = (id) => (ids.includes(id) ? id : ids[0]);
+    let points = 0;
+    for (const o of objets) {
+      const f = formes.get(o.id);
+      if (o.cache || !f) continue;
+      const m = matriceObjet(o);
+      for (const t of f.traits) {
+        traits.push({ points: t.points.map((p) => appliquer(m, p)), ferme: t.ferme, stylo: stylo(o.type === 'svg' ? attribution[t.couleur] : o.stylo) });
+        points += t.points.length;
+      }
+    }
+    if (points > LIMITES.points) return { resultat: null, coupe: false, trop: true };
+    const { traits: dedans, coupe } = couper(traits, z), par = new Map(ids.map((id) => [id, []]));
+    for (const x of dedans) par.get(x.stylo).push({ points: x.points.map((q) => versFeuille(orientation, q)), ferme: x.ferme });
+    return { resultat: fichier({ orientation, genere_par, stylos: stylos.map((s) => ({ ...s, traits: par.get(s.id) })) }), coupe, trop: false };
+  }
+
+  /* ---------- Projet (.pfstylo, et l'état gardé dans la page) ---------- */
+  const PROJET_VERSION = 1;
+  /** Un projet relu (fichier ou état gardé), vérifié : JSON, format, version, objets et stylos bien formés. Rend le
+      projet, ou lève une Error dont le message dit pourquoi (« format », « version », « contenu »). */
+  function lireProjet(texteProjet) {
+    let p;
+    try { p = typeof texteProjet === 'string' ? JSON.parse(texteProjet) : texteProjet; } catch { throw new Error('format'); }
+    if (!p || p.format !== 'pfstylo') throw new Error('format');
+    if (p.version !== PROJET_VERSION) throw new Error('version');
+    const nombre = (v) => Number.isFinite(v);
+    const okObjet = (o) => o && ['texte', 'svg', 'photo'].includes(o.type) && nombre(o.id) && nombre(o.x) && nombre(o.y) && nombre(o.echelle) && o.echelle > 0 && nombre(o.angle)
+      && (o.type === 'texte' ? typeof o.texte === 'string' : typeof o.contenu === 'string' && p.contenus && typeof p.contenus[o.contenu] === 'object');
+    const okStylo = (s) => s && nombre(s.id) && typeof s.nom === 'string' && /^[0-9A-F]{6}$/i.test(s.couleur);
+    if (!Array.isArray(p.objets) || !p.objets.every(okObjet) || !Array.isArray(p.stylos) || !p.stylos.length || p.stylos.length > STYLOS_MAX || !p.stylos.every(okStylo)) throw new Error('contenu');
+    return { ...p, orientation: p.orientation === 'paysage' ? 'paysage' : 'portrait', attribution: p.attribution && typeof p.attribution === 'object' ? p.attribution : {}, contenus: p.contenus || {} };
   }
 
   /** Le firmware relié a-t-il le mode stylo ? Lit « firmware » de /api/version (project_version_full) : une version
@@ -599,7 +1008,9 @@
   }
 
   globalThis.StyloGeo = {
-    FEUILLE, ZONE, MARGE, MARGE_HAUT, PROFILS, BORNES, STYLOS_MAX, STYLO_FIRMWARE_MIN, Z_MIN, Z_MAX, F_TRAJET, F_Z,
+    FEUILLE, ZONE, MARGE, MARGE_HAUT, PROFILS, BORNES, PRESSION, ALLURES, allure, raccorder, lisser, STYLOS_MAX, STYLO_FIRMWARE_MIN, Z_MIN, Z_MAX, F_TRAJET, F_Z, LIMITES, Limite, composer,
+    matriceObjet, coinsObjet, boiteObjet, dansZone, formeSvg, formeTexte, formePhoto, contours, hachures, simplifier, lireProjet, PROJET_VERSION, PHOTO_COTE,
+    seuilAuto, boiteEncre, squelette, modeAuto,
     mul, appliquer, lireTransform, enMm, matriceDocument, analyserD, aplatir, hex, lireSvg,
     cadre, versFeuille, boite, placer, couper, texte, largeurTexte, trier, reglages, dureeSlicer, fichier, firmwareStylo,
   };

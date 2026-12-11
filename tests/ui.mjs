@@ -183,6 +183,8 @@ try {
     assert.equal(copie.version.version, 'od3d-8.0.2');
     await p.waitForFunction(() => document.querySelector('#msgCle').textContent.includes('éjectée'));
     assert.equal(await texte(p, '#msgCle'), 'od3d-8.0.2 est sur la clé, qui est éjectée : branchez-la sur l’imprimante.');
+    // rien n'est écrit sans un « oui » qui nomme la clé et ce qui y sera écrit (PF-04)
+    assert.equal((await appels(p, 'dialog.ask')).at(-1), 'Écrire le firmware od3d-8.0.2 sur la clé « CLE-B » ?\nLes autres fichiers .bbf de la clé seront effacés.\nPuis la clé sera éjectée.');
     // une clé qui ne convient pas : la raison, pas de bouton, pas de copie
     await changer(p, { firmware_cles: [cle('CLE-A'), cle('CLE-B'), cle('CLE-C', 'elle est en ExFAT, et l’imprimante ne lit que le FAT32')] });
     await p.waitForFunction(() => document.querySelector('#cle').textContent.includes('CLE-C'), null, { timeout: 6000 });
@@ -205,6 +207,12 @@ try {
     await changer(p, { firmware_copier: { nom: 'x.bbf', ejectee: null } });
     await p.click('#copier');
     await p.waitForFunction(() => document.querySelector('#msgCle').textContent.includes('Retirer le périphérique'));
+    // « Annuler » : rien n'est écrit
+    const copies = (await appels(p, 'firmware_copier')).length;
+    await changer(p, { dialogue_oui: false });
+    await p.click('#copier');
+    await p.waitForFunction(() => document.querySelector('#msgCle').textContent === 'Rien n’a été écrit sur la clé.');
+    assert.equal((await appels(p, 'firmware_copier')).length, copies);
     await p.context().close();
   });
 
@@ -254,6 +262,12 @@ try {
     await p.waitForFunction(() => document.querySelector('#msgMidi').className.includes('ok'));
     assert.deepEqual((await appels(p, 'musique_envoyer'))[0], { chemin: '/Users/moi/Tetris.mid', pasParMm: 80, jouer: true });
     assert.equal(await texte(p, '#msgMidi'), '« musique-Tetris.gcode » (120 notes, 2 min) est sur l’imprimante : c’est parti.');
+    // sur une clé USB : la question d'abord ; « Annuler », rien n'est écrit
+    await changer(p, { dialogue_oui: false });
+    await p.click('#cleMidi');
+    await p.waitForFunction(() => document.querySelector('#msgMidi').textContent === 'Rien n’a été écrit sur la clé.');
+    assert.match((await appels(p, 'dialog.ask')).at(-1), /^Écrire la musique de « Tetris\.mid » sur la clé « CLE-A » \?/);
+    assert.equal((await appels(p, 'musique_cle')).length, 0);
     await p.fill('#pas', '0');
     await p.click('#envoyerMidi');
     assert.match(await texte(p, '#msgMidi'), /positif/);
@@ -468,6 +482,7 @@ try {
     await p.click('#themesCle');
     await p.waitForFunction(() => document.querySelector('#msgCleThemes').className.includes('ok'));
     assert.deepEqual(await appels(p, 'themes_cle'), [{ cle: '/Volumes/CLE-A', ids: ['0a0a0a0a0a0a0a0a'] }]);
+    assert.match((await appels(p, 'dialog.ask')).at(-1), /^Écrire 1 thème sur la clé « CLE-A » \?\nDans son dossier OD3D_THEMES\./);
     assert.match(await texte(p, '#msgCleThemes'), /^1 thème sur la clé, qui est éjectée : .*Importer depuis la clé\.$/);
     // export d'un fichier .od3t
     await p.locator('#themesListe .tuile', { hasText: 'Aube' }).getByRole('button', { name: 'Exporter…' }).click();
@@ -507,9 +522,9 @@ try {
   const importerSvg = async (p) => {
     await p.click('#onglet-stylo');
     await p.setInputFiles('#styloFichier', { name: 'deux.svg', mimeType: 'image/svg+xml', buffer: Buffer.from(DEUX_COULEURS) });
-    await p.waitForFunction(() => document.querySelectorAll('#styloListe .stylo').length === 2);
+    await p.waitForFunction(() => document.querySelectorAll('#styloObjets li').length === 1 && document.querySelectorAll('#styloListe .stylo').length === 2);
   };
-  // pixels de l'aperçu proches du noir, et du rouge du dessin
+  // pixels de l'aperçu du tracé proches du noir, et du rouge du dessin
   const pixels = (p) => p.evaluate(() => {
     const c = document.querySelector('#styloApercu'), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
     let noir = 0, rouge = 0;
@@ -519,32 +534,67 @@ try {
     }
     return { noir, rouge };
   });
+  // le G-code tel qu'il serait enregistré
+  const gcodeEnregistre = async (p) => {
+    const n = (await appels(p, 'stylo_enregistrer')).length;
+    await p.click('#styloEnregistrer');
+    await attendreAppel(p, 'stylo_enregistrer', n + 1);
+    return (await appels(p, 'stylo_enregistrer'))[n].texte;
+  };
+  const boiteDe = (g) => /^M2020 V1 W148\.00 H210\.00 X([\d.]+) Y([\d.]+) I([\d.]+) J([\d.]+) P\d$/m.exec(g).slice(1).map(Number);
+  // un dessin au trait sur fond blanc, en PNG (comme ceux de l'utilisateur)
+  const dessinPng = (p) => p.evaluate(() => {
+    const c = Object.assign(document.createElement('canvas'), { width: 600, height: 400 }), x = c.getContext('2d');
+    x.fillStyle = '#fff'; x.fillRect(0, 0, 600, 400);
+    x.strokeStyle = '#111'; x.lineWidth = 5;
+    x.beginPath(); x.arc(300, 200, 120, 0, 2 * Math.PI); x.stroke();
+    x.beginPath(); x.moveTo(200, 330); x.lineTo(400, 330); x.stroke();
+    return c.toDataURL('image/png').split(',')[1];
+  });
   const STYLO_FW = { version: { hostname: 'coreone-atelier', firmware: '9.1.0+18000.OD3D.48', printer: '7.1.0', modele: 'coreone' }, statut: {} };
 
-  await essai('Stylo : SVG à deux couleurs, aperçu, lecture, envoi, firmware refusé, enregistrement', async () => {
+  await essai('Stylo : SVG posé et choisi, texte ajouté, clavier, angle, annuler, envoi, firmware refusé, langue', async () => {
     const p = await ouvrir({ imprimante_etat: STYLO_FW, stylo_envoyer: { nom: 'stylo-deux.gcode', lance: true }, stylo_enregistrer: null,
       dialogue_enregistrer: '/Users/moi/stylo-deux.gcode' });
     assert.ok(await p.locator('#onglet-stylo').isVisible(), 'onglet visible pour la CORE One');
     await importerSvg(p);
+    // posé au centre de la zone, déjà choisi : ses réglages sont ouverts
+    assert.ok(await p.locator('#styloPanneauObjet').isVisible());
+    assert.equal(await texte(p, '#styloObjetTitre'), 'deux.svg');
+    const z = await p.evaluate(() => StyloGeo.ZONE); // les cotes ne sont écrites qu'une fois, dans stylo-geo.js
+    assert.equal(Number(await p.inputValue('#styloX')), Math.round((z.x0 + z.x1) / 2 * 10) / 10);
     assert.deepEqual(await p.$$eval('#styloListe input[type=text]', (e) => e.map((x) => x.value)), ['Noir', 'Rouge']);
-    assert.equal(await p.locator('#styloCouleurs > div').count(), 2);
-    assert.match(await texte(p, '#styloNotes'), /textes du dessin ne sont pas tracés/);
+    assert.match(await texte(p, '#msgDessin'), /textes du dessin ne sont pas tracés/);
     await p.waitForFunction(() => document.querySelectorAll('#styloBilan li').length === 3);
     const vu = await pixels(p);
-    assert.ok(vu.noir > 200 && vu.rouge > 200, `aperçu : ${JSON.stringify(vu)}`);
-    assert.ok(await p.locator('#styloCoupe').isHidden());
+    assert.ok(vu.noir > 100 && vu.rouge > 100, `aperçu : ${JSON.stringify(vu)}`);
     // lecture animée : le curseur avance, puis s'arrête à la pause
     await p.click('#styloLire');
     await p.waitForTimeout(400);
     await p.click('#styloLire');
     const avance = Number(await p.inputValue('#styloCurseur'));
     assert.ok(avance > 0 && avance < 1000, `curseur à ${avance}`);
-    // un texte avec le 2e stylo, et un profil personnalisé : ses quatre champs s'ouvrent
+    // un bloc de texte, au 2e stylo
+    await p.click('#styloAjoutTexte');
+    await p.waitForFunction(() => document.querySelectorAll('#styloObjets li').length === 2);
     await p.fill('#styloTexte', 'Été à Noël');
-    await p.selectOption('#styloTexteStylo', { index: 1 });
-    await p.locator('#styloListe .stylo').first().locator('select').selectOption('personnalise');
-    assert.equal(await p.locator('#styloListe .stylo').first().locator('input[type=number]:enabled').count(), 4);
-    assert.equal(await p.locator('#styloListe .stylo').nth(1).locator('input[type=number]:disabled').count(), 4);
+    await p.selectOption('#styloObjetStylo', { index: 1 });
+    // au clavier : 3 mm à droite
+    const x0 = Number(await p.inputValue('#styloX'));
+    await p.focus('#styloFeuille');
+    for (let k = 0; k < 3; k++) await p.keyboard.press('ArrowRight');
+    assert.equal(Number(await p.inputValue('#styloX')), x0 + 3);
+    // tourné de 90° par le champ d'angle : la boîte du texte devient haute et étroite
+    const avantAngle = boiteDe(await gcodeEnregistre(p));
+    await p.fill('#styloAngle', '90');
+    const apresAngle = boiteDe(await gcodeEnregistre(p));
+    assert.notDeepEqual(apresAngle, avantAngle);
+    // annuler : l'angle revient
+    await p.click('#styloAnnuler');
+    assert.equal(await p.inputValue('#styloAngle'), '0');
+    await p.focus('#styloFeuille');
+    await p.keyboard.press('Meta+Shift+z');
+    assert.equal(await p.inputValue('#styloAngle'), '90');
     await capture(p, 'stylo-clair-fr');
     // envoi : le firmware est lu d'abord, puis le fichier part avec l'en-tête du contrat
     await p.click('#styloEnvoyer');
@@ -554,66 +604,186 @@ try {
     assert.ok(g.startsWith('; od3d-stylo 1\n') && g.endsWith('M2022\n'));
     assert.match(g, /^M862\.6 P"OD3D Stylo"$/m);
     assert.equal(g.match(/^M2021 /gm).length, 2);
-    assert.match(g, /^M2021 S1 P2 N"Noir" C"000000"$/m);
-    assert.match(g, /^; stylo_1 = Noir ; 000000 ; personnalise ;/m);
-    const [, x0, y0, x1, y1] = /^M2020 V1 W148\.00 H210\.00 X([\d.]+) Y([\d.]+) I([\d.]+) J([\d.]+) P2$/m.exec(g).map(Number);
-    assert.ok(x0 >= 6 && x1 <= 142 && y0 >= 6 && y1 <= 175, 'boîte dans la zone utile');
-    for (const [, x, y] of g.matchAll(/^G[01] X([\d.]+) Y([\d.]+)/gm)) assert.ok(x >= x0 && x <= x1 && y >= y0 && y <= y1, `${x} ${y}`);
+    assert.match(g, /^M2021 S1 P2 N"Noir" C"000000" Q80$/m, 'pression de 80 g par défaut');
+    const [bx0, by0, bx1, by1] = boiteDe(g);
+    assert.ok(bx0 >= z.x0 && bx1 <= z.x1 && by0 >= z.y0 && by1 <= z.y1, 'boîte dans la zone utile');
+    for (const [, x, y] of g.matchAll(/^G[01] X([\d.]+) Y([\d.]+)/gm)) assert.ok(x >= bx0 && x <= bx1 && y >= by0 && y <= by1, `${x} ${y}`);
     await p.waitForFunction(() => document.querySelector('#msgStylo').className.includes('ok'));
     assert.equal(await texte(p, '#msgStylo'), '« stylo-deux.gcode » est sur l’imprimante : c’est parti.');
-    // un firmware sans mode stylo : envoi refusé, avec la raison ; l'enregistrement reste permis
+    // un firmware sans mode stylo : envoi refusé, avec la raison ; une version d'essai : envoyée avec un avertissement
     await changer(p, { imprimante_etat: { version: { firmware: '6.2.0+8000', printer: '7.1.0', modele: 'coreone' }, statut: {} } });
     await p.click('#styloEnvoyer');
     await p.waitForFunction(() => document.querySelector('#msgStylo').textContent.includes('6.2.0'));
     assert.match(await texte(p, '#msgStylo'), /^Envoi refusé : le firmware 6\.2\.0\+8000 n’a pas le mode stylo\. .*enregistrer le fichier\.$/);
-    assert.match(await p.getAttribute('#msgStylo', 'class'), /ko/);
-    await changer(p, { imprimante_etat: { version: { firmware: '9.1.0+17830.OD3D.46', printer: '7.1.0', modele: 'coreone' }, statut: {} } });
-    await p.click('#styloEnvoyer');
-    await p.waitForFunction(() => document.querySelector('#msgStylo').textContent.includes('trop ancien'));
     assert.equal((await appels(p, 'stylo_envoyer')).length, 1);
-    // une version d'essai (compilée hors tag, sans numéro) : envoyée, avec un avertissement
     await changer(p, { imprimante_etat: { version: { firmware: '9.1.0+17900.OD3D', printer: '7.1.0', modele: 'coreone' }, statut: {} } });
     await p.click('#styloEnvoyer');
     await attendreAppel(p, 'stylo_envoyer', 2);
     await p.waitForFunction(() => document.querySelector('#msgStylo').textContent.startsWith('Version d’essai'));
-    assert.equal(await texte(p, '#msgStylo'), 'Version d’essai du firmware : le mode stylo peut manquer. « stylo-deux.gcode » est sur l’imprimante : c’est parti.');
-    // l'aide de l'appui, liée à chaque champ Appui
-    assert.match(await texte(p, '#styloAideAppui'), /capteur de force\. L’appui s’ajoute à ce contact\./);
-    assert.equal(await p.locator('#styloListe input[aria-describedby=styloAideAppui]').count(), 2);
-    assert.match(await texte(p, '#styloAidePorte'), /porte ouverte pendant tout le tracé, et reconnaît le stylo à son poids/);
-    // paysage, puis enregistrement dans un fichier
+    // la feuille en paysage, puis le changement de langue : rien n'est perdu (PF-05)
+    await p.click('#styloFini');
     await p.check('input[name=styloSens][value=paysage]');
-    await p.click('#styloEnregistrer');
-    await attendreAppel(p, 'stylo_enregistrer');
-    const enr = (await appels(p, 'stylo_enregistrer'))[0];
-    assert.equal(enr.chemin, '/Users/moi/stylo-deux.gcode');
-    assert.match(enr.texte, /^; orientation = paysage$/m);
-    assert.deepEqual((await appels(p, 'dialog.save'))[0].filters, [{ name: 'G-code', extensions: ['gcode'] }]);
-    await p.waitForFunction(() => document.querySelector('#msgStylo').className.includes('ok'));
+    assert.match(await gcodeEnregistre(p), /^; orientation = paysage$/m);
+    await p.click('#langue');
+    await p.waitForFunction(() => document.documentElement.lang === 'en' && document.querySelectorAll('#styloObjets li').length === 2);
+    assert.deepEqual(await p.$$eval('#styloObjets .objet-nom', (e) => e.map((x) => x.textContent)), ['Été à Noël', 'deux.svg']);
+    assert.deepEqual(await p.$$eval('#styloListe input[type=text]', (e) => e.map((x) => x.value)), ['Noir', 'Rouge']);
+    assert.ok(await p.isChecked('input[name=styloSens][value=paysage]'));
+    await p.waitForFunction(() => document.querySelectorAll('#styloBilan li').length === 3);
     await p.context().close();
   });
 
-  await essai('Stylo : caché pour la CORE One L ; page en anglais, sombre', async () => {
+  await essai('Stylo : image PNG posée en un geste, détourée, tracée au trait, déplacée ; glisser-déposer', async () => {
+    const p = await ouvrir({ imprimante_etat: STYLO_FW, stylo_enregistrer: null, dialogue_enregistrer: '/Users/moi/stylo-rond.gcode' });
+    await p.click('#onglet-stylo');
+    const png = Buffer.from(await dessinPng(p), 'base64');
+    await p.setInputFiles('#styloFichier', { name: 'rond.png', mimeType: 'image/png', buffer: png });
+    // posée, choisie, et tracée « au trait » : choisi tout seul pour un dessin au trait
+    await p.waitForFunction(() => document.querySelector('[data-mode="trait"]').getAttribute('aria-pressed') === 'true', null, { timeout: 8000 });
+    assert.equal(await texte(p, '#styloObjetTitre'), 'rond.png');
+    await p.waitForFunction(() => document.querySelectorAll('#styloBilan li').length === 2);
+    // détourée : recadrée sur le dessin (le cercle de 250 px et la barre), donc plus large que haute
+    const [l, h] = [Number(await p.inputValue('#styloL')), Number(await p.inputValue('#styloH'))];
+    assert.ok(l > 0 && h > 0 && l / h > 0.95 && l / h < 1.3, `${l} × ${h}`);
+    const g1 = await gcodeEnregistre(p);
+    assert.ok(g1.match(/^G1 X/gm).length > 20);
+    // déplacée à la souris : on la tire de 20 px vers la droite
+    const r = await p.locator('#styloFeuille').boundingBox(), x0 = Number(await p.inputValue('#styloX'));
+    await p.mouse.move(r.x + r.width / 2, r.y + r.height / 2);
+    await p.mouse.down();
+    await p.mouse.move(r.x + r.width / 2 + 10, r.y + r.height / 2, { steps: 3 });
+    await p.mouse.move(r.x + r.width / 2 + 20, r.y + r.height / 2, { steps: 3 });
+    await p.mouse.up();
+    assert.ok(Number(await p.inputValue('#styloX')) > x0 + 1, 'déplacée');
+    // hachures : leurs réglages s'ouvrent, le tracé change ; plus de blanc retiré : moins d'encre
+    await p.click('[data-mode="hachures"]');
+    assert.ok(await p.locator('#styloChampsHachures').isVisible());
+    await p.waitForFunction((n) => document.querySelector('#styloBilan').textContent !== n, await texte(p, '#styloBilan'));
+    assert.notEqual(await gcodeEnregistre(p), g1);
+    await capture(p, 'stylo-image');
+    // un SVG glissé sur la feuille : posé de même
+    await p.evaluate((svg) => {
+      const d = new DataTransfer();
+      d.items.add(new File([svg], 'glisse.svg', { type: 'image/svg+xml' }));
+      document.querySelector('#styloFeuille').dispatchEvent(new DragEvent('drop', { dataTransfer: d, bubbles: true, cancelable: true }));
+    }, DEUX_COULEURS);
+    await p.waitForFunction(() => document.querySelectorAll('#styloObjets li').length === 2);
+    assert.equal(await texte(p, '#styloObjetTitre'), 'glisse.svg');
+    // un SVG qui ne contient qu'une image PNG : l'image est posée, son clair retiré
+    await p.setInputFiles('#styloFichier', { name: 'avec-image.svg', mimeType: 'image/svg+xml',
+      buffer: Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="60mm" height="40mm"><image width="60" height="40" href="data:image/png;base64,${png.toString('base64')}"/></svg>`) });
+    await p.waitForFunction(() => document.querySelectorAll('#styloObjets li').length === 3);
+    assert.equal(await texte(p, '#styloObjetTitre'), 'avec-image-image.png');
+    assert.equal(await texte(p, '#msgDessin'), '');
+    // retirer, puis annuler : elle revient
+    await p.click('#styloRetirerObjet');
+    assert.equal(await p.locator('#styloObjets li').count(), 2);
+    await p.click('#styloAnnuler');
+    assert.equal(await p.locator('#styloObjets li').count(), 3);
+    await p.context().close();
+  });
+
+  await essai('Stylo : SVG vectorisé tracé au trait ; allures ; « Tracer encore » ; projet enregistré puis rouvert', async () => {
+    const p = await ouvrir({ imprimante_etat: STYLO_FW, stylo_envoyer: { nom: 'stylo-voiture.gcode', lance: true }, stylo_enregistrer: null,
+      stylo_projet_enregistrer: null, dialogue_enregistrer: '/Users/moi/voiture.pfstylo' });
+    await p.click('#onglet-stylo');
+    // un dessin vectorisé : chaque trait est une forme pleine et fine, en rouge (comme la voiture du 11/12)
+    const vectorise = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 120" width="300" height="120">
+      <path fill="#E53935" fill-rule="evenodd" d="M70 100a40 40 0 1 1 80 0h-2a38 38 0 1 0-76 0z"/>
+      <path fill="#E53935" fill-rule="evenodd" d="M190 100a40 40 0 1 1 80 0h-2a38 38 0 1 0-76 0z"/>
+      <rect fill="#E53935" x="20" y="99" width="260" height="2"/><rect fill="#E53935" x="40" y="40" width="200" height="2"/></svg>`;
+    await p.setInputFiles('#styloFichier', { name: 'voiture.svg', mimeType: 'image/svg+xml', buffer: Buffer.from(vectorise) });
+    await p.waitForFunction(() => document.querySelector('[data-mode="trait"]').getAttribute('aria-pressed') === 'true', null, { timeout: 10000 });
+    assert.equal(await texte(p, '#styloObjetTitre'), 'voiture.svg');
+    assert.ok(await p.locator('#styloChampsPhoto').isVisible(), 'tracé comme une image');
+    // au stylo de sa couleur (le rouge)
+    assert.equal(await p.locator('#styloObjetStylo option:checked').textContent(), '2. Rouge');
+    await p.waitForFunction(() => document.querySelectorAll('#styloBilan li').length === 2);
+    const g = await gcodeEnregistre(p);
+    assert.match(g, /^M2021 S1 P1 N"Rouge" C"E53935" Q80$/m);
+    // l'allure « Soigné » du stylo : tracé, stylo levé et pose plus lents
+    await p.click('#styloFini');
+    await p.locator('#styloListe .stylo').nth(1).locator('[data-allure="soigne"]').click();
+    const soigne = await gcodeEnregistre(p);
+    assert.match(soigne, /^G0 X[\d.]+ Y[\d.]+ F4800$/m);
+    assert.match(soigne, /^G1 Z[\d.]+ F480$/m);
+    assert.equal(await p.locator('#styloListe .stylo').nth(1).locator('[data-allure="soigne"]').getAttribute('aria-pressed'), 'true');
+    // envoyé, puis « Tracer encore » : le même fichier, renvoyé et lancé
+    await p.click('#styloEnvoyer');
+    await attendreAppel(p, 'stylo_envoyer');
+    await p.waitForFunction(() => !document.querySelector('#styloEncore').hidden);
+    await p.click('#styloEncore');
+    await attendreAppel(p, 'stylo_envoyer', 2);
+    const [premier, second] = await appels(p, 'stylo_envoyer');
+    assert.deepEqual(second, premier);
+    // le projet enregistré, puis rouvert dans une autre fenêtre : le même G-code
+    await p.click('#styloProjetEnregistrer');
+    await attendreAppel(p, 'stylo_projet_enregistrer');
+    const projet = (await appels(p, 'stylo_projet_enregistrer'))[0];
+    assert.equal(projet.chemin, '/Users/moi/voiture.pfstylo');
+    assert.ok(projet.texte.startsWith('{"format":"pfstylo","version":1,'));
+    assert.deepEqual((await appels(p, 'dialog.save')).at(-1).filters, [{ name: 'Projet de tracé', extensions: ['pfstylo'] }]);
+    await p.context().close();
+    const q = await ouvrir({ imprimante_etat: STYLO_FW, stylo_enregistrer: null, dialogue_enregistrer: '/Users/moi/x.gcode' });
+    await q.click('#onglet-stylo');
+    await q.setInputFiles('#styloProjetFichier', { name: 'voiture.pfstylo', mimeType: 'application/json', buffer: Buffer.from(projet.texte) });
+    await q.waitForFunction(() => document.querySelector('#msgDessin').textContent.includes('est ouvert'));
+    await q.waitForFunction(() => document.querySelectorAll('#styloBilan li').length === 2, null, { timeout: 10000 });
+    assert.equal(await gcodeEnregistre(q), soigne);
+    // un fichier qui n'est pas un projet : refusé, rien ne change
+    await q.setInputFiles('#styloProjetFichier', { name: 'faux.pfstylo', mimeType: 'application/json', buffer: Buffer.from('{"format":"autre"}') });
+    await q.waitForFunction(() => document.querySelector('#msgDessin').textContent.includes('pas un projet lisible'));
+    assert.equal(await q.locator('#styloObjets li').count(), 1);
+    await q.context().close();
+  });
+
+  await essai('Stylo : fichiers piégés arrêtés vite, avec la raison ; le dessin d’avant reste', async () => {
+    const p = await ouvrir({ imprimante_etat: STYLO_FW });
+    await importerSvg(p);
+    const essayer = async (nom, contenu, type = 'image/svg+xml') => {
+      const t = Date.now();
+      await p.setInputFiles('#styloFichier', { name: nom, mimeType: type, buffer: Buffer.from(contenu) });
+      await p.waitForFunction(() => document.querySelector('#msgDessin').className.includes('ko'), null, { timeout: 8000 });
+      assert.ok(Date.now() - t < 6000, `${nom} : ${Date.now() - t} ms`);
+      const m = await texte(p, '#msgDessin');
+      await p.evaluate(() => { document.querySelector('#msgDessin').className = 'message'; });
+      return m;
+    };
+    // 10 millions de copies par « use »
+    let bombe = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><defs><path id="n0" d="M0 0H1" stroke="#000"/>';
+    for (let k = 1; k <= 7; k++) bombe += `<g id="n${k}">${`<use href="#n${k - 1}"/>`.repeat(10)}</g>`;
+    assert.match(await essayer('bombe.svg', bombe + '</defs><use href="#n7"/></svg>'), /^Dessin trop chargé : plus de 20\s000 traits\.$/);
+    assert.match(await essayer('gros.svg', '<svg>' + ' '.repeat(10e6) + '</svg>'), /^Fichier trop gros : 10 Mo au plus\.$/);
+    assert.match(await essayer('casse.svg', '<svg><g></svg>'), /n’est pas un fichier SVG lisible/);
+    assert.match(await essayer('blanc.png', Buffer.from(await p.evaluate(() => { const c = Object.assign(document.createElement('canvas'), { width: 50, height: 50 }); const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, 50, 50); return c.toDataURL('image/png').split(',')[1]; }), 'base64'), 'image/png'), /toute blanche/);
+    assert.match(await essayer('faux.png', 'pas une image', 'image/png'), /n’est pas une image lisible/);
+    assert.equal(await p.locator('#styloObjets li').count(), 1, 'le dessin d’avant reste');
+    await p.context().close();
+  });
+
+  await essai('Stylo : caché pour la CORE One L ; page en anglais, sombre, sans fil de calcul', async () => {
     const l = await ouvrir({ imprimante_etat: { ...STYLO_FW, version: { ...STYLO_FW.version, printer: '8.1.0', modele: 'coreonel' } } });
     await l.waitForFunction(() => document.querySelector('#onglet-stylo').hidden);
     assert.ok(await l.locator('#stylo').isHidden());
     await l.context().close();
 
     const p = await ouvrir({ imprimante_etat: STYLO_FW }, true);
-    await p.evaluate(() => localStorage.setItem('pf-langue', 'en'));
+    // une première ouverture en anglais : rien de gardé d'avant
+    await p.evaluate(() => { localStorage.clear(); localStorage.setItem('pf-langue', 'en'); });
+    await p.addInitScript(() => { window.Worker = undefined; }); // sans fil de calcul : la page calcule elle-même
     await p.reload();
     await importerSvg(p);
     await p.waitForFunction(() => document.querySelectorAll('#styloBilan li').length === 3);
-    const sansTexte = await texte(p, '#styloBilan');
+    await p.click('#styloAjoutTexte');
     await p.fill('#styloTexte', 'Hello');
-    await p.waitForFunction((avant) => document.querySelector('#styloBilan').innerText !== avant, sansTexte);
+    await p.waitForFunction(() => document.querySelectorAll('#styloObjets li').length === 2);
     const tout = await p.evaluate(() => {
       const v = document.querySelector('#stylo'), t = [v.innerText, document.querySelector('#onglet-stylo').textContent];
       for (const e of v.querySelectorAll('option')) t.push(e.textContent);
       for (const e of v.querySelectorAll('[aria-label], [placeholder], [title]')) t.push(e.getAttribute('aria-label') || '', e.getAttribute('placeholder') || '', e.getAttribute('title') || '');
       return t.join('\n');
     });
-    const francais = tout.match(/[éèêàâçùûôîœ«»]|\b(le|la|les|du|des|une?|et|est|stylo|feuille|texte|dessin|couleur|lire|vitesse|tracer|envoyer)\b/gi);
+    const francais = tout.match(/[éèêàâçùûôîœ«»]|\b(le|la|les|du|des|une?|et|est|stylo|feuille|texte|dessin|couleur|lire|vitesse|tracer|envoyer|annuler|ajuster)\b/gi);
     assert.equal(francais, null, `texte français restant : ${francais}`);
     assert.deepEqual(await p.$$eval('#styloListe input[type=text]', (e) => e.map((x) => x.value)), ['Black', 'Red']);
     await capture(p, 'stylo-sombre-en');

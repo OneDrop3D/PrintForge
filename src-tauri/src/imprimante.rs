@@ -1,11 +1,13 @@
 /* L’imprimante par PrusaLink : son adresse et son mot de passe, la recherche sur le réseau, son état et l’envoi de
- * fichiers. Tous les appels passent par ici et non par la page : l’imprimante refuserait une autre origine (CORS). */
+ * fichiers. Tous les appels passent par ici et non par la page : l’imprimante refuserait une autre origine (CORS).
+ * La clé est dans le trousseau du système, liée à l’adresse pour laquelle elle a été saisie. */
 use crate::client;
 use serde_json::{json, Value};
 use std::fs;
 use std::io::Write;
 use std::net::{IpAddr, Ipv4Addr};
 use std::path::{Path, PathBuf};
+use std::sync::Mutex;
 use std::time::{Duration, Instant};
 use tauri::{AppHandle, Manager};
 
@@ -19,11 +21,10 @@ pub struct Imprimante {
 }
 
 impl Imprimante {
-    /// L’imprimante enregistrée dans la configuration.
+    /// L’imprimante enregistrée, avec la clé de son adresse.
     pub fn reliee(app: &AppHandle) -> Result<Self, String> {
-        let c = config(app);
-        match (c["adresse"].as_str(), c["mot_de_passe"].as_str()) {
-            (Some(a), Some(m)) if !a.is_empty() => Ok(Self { adresse: a.into(), cle: m.into() }),
+        match enregistree(app) {
+            (adresse, cle) if !adresse.is_empty() => Ok(Self { adresse, cle }),
             _ => Err(tr!("Reliez d’abord votre imprimante, dans l’onglet Imprimante.", "Link your printer first, in the Printer tab.")),
         }
     }
@@ -84,19 +85,17 @@ fn chemin_config(app: &AppHandle) -> Result<PathBuf, String> {
     Ok(app.path().app_config_dir().map_err(|e| e.to_string())?.join("imprimante.json"))
 }
 
-fn config(app: &AppHandle) -> Value {
-    let texte = chemin_config(app).ok().and_then(|c| fs::read_to_string(c).ok());
-    texte.and_then(|t| serde_json::from_str(&t).ok()).unwrap_or_else(|| json!({}))
+fn lire_config(chemin: &Path) -> Value {
+    fs::read_to_string(chemin).ok().and_then(|t| serde_json::from_str(&t).ok()).unwrap_or_else(|| json!({}))
 }
 
-fn ecrire_config(app: &AppHandle, valeur: &Value) -> Result<(), String> {
-    let chemin = chemin_config(app)?;
+fn ecrire_config(chemin: &Path, valeur: &Value) -> Result<(), String> {
     let ecrire = || -> std::io::Result<()> {
         fs::create_dir_all(chemin.parent().unwrap_or(Path::new(".")))?;
-        let mut f = fs::File::create(&chemin)?;
+        let mut f = fs::File::create(chemin)?;
         #[cfg(unix)]
         {
-            // le mot de passe de l’imprimante : lisible par ce seul compte
+            // si la clé doit y rester (trousseau absent) : lisible par ce seul compte
             use std::os::unix::fs::PermissionsExt;
             f.set_permissions(fs::Permissions::from_mode(0o600))?;
         }
@@ -105,14 +104,108 @@ fn ecrire_config(app: &AppHandle, valeur: &Value) -> Result<(), String> {
     ecrire().map_err(|e| tr!("Configuration impossible à enregistrer : {e}", "Could not save the settings: {e}"))
 }
 
+/// Le trousseau du système : un compte « PrusaLink <adresse> » par imprimante. En test, une table en mémoire : rien
+/// n’est écrit dans le vrai trousseau.
+#[cfg(not(test))]
+mod coffre {
+    const SERVICE: &str = "fr.onedrop3d.printforge";
+    fn entree(adresse: &str) -> keyring::Result<keyring::Entry> {
+        keyring::Entry::new(SERVICE, &format!("PrusaLink {adresse}"))
+    }
+    pub fn lire(adresse: &str) -> Option<String> {
+        entree(adresse).ok()?.get_password().ok().filter(|c| !c.is_empty())
+    }
+    pub fn ecrire(adresse: &str, cle: &str) -> Result<(), String> {
+        entree(adresse).and_then(|e| e.set_password(cle)).map_err(|e| e.to_string())
+    }
+    pub fn effacer(adresse: &str) {
+        if let Ok(e) = entree(adresse) {
+            let _ = e.delete_credential();
+        }
+    }
+}
+#[cfg(test)]
+mod coffre {
+    use std::cell::{Cell, RefCell};
+    use std::collections::HashMap;
+    thread_local! {
+        pub static TABLE: RefCell<HashMap<String, String>> = RefCell::new(HashMap::new());
+        /// vrai : un système sans trousseau (Linux sans service de secrets)
+        pub static ABSENT: Cell<bool> = const { Cell::new(false) };
+    }
+    pub fn lire(adresse: &str) -> Option<String> {
+        if ABSENT.get() { None } else { TABLE.with_borrow(|t| t.get(adresse).cloned()) }
+    }
+    pub fn ecrire(adresse: &str, cle: &str) -> Result<(), String> {
+        if ABSENT.get() {
+            return Err("pas de trousseau".into());
+        }
+        TABLE.with_borrow_mut(|t| t.insert(adresse.into(), cle.into()));
+        Ok(())
+    }
+    pub fn effacer(adresse: &str) {
+        TABLE.with_borrow_mut(|t| t.remove(adresse));
+    }
+}
+
+/// L’adresse enregistrée et sa clé (vide si aucune). Un ancien fichier qui gardait la clé en clair est vidé dans le
+/// trousseau à la première lecture ; sans trousseau (Linux sans service de secrets), la clé reste dans le fichier,
+/// lisible par ce seul compte, comme avant.
+fn lire_enregistree(chemin: &Path) -> (String, String) {
+    let c = lire_config(chemin);
+    let adresse = c["adresse"].as_str().unwrap_or("").to_string();
+    if adresse.is_empty() {
+        return (adresse, String::new());
+    }
+    if let Some(cle) = c["mot_de_passe"].as_str().filter(|m| !m.is_empty()) {
+        if coffre::ecrire(&adresse, cle).is_ok() {
+            let _ = ecrire_config(chemin, &json!({ "adresse": adresse }));
+        }
+        return (adresse, cle.to_string());
+    }
+    let cle = coffre::lire(&adresse).unwrap_or_default();
+    (adresse, cle)
+}
+
+/// Enregistre l’adresse et sa clé ; la clé d’une adresse précédente est oubliée.
+fn enregistrer(chemin: &Path, avant: &str, adresse: &str, cle: &str) -> Result<(), String> {
+    if !avant.is_empty() && avant != adresse {
+        coffre::effacer(avant);
+    }
+    match coffre::ecrire(adresse, cle) {
+        Ok(()) => ecrire_config(chemin, &json!({ "adresse": adresse })),
+        Err(_) => ecrire_config(chemin, &json!({ "adresse": adresse, "mot_de_passe": cle })),
+    }
+}
+
+/// Champ du mot de passe laissé vide : la clé gardée, seulement pour l’adresse où elle a été saisie. Jamais envoyée à
+/// un autre appareil, qui pourrait se faire passer pour une imprimante dans la liste de la recherche.
+fn cle_gardee(avant: &str, cle: &str, adresse: &str) -> Result<String, String> {
+    if !cle.is_empty() && avant.eq_ignore_ascii_case(adresse) {
+        Ok(cle.to_string())
+    } else {
+        Err(tr!(
+            "Saisissez le code à 6 chiffres affiché par l’imprimante, ou son mot de passe PrusaLink.",
+            "Enter the 6-digit code shown by the printer, or its PrusaLink password."
+        ))
+    }
+}
+
+/// L’imprimante enregistrée, gardée en mémoire : le trousseau n’est lu qu’une fois, pas à chaque relève de l’état.
+static ENREGISTREE: Mutex<Option<(String, String)>> = Mutex::new(None);
+fn enregistree(app: &AppHandle) -> (String, String) {
+    let mut e = ENREGISTREE.lock().unwrap_or_else(|p| p.into_inner());
+    if e.is_none() {
+        *e = Some(chemin_config(app).map(|c| lire_enregistree(&c)).unwrap_or_default());
+    }
+    e.clone().unwrap_or_default()
+}
+
 /// Ce que la page peut savoir de la configuration : jamais le mot de passe lui-même.
-#[tauri::command]
+#[tauri::command(async)]
 pub fn imprimante_config(app: AppHandle) -> Value {
-    let c = config(&app);
-    json!({
-        "adresse": c["adresse"].as_str().unwrap_or(""),
-        "motDePasse": c["mot_de_passe"].as_str().is_some_and(|m| !m.is_empty())
-    })
+    let (adresse, cle) = enregistree(&app);
+    json!({ "adresse": adresse, "motDePasse": !cle.is_empty() })
 }
 
 /// Enregistre l’adresse et le mot de passe, puis vérifie que l’imprimante répond (sa version).
@@ -126,17 +219,20 @@ pub fn imprimante_enregistrer(app: AppHandle, adresse: String, mot_de_passe: Str
             "Invalid address: enter the printer’s IP address (for example 192.168.1.50) or its name."
         ));
     }
-    // champ laissé vide : le mot de passe déjà enregistré est gardé ; six chiffres : le code d'association affiché
-    // par l'imprimante (firmware OneDrop3D), échangé contre la vraie clé
+    // champ laissé vide : le mot de passe déjà enregistré est gardé, pour la même adresse seulement ; six chiffres : le
+    // code d'association affiché par l'imprimante (firmware OneDrop3D), échangé contre la vraie clé
+    let chemin = chemin_config(&app)?;
+    let (avant, cle_avant) = enregistree(&app);
     let saisi = mot_de_passe.trim().to_string();
     let mot_de_passe = if saisi.is_empty() {
-        config(&app)["mot_de_passe"].as_str().unwrap_or("").to_string()
+        cle_gardee(&avant, &cle_avant, adresse)?
     } else if saisi.len() == 6 && saisi.chars().all(|c| c.is_ascii_digit()) {
         associer(adresse, &saisi)?.unwrap_or(saisi) // firmware sans association : ce sont peut-être les six caractères du mot de passe
     } else {
         saisi
     };
-    ecrire_config(&app, &json!({ "adresse": adresse, "mot_de_passe": mot_de_passe }))?;
+    enregistrer(&chemin, &avant, adresse, &mot_de_passe)?;
+    *ENREGISTREE.lock().unwrap_or_else(|p| p.into_inner()) = Some((adresse.to_string(), mot_de_passe));
     version(&Imprimante::reliee(&app)?)
 }
 
@@ -412,6 +508,40 @@ mod tests {
         assert!(!super::est_prusalink(&agent, &adresse));
         // les réseaux de l'ordinateur : seulement des IPv4 privées
         assert!(super::adresses_locales().iter().all(|ip| ip.is_private()));
+    }
+
+    #[test]
+    fn cle_dans_le_trousseau_liee_a_son_adresse() {
+        use super::{cle_gardee, coffre, enregistrer, lire_config, lire_enregistree};
+        let dossier = std::env::temp_dir().join(format!("printforge-trousseau-{}", std::process::id()));
+        let chemin = dossier.join("imprimante.json");
+        // un ancien fichier avec la clé en clair : vidé dans le trousseau à la première lecture
+        std::fs::create_dir_all(&dossier).unwrap();
+        std::fs::write(&chemin, r#"{"adresse":"192.168.1.50","mot_de_passe":"cle50"}"#).unwrap();
+        assert_eq!(lire_enregistree(&chemin), ("192.168.1.50".into(), "cle50".into()));
+        assert_eq!(lire_config(&chemin), serde_json::json!({ "adresse": "192.168.1.50" }));
+        assert_eq!(coffre::lire("192.168.1.50").as_deref(), Some("cle50"));
+        assert_eq!(lire_enregistree(&chemin).1, "cle50");
+        // champ vide : la clé seulement pour la même adresse, jamais pour une autre
+        assert_eq!(cle_gardee("192.168.1.50", "cle50", "192.168.1.50").unwrap(), "cle50");
+        assert!(cle_gardee("192.168.1.50", "cle50", "192.168.1.66").unwrap_err().contains("code à 6 chiffres"));
+        assert!(cle_gardee("", "", "192.168.1.50").is_err());
+        // nouvelle adresse et nouvelle clé : l'ancienne est oubliée
+        enregistrer(&chemin, "192.168.1.50", "192.168.1.66", "cle66").unwrap();
+        assert_eq!(coffre::lire("192.168.1.50"), None);
+        assert_eq!(lire_enregistree(&chemin), ("192.168.1.66".into(), "cle66".into()));
+        // sans trousseau : la clé reste dans le fichier, comme avant
+        coffre::ABSENT.set(true);
+        enregistrer(&chemin, "192.168.1.66", "192.168.1.70", "cle70").unwrap();
+        assert_eq!(lire_config(&chemin)["mot_de_passe"], "cle70");
+        assert_eq!(lire_enregistree(&chemin).1, "cle70");
+        coffre::ABSENT.set(false);
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            assert_eq!(std::fs::metadata(&chemin).unwrap().permissions().mode() & 0o777, 0o600);
+        }
+        std::fs::remove_dir_all(&dossier).unwrap();
     }
 
     use super::{nom_sur, USB};

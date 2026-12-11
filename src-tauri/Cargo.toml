@@ -1,6 +1,6 @@
 [package]
 name = "printforge"
-version = "0.1.14"
+version = "0.1.15"
 description = "OneDrop PrintForge: firmware, files and music for the Prusa CORE One"
 edition = "2021"
 
@@ -17,6 +17,9 @@ mdns-sd = "0.22"
 # les réseaux de l'ordinateur, pour balayer le port de PrusaLink quand Bonjour ne trouve rien (déjà tiré par mdns-sd)
 if-addrs = "0.15"
 sha2 = "0.10"
+# la clé PrusaLink dans le trousseau du système (Mac : Trousseau ; Windows : Gestionnaire d'identification ; Linux :
+# Secret Service par zbus, déjà présent) plutôt qu'en clair ; la même que Cairn
+keyring = "4"
 # sans « parallel » : il tirerait rayon pour des fichiers de quelques kilo-octets
 midly = { version = "0.5", default-features = false, features = ["std"] }
 # le flash du MMU3 par son port USB ; sans libudev, que Linux seul demanderait

@@ -10,6 +10,28 @@ const MANIFESTE: &str = "https://raw.githubusercontent.com/OneDrop3D/mises-a-jou
 /// Lu en plus avec « Recevoir les versions bêta » : même format, "channel": "beta".
 const MANIFESTE_BETA: &str = "https://raw.githubusercontent.com/OneDrop3D/mises-a-jour/main/printforge-beta.json";
 
+/// Les installateurs ne viennent que de nos releases (publier.py du Publieur) :
+/// https://github.com/OneDrop3D/mises-a-jour/releases/download/printforge-<version>/<nom>.
+const RELEASES: &str = "https://github.com/OneDrop3D/mises-a-jour/releases/download/printforge-";
+/// Au-delà, un manifeste faux ferait tout lire en mémoire : nos installateurs font moins de 100 Mo.
+const TAILLE_MAX: u64 = 500_000_000;
+
+/// Un installateur acceptable : de nos releases (hôte, dépôt, produit), le nom du fichier celui du manifeste, avec
+/// l'extension de ce système (jamais un script, que le système lancerait en l'ouvrant), une taille raisonnable.
+fn fichier_permis(systeme: &str, url: &str, nom: &str, taille: u64) -> bool {
+    let extension = match systeme {
+        "macos-arm64" => ".dmg",
+        "windows-x64" => ".exe",
+        "linux-x64-deb" => ".deb",
+        "linux-x64-rpm" => ".rpm",
+        "linux-x64-appimage" => ".AppImage",
+        _ => return false,
+    };
+    let Some((etiquette, fichier)) = url.strip_prefix(RELEASES).and_then(|r| r.split_once('/')) else { return false };
+    let sur = |t: &str, autres: &str| !t.is_empty() && t.chars().all(|c| c.is_ascii_alphanumeric() || autres.contains(c));
+    sur(etiquette, ".-") && sur(nom, "._-+") && !nom.starts_with('.') && fichier == nom && nom.ends_with(extension) && taille > 0 && taille <= TAILLE_MAX
+}
+
 /// La clé de ce système dans « files » du manifeste.
 fn plateforme() -> Option<&'static str> {
     if cfg!(all(target_os = "macos", target_arch = "aarch64")) {
@@ -97,7 +119,15 @@ pub fn maj_installer(app: AppHandle, beta: bool) -> Result<Value, String> {
     if nom.is_empty() || nom.starts_with('.') || nom.contains(['/', '\\']) {
         return Err(tr!("Manifeste de mise à jour invalide.", "Invalid update manifest."));
     }
-    let octets = telecharger(f["url"].as_str().unwrap_or(""), f["size"].as_u64().unwrap_or(0), f["sha256"].as_str().unwrap_or(""))?;
+    let (url, taille) = (f["url"].as_str().unwrap_or(""), f["size"].as_u64().unwrap_or(0));
+    if !fichier_permis(systeme, url, nom, taille) {
+        return Err(tr!(
+            "Mise à jour refusée : le fichier ne vient pas des publications OneDrop3D.",
+            "Update refused: the file does not come from the OneDrop3D releases."
+        ));
+    }
+    // taille et empreinte : celles du manifeste, lu lui aussi dans notre dépôt (MANIFESTE)
+    let octets = telecharger(url, taille, f["sha256"].as_str().unwrap_or(""))?;
     #[cfg(target_os = "linux")]
     if systeme == "linux-x64-appimage" {
         if let Some(cible) = remplacer_appimage(&octets) {
@@ -160,6 +190,32 @@ mod tests {
         assert!(v("1.0") > v("0.99.99"));
         assert_eq!(v("1.18.9"), v("1.18.9.0"));
         assert!(v("0.1.0") <= v("0.1.0"));
+    }
+
+    #[test]
+    fn fichiers_de_nos_releases_seulement() {
+        use super::fichier_permis as ok;
+        let r = "https://github.com/OneDrop3D/mises-a-jour/releases/download/printforge-v0.1.14/";
+        assert!(ok("macos-arm64", &format!("{r}OneDrop-PrintForge-0.1.14-mac-arm64.dmg"), "OneDrop-PrintForge-0.1.14-mac-arm64.dmg", 9_000_000));
+        assert!(ok("windows-x64", &format!("{r}OneDrop-PrintForge_0.1.14_x64-setup.exe"), "OneDrop-PrintForge_0.1.14_x64-setup.exe", 5_000_000));
+        assert!(ok("linux-x64-rpm", &format!("{r}OneDrop-PrintForge-0.1.13-1.x86_64.rpm"), "OneDrop-PrintForge-0.1.13-1.x86_64.rpm", 5_000_000));
+        let dmg = "x.dmg";
+        for url in [
+            "https://github.com/Autre/mises-a-jour/releases/download/printforge-v1/x.dmg", // autre compte
+            "https://github.com/OneDrop3D/autre/releases/download/printforge-v1/x.dmg",    // autre dépôt
+            "https://github.com/OneDrop3D/mises-a-jour/releases/download/multibook-v1/x.dmg", // autre produit
+            "https://github.com.evil.fr/OneDrop3D/mises-a-jour/releases/download/printforge-v1/x.dmg",
+            "http://github.com/OneDrop3D/mises-a-jour/releases/download/printforge-v1/x.dmg",
+            "https://github.com/OneDrop3D/mises-a-jour/releases/download/printforge-v1/../../x/x.dmg",
+            "https://github.com/OneDrop3D/mises-a-jour/releases/download/printforge-v1/y.dmg", // pas le nom annoncé
+        ] {
+            assert!(!ok("macos-arm64", url, dmg, 1000), "{url}");
+        }
+        let r1 = "https://github.com/OneDrop3D/mises-a-jour/releases/download/printforge-v1/";
+        assert!(!ok("macos-arm64", &format!("{r1}x.command"), "x.command", 1000), "script exécuté à l'ouverture");
+        assert!(!ok("macos-arm64", &format!("{r1}x.dmg"), "x.dmg", 0));
+        assert!(!ok("macos-arm64", &format!("{r1}x.dmg"), "x.dmg", 600_000_000));
+        assert!(!ok("macos-arm64", &format!("{r1}x.dmg?a=b.dmg"), "x.dmg?a=b.dmg", 1000));
     }
 
     #[test]

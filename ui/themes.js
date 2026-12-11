@@ -368,6 +368,9 @@
     const b = ev.currentTarget, m = $('#msgCleThemes'), cle = cleVue, ids = biblio.themes.filter((t) => choixCle.has(t.id)).map((t) => t.id);
     if (!cle) return;
     if (!ids.length) return dire(m, L('Cochez d’abord les thèmes à mettre sur la clé.', 'First tick the themes to put on the drive.'), 'ko');
+    const n = ids.length;
+    if (!(await accordCle(L(`Écrire ${n} thème${n > 1 ? 's' : ''} sur la clé ${cite(cle.nom)} ?\nDans son dossier OD3D_THEMES.\nPuis la clé sera éjectée.`,
+      `Write ${n} theme${n > 1 ? 's' : ''} to the drive ${cite(cle.nom)}?\nIn its OD3D_THEMES folder.\nThen the drive will be ejected.`)))) return dire(m, RIEN_ECRIT);
     b.disabled = true; ecritureCle = true;
     dire(m, L(`Écriture sur la clé ${cite(cle.nom)}…`, `Writing to the drive ${cite(cle.nom)}…`));
     try {
