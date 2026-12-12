@@ -1,5 +1,13 @@
 # Journal des versions
 
+## Version 0.1.18
+
+- **Stylo, outils de peinture** : une barre « Outils » à gauche de la feuille. **Remplir** : survolez une zone fermée par des traits pour la voir, cliquez pour la remplir au stylo choisi (plein, hachures, hachures croisées ou tours) ; une zone ouverte est montrée en rouge, avec l'endroit par où elle s'échappe et la tolérance qui la fermerait ; la zone peut aussi venir des couleurs d'une image. **Pinceau** pour peindre une zone, **Gomme** pour effacer les objets placés dessous, **Crayon** pour dessiner à main levée (le tremblement est lissé, les angles restent). Échap revient à la sélection.
+- **Stylo, miroir** : un objet se retourne de gauche à droite ou de haut en bas.
+- **Stylo, plusieurs objets** : Maj + clic, ou Maj + glisser un rectangle, pour en choisir plusieurs ; on les déplace ensemble, on les aligne (gauche, centre, droite, haut, milieu, bas), on les répartit, on les groupe.
+
+---
+
 ## Version 0.1.17
 
 - **Stylo, atelier** : l'onglet Stylo est rangé comme PrusaSlicer. Les outils sont en haut (Projet, Annuler, Rétablir, Ajouter, Dupliquer, Supprimer, Centrer, Réglages) ; la scène (le plateau et ses objets) à gauche ; la feuille ou l'aperçu en grand au centre ; les réglages du plateau ou de l'objet choisi à droite, avec l'estimation et « Envoyer » en bas.

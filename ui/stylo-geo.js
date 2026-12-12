@@ -814,10 +814,11 @@
   // Un objet : { id, type, x, y (centre, mm du cadre), echelle, angle (degrés, sens des aiguilles d'une montre), stylo,
   // cache } ; sa forme : ses traits dans son propre repère (mm, y vers le haut, centrés), avec sa largeur et sa hauteur.
 
-  /** Du repère de l'objet au cadre : échelle, rotation autour de son centre, déplacement. */
+  /** Du repère de l'objet au cadre : miroir (o.miroir : { h : gauche ↔ droite, v : haut ↔ bas }, dans le repère de
+      l'objet), échelle, rotation autour de son centre, déplacement. */
   function matriceObjet(o) {
-    const a = -(Number(o.angle) || 0) * Math.PI / 180, e = Number(o.echelle) || 1;
-    return [Math.cos(a) * e, Math.sin(a) * e, -Math.sin(a) * e, Math.cos(a) * e, Number(o.x) || 0, Number(o.y) || 0];
+    const a = -(Number(o.angle) || 0) * Math.PI / 180, e = Number(o.echelle) || 1, mi = o.miroir || {}, ex = mi.h ? -e : e, ey = mi.v ? -e : e;
+    return [Math.cos(a) * ex, Math.sin(a) * ex, -Math.sin(a) * ey, Math.cos(a) * ey, Number(o.x) || 0, Number(o.y) || 0];
   }
   /** Les quatre coins de l'objet dans le cadre (bas gauche, bas droit, haut droit, haut gauche). */
   function coinsObjet(o, f) {
@@ -1750,6 +1751,8 @@
     const stylo = (id) => (ids.includes(id) ? id : ids[0]);
     let points = 0;
     for (const o of objets) {
+      // une gomme efface les traits des objets placés sous elle, déjà posés (stylo-outils.js)
+      if (o.type === 'gomme') { if (!o.cache && globalThis.StyloOutils) points = globalThis.StyloOutils.gommerSous(traits, o, stylos); continue; }
       const f = formes.get(o.id);
       if (o.cache || !f) continue;
       const m = matriceObjet(o), propre = o.attribution || {};
@@ -1797,9 +1800,12 @@
       : p.plateaux;
     const nombre = (v) => Number.isFinite(v);
     // lot A4 : forme (StyloFormes : son type), icone (StyloIcones : son id), 3d (Stylo3D : son fichier dans les contenus)
-    const okObjet = (o) => o && ['texte', 'svg', 'photo', 'forme', 'icone', '3d'].includes(o.type) && nombre(o.id) && nombre(o.x) && nombre(o.y) && nombre(o.echelle) && o.echelle > 0 && nombre(o.angle)
-      && (o.type === 'texte' ? typeof o.texte === 'string' : o.type === 'forme' ? typeof o.forme === 'string' : o.type === 'icone' ? typeof o.icone === 'string'
-        : typeof o.contenu === 'string' && contenus[o.contenu] && typeof contenus[o.contenu] === 'object');
+    // lot A5 : remplissage, gomme, main (StyloOutils.valide : leur géométrie, et o.miroir) ; o.miroir : { h, v } sur tout objet
+    const OUTILS = ['remplissage', 'gomme', 'main'], miroirOk = (o) => o.miroir == null || (typeof o.miroir === 'object' && !Array.isArray(o.miroir));
+    const okObjet = (o) => o && ['texte', 'svg', 'photo', 'forme', 'icone', '3d', ...OUTILS].includes(o.type) && nombre(o.id) && nombre(o.x) && nombre(o.y) && nombre(o.echelle) && o.echelle > 0 && nombre(o.angle)
+      && miroirOk(o) && (o.type === 'texte' ? typeof o.texte === 'string' : o.type === 'forme' ? typeof o.forme === 'string' : o.type === 'icone' ? typeof o.icone === 'string'
+        : OUTILS.includes(o.type) ? !!globalThis.StyloOutils?.valide(o)
+          : typeof o.contenu === 'string' && contenus[o.contenu] && typeof contenus[o.contenu] === 'object');
     const okStylo = (s) => s && nombre(s.id) && typeof s.nom === 'string' && /^[0-9A-F]{6}$/i.test(s.couleur);
     const okPlateau = (q) => q && nombre(q.id) && Array.isArray(q.objets) && q.objets.every(okObjet)
       && Array.isArray(q.stylos) && q.stylos.length && q.stylos.length <= STYLOS_MAX && q.stylos.every(okStylo);

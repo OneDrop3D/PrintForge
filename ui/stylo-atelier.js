@@ -60,6 +60,26 @@ globalThis.StyloAtelier = (() => {
     forme: '<circle cx="9" cy="9" r="5"/><rect x="11" y="11" width="9" height="9" rx="1"/>',
     icone: '<path d="M12 3l2.7 5.6 6.1.8-4.4 4.3 1 6.1L12 17l-5.4 2.8 1-6.1-4.4-4.3 6.1-.8z"/>',
     '3d': '<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9"/>',
+    // A5 : les outils de peinture, Miroir, Aligner, Répartir, Grouper ; les objets qu'ils créent
+    selection: '<path d="M5 3l14 8-6 1.5L10 19z"/>',
+    remplir: '<path d="M4 12l7-7 8 8-7 7zM11 5l-2-2M19 13c1 2 2 3.2 2 4.3a2 2 0 0 1-4 0c0-1.1 1-2.3 2-4.3z"/>',
+    pinceau: '<path d="M14 4l6 6-8 8-4-4zM8 14c-3 0-4 2-4 6 4 0 6-1 6-4"/>',
+    gomme: '<path d="M8 20h12M5 15l8-8 6 6-7 7H9z"/><path d="M9 11l6 6"/>',
+    crayon: '<path d="M4 20l2-6L16 4l4 4-10 10zM14 6l4 4"/>',
+    remplissage: '<path d="M4 12l7-7 8 8-7 7zM11 5l-2-2M19 13c1 2 2 3.2 2 4.3a2 2 0 0 1-4 0c0-1.1 1-2.3 2-4.3z"/>',
+    main: '<path d="M3 17c3-1 4-6 6-6s1 5 3 5 3-8 5-8 2 4 4 4"/>',
+    'miroir-h': '<path d="M12 3v18M9 7L4 12l5 5zM15 7l5 5-5 5z"/>',
+    'miroir-v': '<path d="M3 12h18M7 9l5-5 5 5zM7 15l5 5 5-5z"/>',
+    'aligner-g': '<path d="M4 3v18M8 7h10v4H8zM8 14h6v4H8z"/>',
+    'aligner-cx': '<path d="M12 3v18M6 7h12v4H6zM8 14h8v4H8z"/>',
+    'aligner-d': '<path d="M20 3v18M6 7h10v4H6zM10 14h6v4h-6z"/>',
+    'aligner-h': '<path d="M3 4h18M7 8h4v10H7zM14 8h4v6h-4z"/>',
+    'aligner-cy': '<path d="M3 12h18M7 6h4v12H7zM14 8h4v8h-4z"/>',
+    'aligner-b': '<path d="M3 20h18M7 6h4v10H7zM14 10h4v6h-4z"/>',
+    'repartir-x': '<path d="M3 4v16M21 4v16M8 8h3v8H8zM14 8h3v8h-3z"/>',
+    'repartir-y': '<path d="M4 3h16M4 21h16M8 8h8v3H8zM8 14h8v3H8z"/>',
+    grouper: '<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M7 7h5v5H7zM12 12h5v5h-5z"/>',
+    degrouper: '<path d="M4 4h7v7H4zM13 13h7v7h-7z"/>',
   };
   /** Une icône (24 × 24, trait de 2), décorative : le libellé est à côté. */
   function icone(nom) {

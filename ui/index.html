@@ -342,6 +342,21 @@
   .couche-tete b { font-size: 15px; }
   ul.couches-image li.cache .couche-tete b { color: var(--muet); }
 
+  /* A5 : la barre des outils, l'avis d'un outil, Miroir, Aligner */
+  .outils { position: absolute; left: 10px; top: 58px; z-index: 2; display: grid; gap: 4px; padding: 4px; background: var(--carte); border: 1px solid var(--ligne); border-radius: 12px; }
+  .outils .outil { display: grid; justify-items: center; gap: 2px; width: 64px; padding: 6px 2px; font: inherit; font-size: 12px; line-height: 1.15; color: var(--encre);
+    background: none; border: 1px solid transparent; border-radius: 9px; cursor: pointer; }
+  .outils .outil svg { width: 22px; height: 22px; }
+  .outils .outil:hover { border-color: var(--ligne); }
+  .outils .outil[aria-pressed="true"] { background: var(--orange); border-color: var(--orange); color: #1b1412; font-weight: 650; }
+  .avis-outil { position: absolute; left: 86px; right: 10px; bottom: 10px; z-index: 2; margin: 0; padding: 6px 10px; font-size: 14px; background: var(--carte);
+    border: 1px solid var(--ligne); border-radius: 10px; }
+  .avis-outil.ko { border-color: var(--ko); }
+  .miroirs { display: flex; gap: 4px; grid-column: 1 / -1; margin-top: 6px; }
+  .miroirs .bouton { flex: 1; justify-content: center; padding: 6px 8px; font-size: 14px; }
+  .aligner { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; }
+  .aligner .bouton, [data-repartir] { justify-content: center; padding: 6px 4px; font-size: 14px; }
+
   /* A4 (D) : la police d'un texte, la palette des formes et des icônes */
   .champ-police { margin-top: 12px; }
   .champ-police .champ-titre { display: block; margin: 0 0 4px; }
@@ -796,6 +811,9 @@
         <div class="vue-centre" id="styloVuePreparer">
           <!-- la feuille posée dans un cadre à sa place : sa taille ne dépend jamais de celle de son image (pas de boucle de ResizeObserver) -->
           <div class="feuille-toile">
+            <!-- les outils (lot A5) : StyloOutils.OUTILS ; Échap revient à la sélection ; leur avis, en bas de la feuille -->
+            <div class="outils" id="styloOutils" role="toolbar" aria-label="Outils" data-en-aria-label="Tools" aria-orientation="vertical"></div>
+            <p class="avis-outil" id="styloAvisOutil" role="status" hidden></p>
             <canvas id="styloFeuille" tabindex="0" aria-label="La feuille. Cliquez un objet pour le choisir. Flèches : déplacer. Tab : aperçu." data-en-aria-label="The sheet. Click an object to choose it. Arrows: move. Tab: preview."></canvas>
           </div>
           <div class="coin" role="group" aria-label="Zoom" data-en-aria-label="Zoom">
@@ -866,6 +884,7 @@
                 <label class="champ taille"><span data-en="Width (mm)">Largeur (mm)</span><input type="number" id="styloL" min="1" step="1"></label>
                 <label class="champ taille"><span data-en="Height (mm)">Hauteur (mm)</span><input type="number" id="styloH" min="1" step="1"></label>
                 <div class="tourner"><button class="bouton" id="styloTourneG" aria-label="Tourner de 90° à gauche" data-en-aria-label="Turn 90° left">−90°</button><button class="bouton" id="styloTourneD" aria-label="Tourner de 90° à droite" data-en-aria-label="Turn 90° right">+90°</button></div>
+                <div class="miroirs"><button class="bouton" id="styloMiroirH" data-icone="miroir-h" title="Retourner gauche ↔ droite" data-en-title="Flip left ↔ right" data-en="Mirror ↔">Miroir ↔</button><button class="bouton" id="styloMiroirV" data-icone="miroir-v" title="Retourner haut ↕ bas" data-en-title="Flip top ↕ bottom" data-en="Mirror ↕">Miroir ↕</button></div>
               </div>
               <label class="champ" id="styloChampStylo"><span data-en="Pen">Stylo</span><select id="styloObjetStylo"></select></label>
               <p class="muet" id="styloNoteSvg" data-en="Each colour of the drawing has its pen: see “Pens of the plate”, with nothing chosen.">Chaque couleur du dessin a son stylo : voir « Stylos du plateau », sans objet choisi.</p>
@@ -897,6 +916,35 @@
               <div class="ligne espace"><button class="bouton principal" id="styloFini" data-en="Done">Terminé</button></div>
             </section>
 
+            <section id="styloPanneauOutil" hidden>
+              <div class="objet-tete"><span class="objet-icone" id="styloOutilIcone" aria-hidden="true"></span><h3 id="styloOutilNom"></h3></div>
+              <p class="muet" id="styloOutilAide"></p>
+              <label class="champ" id="styloChampOutilStylo"><span data-en="Pen">Stylo</span><select id="styloOutilStylo"></select></label>
+              <div id="styloReglagesOutil"></div>
+              <div class="ligne espace"><button class="bouton principal" id="styloOutilFini" data-icone="selection" data-en="Back to selection">Revenir à la sélection</button></div>
+            </section>
+            <section id="styloPanneauPlusieurs" hidden>
+              <div class="objet-tete"><h3 id="styloPlusieursNom"></h3></div>
+              <p class="champ-titre" data-en="Align">Aligner</p>
+              <div class="aligner" role="group" aria-label="Aligner" data-en-aria-label="Align">
+                <button class="bouton" data-aligner="gauche" data-icone="aligner-g" data-en="Left">Gauche</button>
+                <button class="bouton" data-aligner="centreX" data-icone="aligner-cx" data-en="Centre">Centre</button>
+                <button class="bouton" data-aligner="droite" data-icone="aligner-d" data-en="Right">Droite</button>
+                <button class="bouton" data-aligner="haut" data-icone="aligner-h" data-en="Top">Haut</button>
+                <button class="bouton" data-aligner="centreY" data-icone="aligner-cy" data-en="Middle">Milieu</button>
+                <button class="bouton" data-aligner="bas" data-icone="aligner-b" data-en="Bottom">Bas</button>
+              </div>
+              <p class="champ-titre" data-en="Distribute (3 objects or more)">Répartir (3 objets ou plus)</p>
+              <div class="choix2">
+                <button class="bouton" data-repartir="x" data-icone="repartir-x" data-en="Across">En largeur</button>
+                <button class="bouton" data-repartir="y" data-icone="repartir-y" data-en="Down">En hauteur</button>
+              </div>
+              <div class="ligne">
+                <button class="bouton" id="styloGrouper" data-icone="grouper" data-en="Group">Grouper</button>
+                <button class="bouton" id="styloDegrouper" data-icone="degrouper" data-en="Ungroup">Dégrouper</button>
+              </div>
+              <div class="ligne espace"><button class="bouton principal" id="styloPlusieursFini" data-en="Done">Terminé</button></div>
+            </section>
             <section id="styloPanneauFeuille">
               <p class="message" id="msgReglages" role="status"></p>
               <div class="groupe">
@@ -1027,6 +1075,7 @@
 <script src="stylo-formes.js"></script>
 <script src="stylo-icones.js"></script>
 <script src="stylo-3d.js"></script>
+<script src="stylo-outils.js"></script>
 <script src="stylo-editeur.js"></script>
 <script src="stylo-atelier.js"></script>
 <script src="stylo-apercu.js"></script>

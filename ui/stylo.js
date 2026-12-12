@@ -181,6 +181,7 @@
   }
   function chargerPlateau(p) {
     plateauId = p.id;
+    selection = new Set(); // le choix d'un autre plateau n'a plus de sens
     ({ orientation, stylos, trace, objets } = p);
     attribution.clear();
     for (const [c, id] of Object.entries(p.attribution || {})) attribution.set(c, Number(id));
@@ -199,6 +200,7 @@
     fil.onmessage = ({ data }) => {
       if (data.photo != null) return photoRecue(data);
       if (data.modele != null) return modeleRecu(data);
+      if (data.region != null) return regionRecue(data);
       attendus.get(data.id)?.(data);
       attendus.delete(data.id);
     };
@@ -253,7 +255,9 @@
   const cleForme = (o, prec = precisionDe(o)) => JSON.stringify(o.type === 'texte' ? [o.texte, o.hauteur, o.interligne, o.alignement, o.police,
     ...(o.police === 'ordinateur' ? [o.famille, o.graisse, o.italique, cleImage(o, prec)] : [])]
     : o.type === 'svg' ? [o.contenu, prec, cleRemplir(o)] : o.type === 'forme' ? [o.forme, o.valeurs, cleRemplir(o)] : o.type === 'icone' ? [o.icone, cleRemplir(o)]
-      : o.type === '3d' ? [o.vue, o.methode, o.hauteur, o.cachees, cleImage(o, prec)] : cleImage(o, prec));
+      : o.type === '3d' ? [o.vue, o.methode, o.hauteur, o.cachees, cleImage(o, prec)]
+        // sa géométrie ne change jamais (un nouvel objet à chaque geste) : sa taille suffit à la reconnaître
+        : StyloOutils.OBJETS[o.type] ? [o.type, (o.polygones || o.traits || []).length, o.remplissage, o.ecart, o.angleHachures, o.tour, largeurStylo(o), o.echelle] : cleImage(o, prec));
   // le remplissage des formes fermées (StyloModes.REMPLIR) d'un dessin, d'une forme, d'une icône : son écart vaut sur la
   // feuille, donc à l'échelle de l'objet
   const remplit = (o) => o.remplir?.remplissage && o.remplir.remplissage !== 'aucun';
@@ -293,6 +297,10 @@
         if (f.erreur) { dire($('#msgDessin'), f.erreur, 'ko'); formes.delete(o.id); } else formes.set(o.id, remplirSi(o, f));
         envoyerForme(o.id, formes.get(o.id));
       } else if (o.type === '3d') convertir3d(o, prec);
+      else if (StyloOutils.OBJETS[o.type]) { // remplissage, gomme, main (lot A5) : refaits si la pointe de leur stylo ou l'échelle change
+        try { formes.set(o.id, StyloOutils.forme(o, { largeur: largeurStylo(o) })); } catch (e) { dire($('#msgDessin'), TROP[e.limite] || String(e.message || e), 'ko'); formes.delete(o.id); }
+        envoyerForme(o.id, formes.get(o.id));
+      }
       else convertirPhoto(o, prec);
     }
   }
@@ -407,6 +415,237 @@
         L('Taille réelle : 1 mm du modèle fait 1 mm sur la feuille', 'Real size: 1 mm of the model is 1 mm on the sheet'))),
       ...(pieces.length > 1 ? [el('p', { className: 'champ-titre', textContent: L('Pièces', 'Parts') }), el('ul', { className: 'couches-image', id: 'styloPieces' }, ...lignes)] : [])];
   }
+
+  /* ---------- Outils de peinture (lot A5 ; moteur : StyloOutils, chantier H) ---------- */
+  // Sélection, Remplissage intelligent, Pinceau, Gomme, Crayon : une barre posée sur la vue ; l'outil actif montre ses
+  // réglages et le stylo dans le panneau de droite (gardés dans les préférences) ; Échap revient à la sélection ; un
+  // geste = une annulation. Les objets créés : remplissage, gomme (efface les objets placés sous elle), main.
+  const CLE_OUTILS = 'pf-stylo-outils', COURTS = { remplir: L('Remplir', 'Fill') };
+  let outil = 'selection', valeursOutils = {}, styloDeLOutil = null, pointeur = null, regionVue = null, vusCache = null;
+  try { valeursOutils = JSON.parse(memoire.lire(CLE_OUTILS)) || {}; } catch { valeursOutils = {}; }
+  const outilDe = (id) => StyloOutils.OUTILS.find((t) => t.id === id);
+  const valeurOutil = (id, k) => valeursOutils[id]?.[k] ?? outilDe(id)?.reglages.find((d) => d.id === k)?.defaut;
+  const valeursDe = (id) => Object.fromEntries(outilDe(id).reglages.map((d) => [d.id, valeurOutil(id, d.id)]));
+  const styloOutilId = () => (stylos.some((x) => x.id === styloDeLOutil) ? styloDeLOutil : stylos[0].id);
+  const largeurDe = (st) => G.reglages(st).largeur;
+  const avisOutil = (texte, ko = false) => { const a = $('#styloAvisOutil'); a.hidden = !texte; a.textContent = texte || ''; a.classList.toggle('ko', ko); };
+  $('#styloOutils').replaceChildren(...StyloOutils.OUTILS.map((t) => {
+    const b = el('button', { type: 'button', className: 'outil', onclick: () => choisirOutil(t.id) }, StyloAtelier.icone(t.id), el('span', { textContent: COURTS[t.id] || L(...t.nom) }));
+    b.dataset.outil = t.id;
+    b.setAttribute('aria-pressed', String(t.id === 'selection'));
+    b.setAttribute('aria-label', L(...t.nom));
+    b.title = `${L(...t.nom)}${deux}${L(...t.aide)}`;
+    return b;
+  }));
+  function choisirOutil(id) {
+    outil = id;
+    regionVue = null;
+    avisOutil('');
+    if (id !== 'selection') { choisi = null; selection = new Set(); envoyerVus(); }
+    for (const b of $('#styloOutils').children) b.setAttribute('aria-pressed', String(b.dataset.outil === id));
+    $('#styloFeuille').style.cursor = id === 'selection' ? 'default' : curseurDe(id);
+    afficherObjets();
+    afficherObjet();
+    ed.dessiner();
+  }
+  $('#styloOutilFini').onclick = () => choisirOutil('selection');
+  $('#styloOutilStylo').onchange = () => { styloDeLOutil = Number($('#styloOutilStylo').value); ed.dessiner(); };
+  // le panneau de l'outil : son nom, son aide, le stylo, ses réglages (des préférences : pas d'annulation, gardés)
+  let champsOutilDe = '';
+  function afficherOutil() {
+    const t = outilDe(outil), cle = outil + '|' + stylos.map((x) => x.id + x.nom).join();
+    $('#styloOutilIcone').replaceChildren(icone(outil));
+    $('#styloOutilNom').textContent = L(...t.nom);
+    $('#styloOutilAide').textContent = L(...t.aide);
+    $('#styloChampOutilStylo').hidden = t.cree === 'gomme';
+    choixStylo($('#styloOutilStylo'), styloOutilId());
+    if (cle === champsOutilDe) return;
+    champsOutilDe = cle;
+    temoins.outil = [];
+    const ou = (valeursOutils[outil] ||= {}), valeur = (id) => ou[id] ?? t.reglages.find((d) => d.id === id)?.defaut;
+    $('#styloReglagesOutil').replaceChildren(...t.reglages.map((d) => {
+      const [boite, temoin] = champReglage(d, { lire: () => valeur(d.id), ecrire: (v) => { ou[d.id] = v; memoire.ecrire(CLE_OUTILS, JSON.stringify(valeursOutils)); },
+        profil: () => d.defaut, nomProfil: L('d’origine', 'by default'), annulable: false, apres: () => { regionVue = null; if (outil === 'remplir' && pointeur) demanderRegion(pointeur); ed.dessiner(); } });
+      temoins.outil.push(() => { temoin(); boite.hidden = !!d.si && ![].concat(d.si.vaut).includes(valeur(d.si.reglage)); });
+      return boite;
+    }));
+    for (const f of temoins.outil) f();
+  }
+  // le curseur montre l'outil : son icône, cernée de blanc, la pointe à l'endroit qui agit
+  const POINTES = { selection: [5, 3], remplir: [19, 19], pinceau: [5, 19], gomme: [8, 19], crayon: [4, 20] }, curseurs = {};
+  function curseurDe(id) {
+    if (!curseurs[id]) {
+      const d = icone(id).innerHTML, [hx, hy] = POINTES[id] || [12, 12];
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke-linecap="round" stroke-linejoin="round"><g stroke="#fff" stroke-width="4">${d}</g><g stroke="#111" stroke-width="2">${d}</g></svg>`;
+      curseurs[id] = `url("data:image/svg+xml,${encodeURIComponent(svg)}") ${hx} ${hy}, crosshair`;
+    }
+    return curseurs[id];
+  }
+  // Remplissage intelligent : ce que le plateau trace (traitsVus), redonné au fil de calcul à chaque changement (le même
+  // tableau y reste : la carte de region est gardée tant qu'il revient) ; le survol demande la zone, une à la fois
+  function envoyerVus() {
+    if (outil !== 'remplir') return;
+    regionVue = null;
+    const entree = entreeDe(plateauCourant());
+    if (fil) fil.postMessage({ vus: entree }); else vusCache = StyloOutils.traitsVus(entree, formes);
+  }
+  function survoler(q) {
+    pointeur = q;
+    if (outil === 'remplir') demanderRegion(q);
+    else ed.dessiner();
+  }
+  let regionEnRoute = false, prochaine = null, numeroRegion = 0;
+  const attentesRegion = new Map();
+  function demanderRegion(point, clic = false) {
+    if (!point) { regionVue = null; avisOutil(''); ed.dessiner(); return; }
+    const q = { point, clic, id: ++numeroRegion };
+    if (regionEnRoute && !clic) { prochaine = q; return; }
+    envoyerRegion(q);
+  }
+  // l'image (une photo) sous le point, la plus haute : sa zone de couleur, dans le repère de sa forme
+  function photoSous(q) {
+    return [...objets].reverse().find((o) => {
+      const f = formes.get(o.id);
+      if (o.type !== 'photo' || o.cache || !f || !grisDe.get(o.contenu)) return false;
+      const [a, b] = StyloOutils.versObjet(q, o);
+      return Math.abs(a) <= f.l / 2 && Math.abs(b) <= f.h / 2;
+    });
+  }
+  function envoyerRegion(q) {
+    const v = valeursDe('remplir');
+    let message;
+    if (v.source === 'image') {
+      const o = photoSous(q.point);
+      if (!o) return regionRecue({ region: q.id, resultat: { raison: 'sansImage' } }, q);
+      attentesRegion.set(q.id, { q, o });
+      message = { regionImage: { id: q.id, cle: o.contenu, point: StyloOutils.versObjet(q.point, o), options: { tolerance: v.toleranceCouleur } } };
+    } else {
+      attentesRegion.set(q.id, { q });
+      message = { region: { id: q.id, point: q.point, options: { tolerance: v.tolerance, zone: G.cadre(orientation, margesFeuille).zone } } };
+    }
+    regionEnRoute = true;
+    if (fil) { fil.postMessage(message); return; }
+    try {
+      const r = message.region ? StyloOutils.region(vusCache || (vusCache = StyloOutils.traitsVus(entreeDe(plateauCourant()), formes)), q.point, message.region.options)
+        : StyloOutils.regionImage(grisDe.get(message.regionImage.cle), message.regionImage.point, message.regionImage.options);
+      regionRecue({ region: q.id, resultat: r });
+    } catch (e) { regionRecue({ region: q.id, resultat: { raison: 'erreur', erreur: String(e.message || e) } }); }
+  }
+  function regionRecue({ region: id, resultat }, direct) {
+    const a = attentesRegion.get(id) || (direct && { q: direct });
+    attentesRegion.delete(id);
+    if (!direct) regionEnRoute = false;
+    if (a && outil === 'remplir') {
+      const r = a.o && resultat.polygones ? { ...resultat, polygones: StyloOutils.versCadre(resultat.polygones, a.o) } : resultat;
+      const dit = r.raison === 'sansImage' ? [L('Pas d’image sous le pointeur : choisissez « Les traits », ou visez une image.', 'No picture under the pointer: choose “The lines”, or aim at a picture.')]
+        : r.raison === 'erreur' ? [r.erreur] : StyloOutils.message(r) && [L(...StyloOutils.message(r))];
+      if (a.q.clic) remplirRegion(r, dit);
+      else {
+        regionVue = r;
+        avisOutil(dit ? dit[0] : L('Cliquez pour remplir cette zone.', 'Click to fill this area.'), !!dit);
+        ed.dessiner();
+      }
+      $('#styloFeuille').dataset.survol = r.raison || 'zone'; // pour les essais : ce que montre le survol
+    }
+    if (prochaine && !regionEnRoute) { const p = prochaine; prochaine = null; envoyerRegion(p); }
+  }
+  // un objet créé par un outil : en haut de la pile, au stylo de l'outil ; une annulation
+  function ajouterOutil(type, geometrie, valeurs, nom) {
+    noter();
+    const o = { id: nouvelId(), nom, ...(type !== 'gomme' && { stylo: styloOutilId() }), cache: false, ...StyloOutils.objet(type, geometrie, valeurs) };
+    objets.push(o);
+    assurerFormes();
+    afficherObjets();
+    ed.dessiner();
+    calculer();
+    return o;
+  }
+  const valeursRemplir = (id) => { const v = valeursDe(id); return { remplissage: v.remplissage, ecart: v.ecart, angleHachures: v.angleHachures, tour: v.tour }; };
+  function remplirRegion(r, dit) {
+    if (dit || !r.polygones?.length) { avisOutil(dit ? dit[0] : L('Rien à remplir ici.', 'Nothing to fill here.'), true); return; }
+    ajouterOutil('remplissage', r.polygones, valeursRemplir('remplir'), L('Remplissage', 'Fill'));
+    regionVue = null;
+    avisOutil(L('Zone remplie. Cmd + Z l’annule.', 'Area filled. Cmd + Z undoes it.'));
+  }
+  // pinceau, gomme : la surface couverte ; crayon : un trait lissé (mmParPx : mm par pixel de l'écran)
+  function tracerOutil(points, mmParPx) {
+    if (outil === 'crayon') {
+      const v = valeursDe('crayon'), t = StyloOutils.lisserMain(points, { force: v.force, fermer: v.fermer, ecran: mmParPx });
+      if (t) ajouterOutil('main', [t], {}, L('Main levée', 'Freehand'));
+      return;
+    }
+    const polygones = StyloOutils.peindre([{ points, rayon: valeurOutil(outil, 'taille') / 2 }]);
+    if (!polygones.length) return;
+    if (outil === 'gomme') ajouterOutil('gomme', polygones, {}, L('Gomme', 'Eraser'));
+    else ajouterOutil('remplissage', polygones, valeursRemplir('pinceau'), L('Peinture', 'Paint'));
+  }
+  // par-dessus les objets : la zone survolée (pleine : à la couleur du stylo ; ouverte : en rouge pâle, sa fuite cerclée),
+  // et le rond du pinceau ou de la gomme sous le pointeur
+  function dessusOutil(ctx, kCss) {
+    if (outil === 'remplir' && regionVue?.polygones?.length) {
+      const p = new Path2D(), ouverte = regionVue.raison === 'ouverte';
+      for (const poly of regionVue.polygones) poly.forEach(([a, b], i) => (i ? p.lineTo(a, b) : p.moveTo(a, b)));
+      ctx.fillStyle = ouverte ? 'rgba(229, 57, 53, 0.16)' : `#${stylo(styloOutilId()).couleur}55`;
+      ctx.fill(p, 'evenodd');
+      ctx.strokeStyle = ouverte ? 'rgba(229, 57, 53, 0.7)' : '#0097d4';
+      ctx.lineWidth = 1.5 / kCss;
+      ctx.stroke(p);
+      if (ouverte && regionVue.fuite) {
+        ctx.beginPath();
+        ctx.arc(regionVue.fuite.point[0], regionVue.fuite.point[1], Math.max(regionVue.fuite.largeur / 2 + 1, 10 / kCss), 0, 2 * Math.PI);
+        ctx.strokeStyle = '#d32f2f';
+        ctx.lineWidth = 2.5 / kCss;
+        ctx.stroke();
+      }
+    }
+    if ((outil === 'pinceau' || outil === 'gomme') && pointeur) {
+      ctx.beginPath();
+      ctx.arc(pointeur[0], pointeur[1], valeurOutil(outil, 'taille') / 2, 0, 2 * Math.PI);
+      ctx.strokeStyle = outil === 'gomme' ? 'rgba(90, 90, 90, 0.9)' : '#0097d4';
+      ctx.lineWidth = 1.2 / kCss;
+      ctx.stroke();
+    }
+  }
+  // la pointe du stylo d'un objet créé par un outil (son plateau : ses stylos)
+  function largeurStylo(o) {
+    const q = plateaux.find((x) => objetsDe(x).includes(o)), ls = q && q.id !== plateauId ? q.stylos : stylos;
+    return largeurDe(ls.find((x) => x.id === o.stylo) || ls[0]);
+  }
+
+  /* ---------- Miroir ; plusieurs objets : aligner, répartir, grouper (lot A5) ---------- */
+  const retourner = (sens) => { const o = objet(choisi); if (!o) return; noter(); Object.assign(o, StyloOutils.retourner(o, sens)); afficherObjet(); ed.dessiner(); calculer(); };
+  $('#styloMiroirH').onclick = () => retourner('h');
+  $('#styloMiroirV').onclick = () => retourner('v');
+  const boites = () => choisisLibres().filter((o) => formes.get(o.id)).map((o) => ({ o, b: G.boiteObjet(o, formes.get(o.id)) }));
+  // aligner sur la boîte de tous les objets choisis (y vers le haut : le haut, c'est y1)
+  for (const b of document.querySelectorAll('[data-aligner]')) b.onclick = () => {
+    const l = boites(), m = b.dataset.aligner;
+    if (l.length < 2) return;
+    noter();
+    const X0 = Math.min(...l.map((e) => e.b.x0)), X1 = Math.max(...l.map((e) => e.b.x1)), Y0 = Math.min(...l.map((e) => e.b.y0)), Y1 = Math.max(...l.map((e) => e.b.y1));
+    for (const { o, b: c } of l) {
+      if (m === 'gauche') o.x += X0 - c.x0; else if (m === 'droite') o.x += X1 - c.x1; else if (m === 'centreX') o.x += (X0 + X1 - c.x0 - c.x1) / 2;
+      else if (m === 'haut') o.y += Y1 - c.y1; else if (m === 'bas') o.y += Y0 - c.y0; else o.y += (Y0 + Y1 - c.y0 - c.y1) / 2;
+    }
+    afficherObjet();
+    ed.dessiner();
+    calculer();
+  };
+  // répartir : les centres à intervalles égaux entre le premier et le dernier (3 objets ou plus)
+  for (const b of document.querySelectorAll('[data-repartir]')) b.onclick = () => {
+    const k = b.dataset.repartir, centre = (e) => (k === 'x' ? (e.b.x0 + e.b.x1) / 2 : (e.b.y0 + e.b.y1) / 2), l = boites().sort((a, c) => centre(a) - centre(c));
+    if (l.length < 3) return;
+    noter();
+    const a = centre(l[0]), z = centre(l[l.length - 1]);
+    l.forEach((e, i) => { e.o[k] += a + (z - a) * i / (l.length - 1) - centre(e); });
+    afficherObjet();
+    ed.dessiner();
+    calculer();
+  };
+  // grouper : un numéro de groupe commun ; un clic sur l'un d'eux les choisit tous, ils bougent ensemble
+  $('#styloGrouper').onclick = () => { const l = choisisLibres(); if (l.length < 2) return; noter(); const g = nouvelId(); for (const o of l) o.groupe = g; afficherObjets(); afficherObjet(); };
+  $('#styloDegrouper').onclick = () => { const l = choisisLibres().filter((o) => o.groupe); if (!l.length) return; noter(); for (const o of l) delete o.groupe; afficherObjets(); afficherObjet(); };
+  $('#styloPlusieursFini').onclick = () => choisir(null);
 
   // Un texte dans une police de l'ordinateur (chantier D) : écrit par l'ordinateur en image (page seulement), puis tracé
   // par un mode d'image comme une photo (d'office : Trait pour une police fine, Contours pour une grasse)
@@ -610,7 +849,20 @@
     clesFormes.delete(id);
     envoyerForme(id, null);
     if (choisi === id) choisi = null;
+    selection.delete(id);
     toutAfficher();
+  }
+  // plusieurs objets choisis, supprimés d'un coup (une annulation) ; « Annuler » dans le message
+  function retirerChoisis() {
+    const ids = new Set(choisisLibres().map((o) => o.id));
+    if (!ids.size) return;
+    noter();
+    objets = objets.filter((o) => !ids.has(o.id));
+    for (const id of ids) { formes.delete(id); clesFormes.delete(id); envoyerForme(id, null); }
+    choisi = null;
+    selection = new Set();
+    toutAfficher();
+    direAvecAnnuler($('#msgDessin'), L(`${ids.size} objets supprimés.`, `${ids.size} objects deleted.`));
   }
   function dupliquer(id) {
     const o = objet(id);
@@ -689,7 +941,18 @@
     objets: () => objets,
     forme: (id) => formes.get(id),
     choisi: () => choisi,
+    choisis: () => [...selection],
     choisir,
+    choisirZone,
+    outil: () => outil,
+    curseur: () => curseurDe(outil),
+    gauche: () => 86, // la barre des outils, posée sur la vue
+    survol: (q) => survoler(q),
+    clic: (q) => demanderRegion(q, true),
+    trait: (points, mmParPx) => tracerOutil(points, mmParPx),
+    trace: () => ({ largeur: outil === 'crayon' ? largeurDe(stylo(styloOutilId())) : valeurOutil(outil, 'taille') || 1,
+      couleur: outil === 'gomme' ? 'rgba(150, 150, 150, 0.55)' : `#${stylo(styloOutilId()).couleur}${outil === 'crayon' ? '' : '66'}` }),
+    dessus: (ctx, kCss) => dessusOutil(ctx, kCss),
     couleur: (o, c) => '#' + styloDeCouleur(o, c).couleur,
     image: (o) => ($('#styloVoirImage').checked && o.type === 'photo' ? imagesDe.get(o.contenu) : null),
     changer(id, valeurs) {
@@ -714,14 +977,31 @@
   $('#styloZoomMoins').onclick = () => ed.zoomer(0.8);
   $('#styloVoirImage').onchange = () => ed.dessiner();
 
-  function choisir(id) {
-    if (id != null) fermerPages(); // un objet choisi : ses réglages, dans le panneau de droite que les pages cachent
+  // Choisir (lot A5) : un objet, ou plusieurs (Maj + clic : ajouter : en ajoute ou en retire un ; un rectangle :
+  // choisirZone) ; un objet d'un groupe vient avec tout son groupe. choisi : le dernier, celui du panneau s'il est seul.
+  let selection = new Set();
+  const membres = (id) => { const o = objet(id); return o?.groupe ? objets.filter((v) => v.groupe === o.groupe).map((v) => v.id) : [id]; };
+  function choisir(id, { ajouter = false } = {}) {
+    if (id != null) { fermerPages(); if (outil !== 'selection') choisirOutil('selection'); } // un objet choisi : ses réglages, dans le panneau
+    if (ajouter && id != null) {
+      if (selection.has(id)) { for (const m of membres(id)) selection.delete(m); id = [...selection].at(-1) ?? null; }
+      else { if (choisi != null) selection.add(choisi); for (const m of membres(id)) selection.add(m); }
+    } else selection = new Set(id == null ? [] : membres(id));
     if (id !== choisi) $('#styloPanneauCorps .panneau-defile').scrollTop = 0; // un autre choix : son panneau depuis le haut
     choisi = id;
     afficherObjets();
     afficherObjet();
     ed.dessiner();
   }
+  function choisirZone(ids) {
+    selection = new Set(ids.flatMap(membres));
+    choisi = ids.at(-1) ?? null;
+    afficherObjets();
+    afficherObjet();
+    ed.dessiner();
+  }
+  // les objets choisis (sans les verrouillés), pour les déplacer, les supprimer, les aligner
+  const choisisLibres = () => objets.filter((o) => selection.has(o.id) && !o.bloque);
 
   // Clavier : flèches = 1 mm (Maj : 0,1 mm), Suppr = retirer, Cmd/Ctrl+Z et Maj+Cmd/Ctrl+Z, Cmd/Ctrl+D, C, V, Échap ;
   // le projet : Cmd/Ctrl+N, O, S, Maj+Cmd/Ctrl+S (aussi depuis un champ)
@@ -737,15 +1017,15 @@
     if (cmd && k === 'd' && o) { e.preventDefault(); dupliquer(o.id); return; }
     if (cmd && k === 'c' && o && !getSelection().toString()) { e.preventDefault(); copier(o); return; }
     if (cmd && k === 'v' && presse) { e.preventDefault(); coller(); return; }
-    if (e.key === 'Escape') { choisir(null); return; }
+    if (e.key === 'Escape') { if (outil !== 'selection') choisirOutil('selection'); else choisir(null); return; }
     if (!o || StyloAtelier.courante() === 'apercu' || e.target.closest('[role="menu"], [role="separator"], .objets, #styloPages')) return;
-    if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); retirer(o.id); return; }
+    if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); if (selection.size > 1) retirerChoisis(); else retirer(o.id); return; }
     const pas = e.shiftKey ? 0.1 : 1, d = { ArrowLeft: [-pas, 0], ArrowRight: [pas, 0], ArrowUp: [0, pas], ArrowDown: [0, -pas] }[e.key];
-    if (!d || o.bloque) return;
+    const bougent = selection.size > 1 ? choisisLibres() : o.bloque ? [] : [o];
+    if (!d || !bougent.length) return;
     e.preventDefault();
     noter('fleches');
-    o.x = Math.round((o.x + d[0]) * 100) / 100;
-    o.y = Math.round((o.y + d[1]) * 100) / 100;
+    for (const v of bougent) { v.x = Math.round((v.x + d[0]) * 100) / 100; v.y = Math.round((v.y + d[1]) * 100) / 100; }
     afficherObjet(false);
     ed.dessiner();
     calculer();
@@ -753,10 +1033,11 @@
 
   /* ---------- À gauche, la scène : le plateau, puis ses objets du dessus au dessous ---------- */
   const icone = (nom) => StyloAtelier.icone(nom);
-  const TYPES = { texte: L('Texte', 'Text'), svg: L('Dessin SVG', 'SVG drawing'), photo: L('Image', 'Image'), forme: L('Forme', 'Shape'), icone: L('Icône', 'Icon'), '3d': L('Modèle 3D', '3D model') };
+  const TYPES = { texte: L('Texte', 'Text'), svg: L('Dessin SVG', 'SVG drawing'), photo: L('Image', 'Image'), forme: L('Forme', 'Shape'), icone: L('Icône', 'Icon'), '3d': L('Modèle 3D', '3D model'),
+    remplissage: L('Remplissage', 'Fill'), gomme: L('Gomme', 'Eraser'), main: L('Main levée', 'Freehand') };
   const nomObjet = (o) => o.titre || (o.type === 'texte' ? (o.texte.split('\n')[0] || TYPES.texte) : o.nom);
   // les stylos qui tracent un objet : ceux de ses couleurs (SVG), sinon le sien
-  const stylosDe = (o) => { const cs = (formes.get(o.id) || {}).couleurs || []; return cs.length ? [...new Set(cs.map((c) => styloDeCouleur(o, c)))] : [stylo(o.stylo)]; };
+  const stylosDe = (o) => { if (o.type === 'gomme') return []; const cs = (formes.get(o.id) || {}).couleurs || []; return cs.length ? [...new Set(cs.map((c) => styloDeCouleur(o, c)))] : [stylo(o.stylo)]; };
   function boutonIcone(nom, etiquette, action, presse) {
     const b = el('button', { type: 'button', className: 'icone', onclick: action }, icone(nom));
     b.setAttribute('aria-label', etiquette);
@@ -850,8 +1131,8 @@
       if (!ici) return [noeud];
       const ul = el('ul', { className: 'objets', id: 'styloObjets' }, ...[...objets].reverse().map((o) => {
       const nom = el('button', { type: 'button', className: 'objet-nom', textContent: nomObjet(o), title: `${TYPES[o.type]} : ${nomObjet(o)}` });
-      nom.setAttribute('aria-pressed', String(o.id === choisi));
-      nom.onclick = () => choisir(o.id);
+      nom.setAttribute('aria-pressed', String(selection.has(o.id) || o.id === choisi));
+      nom.onclick = (e) => choisir(o.id, { ajouter: e.shiftKey });
       const lesStylos = stylosDe(o), pastilles = el('span', { className: 'objet-pastilles', title: lesStylos.map((x) => x.nom).join(', ') }, ...lesStylos.map((x) => pastille(x.couleur)));
       pastilles.setAttribute('aria-label', L(`Stylos : ${pastilles.title}`, `Pens: ${pastilles.title}`));
       const voir = boutonIcone(o.cache ? 'oeil-ferme' : 'oeil', o.cache ? L('Montrer', 'Show') : L('Cacher', 'Hide'), () => { noter(); o.cache = !o.cache; toutAfficher(); });
@@ -1016,12 +1297,26 @@
   const champ = (id) => $('#' + id);
   // tout = vrai : aussi les champs qu'on est peut-être en train de taper
   function afficherObjet(tout = true) {
-    const o = objet(choisi), f = o && formes.get(o.id);
-    $('#styloPanneauObjet').hidden = !o;
-    $('#styloPanneauFeuille').hidden = !!o;
-    // le panneau de droite : le plateau, ou l'objet choisi ; les outils de la barre qui demandent un objet
-    $('#styloPanneauTitre').textContent = o ? TYPES[o.type] : nomPlateau(plateauCourant());
-    for (const id of ['styloDupliquer', 'styloRetirerObjet', 'styloCentrer']) $('#' + id).disabled = !o;
+    selection = new Set([...selection].filter((id) => objet(id)));
+    if (choisi != null && !objet(choisi)) choisi = null;
+    if (choisi != null && !selection.has(choisi)) selection = new Set([choisi]);
+    const o = objet(choisi), f = o && formes.get(o.id), plusieurs = selection.size > 1, avecOutil = outil !== 'selection';
+    // le panneau de droite : un outil, plusieurs objets, l'objet choisi, ou le plateau ; les outils de la barre qui demandent un objet
+    $('#styloPanneauOutil').hidden = !avecOutil;
+    $('#styloPanneauPlusieurs').hidden = avecOutil || !plusieurs;
+    $('#styloPanneauObjet').hidden = avecOutil || plusieurs || !o;
+    $('#styloPanneauFeuille').hidden = avecOutil || plusieurs || !!o;
+    $('#styloPanneauTitre').textContent = avecOutil ? L('Outil', 'Tool') : plusieurs ? L('Plusieurs objets', 'Several objects') : o ? TYPES[o.type] : nomPlateau(plateauCourant());
+    for (const id of ['styloDupliquer', 'styloCentrer']) $('#' + id).disabled = !o || plusieurs;
+    $('#styloRetirerObjet').disabled = !o && !plusieurs;
+    if (avecOutil) return afficherOutil();
+    if (plusieurs) {
+      const n = selection.size, groupes = choisisLibres().some((v) => v.groupe);
+      $('#styloPlusieursNom').textContent = L(`${n} objets choisis`, `${n} objects chosen`);
+      for (const b of document.querySelectorAll('[data-repartir]')) b.disabled = n < 3;
+      $('#styloDegrouper').disabled = !groupes;
+      return;
+    }
     if (!o) return;
     const ecrire = (id, v) => { const c = champ(id); if (tout || document.activeElement !== c) c.value = v; };
     if (!$('#styloObjetTitre input')) $('#styloObjetTitre').textContent = nomObjet(o);
@@ -1044,7 +1339,7 @@
       ecrire('styloInterligne', o.interligne);
       ecrire('styloAlignement', o.alignement);
     }
-    $('#styloChampStylo').hidden = o.type === 'svg' || (o.type === 'photo' && ['couleurs', 'cmjn'].includes(o.mode));
+    $('#styloChampStylo').hidden = o.type === 'svg' || o.type === 'gomme' || (o.type === 'photo' && ['couleurs', 'cmjn'].includes(o.mode));
     afficherReglagesObjet(o);
     choixStylo($('#styloObjetStylo'), o.stylo);
   }
@@ -1079,7 +1374,7 @@
           ...champsObjet(modeDe(o.mode)?.reglages || [], o)]
         : o.type === 'forme' ? [...champsObjet(StyloFormes.TYPES.find((t) => t.id === o.forme)?.reglages || [], o, o.valeurs), titre('Remplissage', 'Fill'), ...champsObjet(StyloModes.REMPLIR, o, o.remplir)]
           : o.type === 'svg' || o.type === 'icone' ? [titre('Remplissage', 'Fill'), ...champsObjet(StyloModes.REMPLIR, o, o.remplir)]
-            : o.type === '3d' ? reglages3d(o) : []));
+            : o.type === '3d' ? reglages3d(o) : StyloOutils.OBJETS[o.type] ? champsObjet(StyloOutils.OBJETS[o.type].reglages, o) : []));
     }
     for (const t of temoins.objet) t();
   }
@@ -1291,7 +1586,7 @@
   $('#styloTourneG').onclick = () => tourner(-90);
   $('#styloTourneD').onclick = () => tourner(90);
   $('#styloDupliquer').onclick = () => choisi && dupliquer(choisi);
-  $('#styloRetirerObjet').onclick = () => choisi && retirer(choisi);
+  $('#styloRetirerObjet').onclick = () => (selection.size > 1 ? retirerChoisis() : choisi && retirer(choisi));
   $('#styloFini').onclick = () => choisir(null);
   for (const b of document.querySelectorAll('#styloMenuObjetListe [data-action]')) b.addEventListener('click', () => { const o = objet(choisi); if (o) actionObjet(o, b.dataset.action); });
   // Centrer : au centre de la zone que le stylo atteint
@@ -1322,7 +1617,7 @@
     $('#styloCouleurs').prepend(...(couleursSvg().length ? [el('p', { className: 'muet petit', textContent: L('Couleurs des dessins SVG, et le stylo de chacune :', 'Colours of the SVG drawings, and the pen of each:') })] : []));
   }
   /* ---------- Réglages (plan §10, schéma du §4) : un champ, sa flèche « valeur du profil », ses bornes, son étoile ---------- */
-  const temoins = { trace: [], stylos: [], favoris: [], pages: [], objet: [] }; // ce qui suit une valeur changée : flèches, « modifié », champs
+  const temoins = { trace: [], stylos: [], favoris: [], pages: [], objet: [], outil: [] }; // ce qui suit une valeur changée : flèches, « modifié », champs
   const temoigner = () => { for (const l of Object.values(temoins)) for (const f of l) f(); };
   const nombreLu = (v) => Number(v).toLocaleString(locale, { maximumFractionDigits: 2 });
   // où dire ce qui arrive aux profils et aux stylos : dans les pages si elles sont ouvertes (elles cachent le panneau)
@@ -1331,12 +1626,13 @@
   // d : un réglage (REGLAGES) ; lire() : la valeur ; ecrire(v) : la changer (après noter) ; profil() : celle du profil ;
   // apres() : ce qu'il faut refaire ; aide : montrer la phrase d'aide ; message : où dire un refus (sous le champ, sinon) ;
   // etoile : le bouton des favoris
-  function champReglage(d, { lire, ecrire, profil, apres, aide = true, nomProfil = L('du profil', 'of the profile'), message: dehors, etoile = false }) {
+  // annulable : faux pour une préférence (les réglages d'un outil) : ni annulation, ni « modifié »
+  function champReglage(d, { lire, ecrire, profil, apres, aide = true, nomProfil = L('du profil', 'of the profile'), message: dehors, etoile = false, annulable = true }) {
     const { id: cle, type, unite, pas, choix, inverse } = d, nom = L(...d.nom), u = UNITES[unite] || unite, borne = d.borne || cle;
     const titre = unite ? `${nom} (${u})` : nom, id = 'reglage-' + ++numero;
     const message = dehors || el('p', { className: 'message', role: 'status' });
     let saisie, montrer;
-    const changer = (v) => { noter('reglage-' + cle); ecrire(v); dire(message, ''); apres(); temoigner(); };
+    const changer = (v) => { if (annulable) noter('reglage-' + cle); ecrire(v); dire(message, ''); apres(); temoigner(); };
     if (type === 'case') {
       saisie = el('input', { type: 'checkbox', id });
       montrer = (v) => { saisie.checked = v; };
@@ -1899,6 +2195,7 @@
   }
   // La promesse est tenue quand le résultat de ce calcul est arrivé (montré s'il est toujours le dernier demandé).
   function recalculer() {
+    envoyerVus(); // Remplissage intelligent : ce que le plateau trace a pu changer
     const n = ++demande;
     return calculDe(plateauCourant()).then((data) => { if (n === demande) montrer(data); });
   }
@@ -2185,7 +2482,7 @@
         return { id: x.id, nom: x.nom, couleur: x.couleur.toUpperCase(), profil: type, ...(typeof x.perso === 'string' && { perso: x.perso }),
           ...valeursPropres({ ...StyloTemps.valeurs({ ...x, profil: type }), ...v }) };
       });
-      return { id: q.id, nom: q.nom, orientation: q.orientation, trace: t, stylos: lesStylos, objets: q.objets.filter((o) => ['texte', 'forme', 'icone'].includes(o.type) || bon(contenus.get(o.contenu))),
+      return { id: q.id, nom: q.nom, orientation: q.orientation, trace: t, stylos: lesStylos, objets: q.objets.filter((o) => ['texte', 'forme', 'icone', 'remplissage', 'gomme', 'main'].includes(o.type) || bon(contenus.get(o.contenu))),
         attribution: Object.fromEntries(Object.entries(q.attribution).map(([c, id]) => [c, Number(id)])) };
     });
     chargerPlateau(plateaux.find((q) => q.id === p.plateau) || plateaux[0]);

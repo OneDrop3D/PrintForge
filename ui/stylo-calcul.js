@@ -8,12 +8,23 @@
      leurs triangles) ou { modele: cle, erreur: [fr, en] } ;
    - { photo: { id, modele, valeurs, reglages, echelle, jeton } } : l'image du modèle (Stylo3D.image), tracée → { photo: id,
      jeton, forme, image: { w, h, mmParPx } } (la page en tire la taille réelle) ;
+   - { vus: entree } : ce que trace le plateau (StyloOutils.traitsVus), gardé pour le Remplissage intelligent ;
+   - { region: { id, point, options } } → { region: id, resultat } (StyloOutils.region sur ces traits) ;
+     { regionImage: { id, cle, point, options } } → { region: id, resultat } (StyloOutils.regionImage sur l'image gardée) ;
    - { id, entree } : tout le tracé → { id, resultat, coupe, trop }.
    Une erreur répond { id ou photo, erreur } (erreur : la limite atteinte, ou le message). Calculs : stylo-geo.js. */
-importScripts('stylo-police.js', 'stylo-geo.js', 'stylo-temps.js', 'stylo-modes.js', 'stylo-couleurs.js', 'stylo-vignette.js', 'stylo-polices.js', 'stylo-formes.js', 'stylo-icones.js', 'stylo-3d.js');
+importScripts('stylo-police.js', 'stylo-geo.js', 'stylo-temps.js', 'stylo-modes.js', 'stylo-couleurs.js', 'stylo-vignette.js', 'stylo-polices.js', 'stylo-formes.js', 'stylo-icones.js', 'stylo-3d.js', 'stylo-outils.js');
 const formes = new Map(), images = new Map(), modeles = new Map();
+let vus = []; // Remplissage intelligent : ce que trace le plateau choisi (un nouveau tableau à chaque changement : la carte suit)
 onmessage = ({ data: m }) => {
   try {
+    if (m.vus) { vus = StyloOutils.traitsVus(m.vus, formes); return; }
+    if (m.region) { postMessage({ region: m.region.id, resultat: StyloOutils.region(vus, m.region.point, m.region.options) }); return; }
+    if (m.regionImage) {
+      const img = images.get(m.regionImage.cle);
+      postMessage({ region: m.regionImage.id, resultat: img ? StyloOutils.regionImage(img, m.regionImage.point, m.regionImage.options) : { raison: 'sansImage' } });
+      return;
+    }
     // un modèle 3D (chantier E) : lu une fois, gardé par sa clé ; la page reçoit ses pièces, sans leurs triangles
     if (m.modele) {
       try {
@@ -47,6 +58,8 @@ onmessage = ({ data: m }) => {
     postMessage({ id: m.id, ...StyloGeo.composer(m.entree, formes) });
   } catch (e) {
     if (m.photo) formes.delete(m.photo.id);
+    const region = m.region || m.regionImage;
+    if (region) { postMessage({ region: region.id, resultat: { raison: 'erreur', erreur: String((e && e.message) || e) } }); return; }
     postMessage({ id: m.id, photo: m.photo && m.photo.id, jeton: m.photo && m.photo.jeton, erreur: (e && (e.limite || e.raison)) || String((e && e.message) || e) });
   }
 };

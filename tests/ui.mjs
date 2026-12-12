@@ -1468,6 +1468,108 @@ try {
     await q.context().close();
   });
 
+  await essai('Atelier (A5) : outils — Remplissage intelligent (survol, clic, zone ouverte), pinceau, gomme, crayon, Échap ; miroir ; plusieurs objets alignés, groupés ; projet relu', async () => {
+    const p = await ouvrir({ imprimante_etat: STYLO_FW, stylo_enregistrer: null, dialogue_enregistrer: '/Users/moi/o.gcode', stylo_projet_enregistrer: null });
+    await p.click('#onglet-stylo');
+    // un cœur de 60 mm, au centre de la zone
+    await menu(p, '#styloMenuAjouter', '#styloAjoutForme');
+    await p.locator('#styloPalette .palette-item', { hasText: 'Cœur' }).click();
+    const [cx, cy] = [Number(await p.inputValue('#styloX')), Number(await p.inputValue('#styloY'))];
+    // du cadre (mm, y vers le haut) à l'écran : la feuille posée comme StyloEditeur.ajuster, à droite de la barre des outils
+    const ecran = async ([a, b]) => p.evaluate(([a, b]) => {
+      const r = document.querySelector('#styloFeuille').getBoundingClientRect(), c = StyloGeo.cadre('portrait', StyloGeo.MARGES), g = 86, m = 24;
+      const k = Math.min((r.width - g - 2 * m) / c.l, (r.height - 2 * m) / c.h), ox = g + (r.width - g - c.l * k) / 2, oy = (r.height + c.h * k) / 2;
+      return [r.left + ox + a * k, r.top + oy - b * k];
+    }, [a, b]);
+    const outil = (id) => p.click(`#styloOutils [data-outil="${id}"]`);
+    const lignes = async () => (await gcodeEnregistre(p)).match(/^G1 X/gm).length;
+    const nObjets = () => p.locator('#styloObjets li').count();
+    const avant = await lignes();
+    // Remplissage intelligent : ses réglages au panneau ; le survol montre la zone, le clic la remplit ; une annulation
+    await outil('remplir');
+    assert.equal(await texte(p, '#styloOutilNom'), 'Remplissage intelligent');
+    assert.equal(await p.getAttribute('#styloOutils [data-outil="remplir"]', 'aria-pressed'), 'true');
+    assert.match(await p.$eval('#styloFeuille', (c) => getComputedStyle(c).cursor), /^url\("data:image\/svg/, 'le curseur montre l’outil');
+    const centre = await ecran([cx, cy]);
+    await p.mouse.move(centre[0], centre[1]);
+    await p.waitForFunction(() => document.querySelector('#styloFeuille').dataset.survol === 'zone', null, { timeout: 10000 });
+    assert.equal(await texte(p, '#styloAvisOutil'), 'Cliquez pour remplir cette zone.');
+    await capture(p, 'atelier-remplir-survol-clair-fr');
+    await p.mouse.down();
+    await p.mouse.up();
+    await p.waitForFunction(() => document.querySelectorAll('#styloObjets li').length === 2, null, { timeout: 10000 });
+    assert.equal(await p.locator('#styloObjets .objet-nom').first().textContent(), 'Remplissage');
+    assert.ok(await lignes() > avant + 20, 'le cœur est rempli');
+    await p.focus('#styloFeuille');
+    await p.keyboard.press('Meta+z');
+    assert.equal(await nObjets(), 1, 'un geste, une annulation');
+    await p.keyboard.press('Meta+Shift+z');
+    // hors du cœur : la zone touche le bord, elle est ouverte ; sa fuite est montrée et dite
+    const dehors = await ecran([cx, cy + 45]);
+    await p.mouse.move(dehors[0], dehors[1]);
+    await p.waitForFunction(() => document.querySelector('#styloFeuille').dataset.survol === 'ouverte', null, { timeout: 10000 });
+    assert.ok((await texte(p, '#styloAvisOutil')).length > 10);
+    await capture(p, 'atelier-remplir-ouverte-clair-fr');
+    // le pinceau : un trait peint, rempli au stylo
+    await outil('pinceau');
+    const [a1, a2] = [await ecran([cx - 40, cy - 40]), await ecran([cx - 10, cy - 45])];
+    await p.mouse.move(a1[0], a1[1]); await p.mouse.down(); await p.mouse.move(a2[0], a2[1], { steps: 8 }); await p.mouse.up();
+    await p.waitForFunction(() => [...document.querySelectorAll('#styloObjets .objet-nom')].some((e) => e.textContent === 'Peinture'));
+    // la gomme, en travers du cœur : elle efface, en gris sur la feuille, jamais tracée
+    const avantGomme = await lignes();
+    await outil('gomme');
+    const [g1, g2] = [await ecran([cx - 35, cy]), await ecran([cx + 35, cy])];
+    await p.mouse.move(g1[0], g1[1]); await p.mouse.down(); await p.mouse.move(g2[0], g2[1], { steps: 8 }); await p.mouse.up();
+    await p.waitForFunction(() => [...document.querySelectorAll('#styloObjets .objet-nom')].some((e) => e.textContent === 'Gomme'));
+    assert.notEqual(await lignes(), avantGomme, 'la gomme coupe les traits dessous');
+    // le crayon : une signature, lissée
+    await outil('crayon');
+    const pts = [[-20, -60], [-12, -52], [-6, -62], [2, -50], [8, -61], [16, -53], [24, -60]];
+    const e0 = await ecran([cx + pts[0][0], cy + pts[0][1]]);
+    await p.mouse.move(e0[0], e0[1]); await p.mouse.down();
+    for (const [dx, dy] of pts.slice(1)) { const e = await ecran([cx + dx, cy + dy]); await p.mouse.move(e[0], e[1], { steps: 4 }); }
+    await p.mouse.up();
+    await p.waitForFunction(() => [...document.querySelectorAll('#styloObjets .objet-nom')].some((e) => e.textContent === 'Main levée'));
+    await capture(p, 'atelier-outils-clair-fr');
+    // Échap : retour à la sélection
+    await p.keyboard.press('Escape');
+    assert.equal(await p.getAttribute('#styloOutils [data-outil="selection"]', 'aria-pressed'), 'true');
+    // le miroir : le cœur retourné
+    await p.locator('#styloObjets .objet-nom', { hasText: 'Cœur' }).click();
+    const avantMiroir = await gcodeEnregistre(p);
+    await p.click('#styloMiroirV');
+    assert.notEqual(await gcodeEnregistre(p), avantMiroir);
+    // plusieurs objets (Maj + clic dans la scène) : alignés au centre, puis groupés
+    await p.locator('#styloObjets .objet-nom', { hasText: 'Peinture' }).click({ modifiers: ['Shift'] });
+    assert.equal(await texte(p, '#styloPlusieursNom'), '2 objets choisis');
+    await capture(p, 'atelier-aligner-clair-fr');
+    await p.click('[data-aligner="centreX"]');
+    await p.click('#styloGrouper');
+    await p.click('#styloPlusieursFini');
+    await p.locator('#styloObjets .objet-nom', { hasText: 'Cœur' }).click();
+    assert.equal(await texte(p, '#styloPlusieursNom'), '2 objets choisis', 'un objet d’un groupe vient avec tout son groupe');
+    await p.click('#styloPlusieursFini');
+    // le projet : les objets des outils, le miroir ; relu, le même tracé
+    await changer(p, { dialogue_enregistrer: '/Users/moi/o.pfstylo' });
+    await menu(p, '#styloMenuProjet', '#styloProjetEnregistrerSous');
+    await attendreAppel(p, 'stylo_projet_enregistrer');
+    const projet = (await appels(p, 'stylo_projet_enregistrer')).at(-1).texte, lu = JSON.parse(projet);
+    assert.deepEqual(lu.plateaux[0].objets.map((o) => o.type), ['forme', 'remplissage', 'remplissage', 'gomme', 'main']);
+    const coeur = lu.plateaux[0].objets[0], peinture = lu.plateaux[0].objets[2];
+    assert.equal(coeur.miroir.v, true);
+    // centrés l'un sur l'autre (chacun est centré sur sa boîte), et du même groupe
+    assert.ok(Math.abs(coeur.x - peinture.x) < 0.05 && coeur.groupe && coeur.groupe === peinture.groupe, JSON.stringify([coeur.x, peinture.x, coeur.groupe, peinture.groupe]));
+    await changer(p, { dialogue_enregistrer: '/Users/moi/o.gcode' });
+    const g = await gcodeEnregistre(p);
+    await p.context().close();
+    const q = await ouvrir({ imprimante_etat: STYLO_FW, stylo_enregistrer: null, dialogue_enregistrer: '/Users/moi/o.gcode', dialogue_fichier: '/Users/moi/o.pfstylo', stylo_projet_lire: projet });
+    await q.click('#onglet-stylo');
+    await menu(q, '#styloMenuProjet', '#styloProjetOuvrir');
+    await q.waitForFunction(() => document.querySelectorAll('#styloObjets li').length === 5);
+    assert.equal(await gcodeEnregistre(q), g);
+    await q.context().close();
+  });
+
   await essai('Stylo : fichiers piégés arrêtés vite, avec la raison ; le dessin d’avant reste', async () => {
     const p = await ouvrir({ imprimante_etat: STYLO_FW });
     await importerSvg(p);
