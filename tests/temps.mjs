@@ -149,6 +149,10 @@ essai('Chaque mode de calage : capteur (tout compté), à la main et par gravit�
     { nom: 'B', couleur: 'E53935', profil: 'bille', traits: [{ points: [[20, 20], [60, 20]] }] }] });
   const ev = T.estimer(vide.plan);
   assert.ok(ev.parStylo[0].trace === 0 && ev.parStylo[0].calage > 0 && /^M2021 S1 /m.test(vide.texte));
+  // le toucher de la feuille (M2021 X Y, T176) : 5 s de plus par stylo qui a un premier point, par le capteur seulement
+  const sansXY = { ...plan, stylos: plan.stylos.map((s) => ({ ...s, mouvements: [] })) };
+  proche(e.capteur.parStylo[0].calage - T.estimer(sansXY).parStylo[0].calage, 5, 1e-9);
+  proche(e.main.parStylo[0].calage, T.estimer(sansXY, { calage: 'main' }).parStylo[0].calage, 1e-9);
   // un seul stylo : « la pose de votre stylo »
   assert.deepEqual(T.texte(T.estimer(tracer([{ points: [[10, 10], [20, 10]] }]).plan)).slice(1), ['+ la pose de votre stylo']);
   // facteurs : de quoi caler l'estimation sur une vraie séance

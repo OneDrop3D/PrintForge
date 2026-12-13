@@ -693,7 +693,7 @@ try {
     assert.ok(g.startsWith('; od3d-stylo 1\n') && g.endsWith('M2022\n'));
     assert.match(g, /^M862\.6 P"OD3D Stylo"$/m);
     assert.equal(g.match(/^M2021 /gm).length, 2);
-    assert.match(g, /^M2021 S1 P2 N"Noir" C"000000" Q80$/m, 'pression de 80 g par défaut');
+    assert.match(g, /^M2021 S1 P2 N"Noir" C"000000" Q80 X[\d.]+ Y[\d.]+$/m, 'pression de 80 g par défaut, puis le point de calage');
     const [bx0, by0, bx1, by1] = boiteDe(g);
     assert.ok(bx0 >= z.x0 && bx1 <= z.x1 && by0 >= z.y0 && by1 <= z.y1, 'boîte dans la zone utile');
     for (const [, x, y] of g.matchAll(/^G[01] X([\d.]+) Y([\d.]+)/gm)) assert.ok(x >= bx0 && x <= bx1 && y >= by0 && y <= by1, `${x} ${y}`);
@@ -790,7 +790,7 @@ try {
     assert.equal(await p.locator('#styloObjetStylo option:checked').textContent(), '2. Rouge');
     await p.waitForFunction(() => document.querySelectorAll('#styloBilan li').length === 2);
     const g = await gcodeEnregistre(p);
-    assert.match(g, /^M2021 S1 P1 N"Rouge" C"E53935" Q80$/m);
+    assert.match(g, /^M2021 S1 P1 N"Rouge" C"E53935" Q80 X[\d.]+ Y[\d.]+$/m);
     // l'allure « Soigné » (partie Tracé des réglages) : tracé, stylo levé et pose plus lents
     await p.click('#styloFini');
     await p.locator('#styloAllure [data-allure="soigne"]').click();
@@ -908,7 +908,7 @@ try {
     assert.ok(!(await page.locator('.tete-famille .modifie').isVisible()) && await page.locator('.tete-famille .verrou').count() === 0);
     assert.match(await texte(p, '#msgPages'), /Profil « Lent » enregistré/);
     g = await gcodeEnregistre(p);
-    assert.match(g, /^M2021 S1 P2 N"Noir" C"000000" Q20$/m);
+    assert.match(g, /^M2021 S1 P2 N"Noir" C"000000" Q20 X[\d.]+ Y[\d.]+$/m);
     assert.equal(reglageDe(g, 'profil_trace'), 'Lent');
     // la recherche (Cmd + F) : le réglage et son chemin ; un clic ouvre sa page et le montre
     await p.click('#styloPagesFermer');

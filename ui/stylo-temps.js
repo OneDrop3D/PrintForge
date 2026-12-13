@@ -19,7 +19,7 @@
    - StyloTemps.estimer(plan, { premier = true, calage = 'capteur', pression = 80, facteurs = {} }) →
        { total, trace, deplacements, poses, calages, origine, parStylo: [{ trace, calage, total }], calage, hypotheses }
      plan : celui de StyloGeo.fichier (ses durées viennent de minuter). trace : stylo posé ; deplacements : stylo levé ;
-     poses : poser, lever, attendre (G4) ; calages : les M2021 (trajets, pesée, calage Z, calage X/Y) et le retour à
+     poses : poser, lever, attendre (G4) ; calages : les M2021 (trajets, pesée, calage Z, calage X/Y, toucher de la feuille) et le retour à
      l'échange de la fin (M2022) ; origine : origine, mesure du plateau, plateau baissé ; total : leur somme. parStylo[i] :
      trace = tout le fichier de ce stylo (tracé, déplacements, poses), calage = son M2021. hypotheses : [[fr, en], …],
      ce qui n'est pas compté ou supposé.
@@ -185,6 +185,9 @@
   const PROFONDEUR = 0.3;                           // un toucher sous le dessus du rond (hpp:337-346) : 0,3 mm pour une pointe raide
   const ORIGINE = 45;                               // G28 : retours X/Y, affinage CoreXY, Z palpé en (240 ; 10), tôle ; supposé, prudent
   const PAR_POINT = 3;                              // un point du plateau (G29 P1 C) : doc/od3d/STYLO.md:167
+  // le toucher de la feuille au point X Y du M2021 (T176, od3d/stylo-porte 0e6ec7ada), par le capteur seulement : « environ
+  // 5 s de plus par stylo » (STYLO.md §3), une estimation de l'auteur du firmware, pas une mesure
+  const TOUCHER_FEUILLE = 5;
   const MAJ_X = [14.3, 51.2, 88.1, 125, 161.9, 198.8, 235.7]; // points majeurs du maillage (stylo_od3d.cpp:96)
   const MAJ_Y = MAJ_X.map((_, k) => 13.7 + 32.1 * k); // mesh_index_to_ypos (Configuration_COREONE_adv.h:434, Y_BED_SIZE 220)
 
@@ -207,15 +210,17 @@
   // recherche complète (chercher_rond, hpp:537-565) après une rapide ratée : environ 40 contacts et 11 vides
   const complete = (p) => 40 * toucher(true, p) + 11 * toucher(false, p);
 
-  /** Un M2021 (stylo_od3d.cpp:1300-1401) : de « depuis » jusqu'à la pointe au-dessus du coin du dessin ; sans les gestes. */
-  function caler(mode, depuis, coin, premierStylo, p) {
+  /** Un M2021 (stylo_od3d.cpp:1300-1401) : de « depuis » jusqu'à la pointe au-dessus du coin du dessin ; sans les gestes.
+      feuille : le M2021 donne X Y (le stylo a un premier point), le capteur touche aussi la feuille. */
+  function caler(mode, depuis, coin, premierStylo, p, feuille) {
     const q = [ROND[0] + POCHE[0], ROND[1] + POCHE[1]];
     let t = aller(depuis, ECHANGE), ici = [...q, HORS];
     if (mode === 'capteur') {
       t += PESEE + aller(ECHANGE, [...q, Z_DEPART]) + enZ(Z_DEPART - Z_LIBRE) + LATENCE // z_auto (stylo_od3d.cpp:757-760)
         + ZERO + surveille(Z_LIBRE - (D + 2), p) + 200 * PAS_FIN + enZ(2) + LATENCE      // palper (:661-692) : approche, 2 mm de passe fine, relevée
         + enZ(HORS - (D + 2)) + LATENCE                                                 // hors de la poche (:1015)
-        + aller(ici, [...ROND, D + 13.5]) + rapide(p) + enZ(HORS - (D + 12)) + LATENCE;   // xy_auto (:789-870), hors du rond (:1032)
+        + aller(ici, [...ROND, D + 13.5]) + rapide(p) + enZ(HORS - (D + 12)) + LATENCE    // xy_auto (:789-870), hors du rond (:1032)
+        + (feuille ? TOUCHER_FEUILLE : 0);                                              // caler_sur_feuille (T176)
       ici = [...ROND, HORS];
     } else if (mode === 'gravite') t += aller(ECHANGE, [...q, 20]) + enZ(HORS - 20) + LATENCE; // buse à Z 20 au-dessus de la poche (:967)
     else t += aller(ECHANGE, [...q, Z_DEPART]) + enZ(Z_DEPART - Z_LIBRE) + LATENCE + ZERO + surveille(Z_LIBRE - (D + 5), p) + enZ(HORS - D) + LATENCE; // E8 (:984-1004)
@@ -246,7 +251,7 @@
     const b = plan.boite, coin = machine([b.x0, b.y0], 100 + SURVOL), e = { trace: 0, deplacements: 0, poses: 0, calages: 0 };
     let ici = ECHANGE; // shortcut: au premier dessin, la tête part du dernier point palpé, pas de l'échange (1 s au plus)
     const parStylo = plan.stylos.map((s, i) => {
-      const c = f.calages * caler(mode, ici, coin, i === 0, s.pression ?? pression);
+      const c = f.calages * caler(mode, ici, coin, i === 0, s.pression ?? pression, s.mouvements.length > 0);
       let t = 0;
       for (const m of s.mouvements) {
         const k = m.z != null || m.attente ? 'poses' : m.trace ? 'trace' : 'deplacements', d = f[k] * m.duree;

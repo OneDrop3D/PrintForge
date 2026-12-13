@@ -245,7 +245,7 @@ await essai('composer : un texte dans une autre police, une forme et une icône 
   const formes = new Map([[1, G.formeTexte(PHRASE, objets[0])], [2, F.forme('coeur')], [3, IC.forme('tabler:cake')]]);
   const { resultat, coupe, trop } = G.composer({ orientation: 'portrait', objets, stylos, genere_par: 'essai' }, formes);
   assert.equal(coupe, false); assert.equal(trop, false);
-  assert.match(resultat.texte, /^M2021 S2 P2 N"Rouge" C"E53935"$/m);
+  assert.match(resultat.texte, /^M2021 S2 P2 N"Rouge" C"E53935" X[\d.]+ Y[\d.]+$/m);
   assert.ok(resultat.texte.match(/^G1 X/gm).length > 500);
 });
 

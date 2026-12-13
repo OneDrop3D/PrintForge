@@ -329,8 +329,8 @@ essai('composer : objets placés, tournés, rognés, rangés par stylo ; feuille
   const objets = [{ id: 1, type: 'texte', x: 74, y: 90, echelle: 1, angle: 0, stylo: 42 }, { id: 2, type: 'svg', x: 74, y: 60, echelle: 1, angle: 90 }];
   const { resultat, coupe } = G.composer({ orientation: 'portrait', objets, attribution: { E53935: 2 }, stylos: STYLOS, genere_par: 'essai' }, formes);
   assert.equal(coupe, false);
-  assert.match(resultat.texte, /^M2021 S1 P2 N"Noir" C"000000"$/m); // stylo inconnu (42) : le premier
-  assert.match(resultat.texte, /^M2021 S2 P2 N"Rouge" C"E53935"$/m);
+  assert.match(resultat.texte, /^M2021 S1 P2 N"Noir" C"000000" X[\d.]+ Y[\d.]+$/m); // stylo inconnu (42) : le premier
+  assert.match(resultat.texte, /^M2021 S2 P2 N"Rouge" C"E53935" X74\.00 Y40\.00$/m);
   // la ligne rouge tournée de 90° : verticale, X = 74, de Y 40 à 80
   assert.match(resultat.texte, /^G0 X74\.00 Y40\.00 F9000\nG1 Z99\.75 F1200\nG1 X74\.00 Y80\.00 F2400$/m);
   // un objet caché n'est pas tracé ; un objet qui sort : rogné
@@ -447,7 +447,7 @@ essai('Profils : bornés, Z et vitesses dans le contrat', () => {
   assert.equal(G.reglages({ profil: 'crayon' }).vitesse, G.PROFILS.crayon.vitesse);
   const r = G.fichier({ stylos: [{ nom: 'A"b;c', couleur: '#123456', profil: 'personnalise', vitesse: 999, levee: 99, appui: -9, attente: 9999,
     traits: [{ points: [[10, 10], [20, 20]], ferme: false }, { points: [[30, 30], [40, 30]], ferme: false }] }] });
-  assert.match(r.texte, /^M2021 S1 P1 N"Abc" C"123456"$/m);
+  assert.match(r.texte, /^M2021 S1 P1 N"Abc" C"123456" X10\.00 Y10\.00$/m);
   assert.match(r.texte, /^; stylo_1 = Abc ; 123456 ; personnalise ; vitesse 100 ; levee 10\.00 ; appui -0\.20$/m);
   assert.match(r.texte, /^G4 P500$/m);
   for (const l of r.texte.split('\n')) {
@@ -558,14 +558,44 @@ essai('Nom d’un stylo : 23 octets au plus (tampon du firmware), sans couper un
 
 essai('Pression d’un stylo : M2021 … Q<grammes>, bornée à 10 → 200, absente si le stylo n’en a pas', () => {
   const ligne = (pression) => /^M2021 .*$/m.exec(G.fichier({ stylos: [{ nom: 'x', couleur: '000000', profil: 'bille', pression, traits: [{ points: [[10, 10], [20, 10]] }] }] }).texte)[0];
-  assert.equal(ligne(80), 'M2021 S1 P1 N"x" C"000000" Q80');
-  assert.equal(ligne(500), 'M2021 S1 P1 N"x" C"000000" Q200');
-  assert.equal(ligne(3.4), 'M2021 S1 P1 N"x" C"000000" Q10');
-  assert.equal(ligne(15), 'M2021 S1 P1 N"x" C"000000" Q15');
-  assert.equal(ligne(undefined), 'M2021 S1 P1 N"x" C"000000"');
+  assert.equal(ligne(80), 'M2021 S1 P1 N"x" C"000000" Q80 X10.00 Y10.00');
+  assert.equal(ligne(500), 'M2021 S1 P1 N"x" C"000000" Q200 X10.00 Y10.00');
+  assert.equal(ligne(3.4), 'M2021 S1 P1 N"x" C"000000" Q10 X10.00 Y10.00');
+  assert.equal(ligne(15), 'M2021 S1 P1 N"x" C"000000" Q15 X10.00 Y10.00');
+  assert.equal(ligne(undefined), 'M2021 S1 P1 N"x" C"000000" X10.00 Y10.00');
   // chaque type de stylo a sa pression d'origine : 80 g, et 20 g pour une pointe fine (porte-mine, feutre très fin)
   assert.deepEqual(G.PRESSIONS, { bille: 80, feutre_fin: 80, feutre_large: 80, marqueur: 80, crayon: 80, pointe_fine: 20, personnalise: 80 });
   assert.ok(G.PROFILS.pointe_fine.vitesse < G.PROFILS.feutre_fin.vitesse && G.PROFILS.pointe_fine.appui < G.PROFILS.feutre_fin.appui, 'pointe fine : vitesse et appui doux');
+});
+
+essai('Point de calage : M2021 … X Y, le premier point du premier trait de chaque stylo, sur la feuille (paysage tourné), dans la boîte', () => {
+  // en paysage (210 × 148) : un trait noir de (60 ; 30) à (100 ; 30), un rouge de (150 ; 50) à (150 ; 90), un carré bleu
+  // de 10 mm autour de (120 ; 100) ; sur la feuille, (u ; v) → (v ; 210 − u), et chaque stylo part du bout le plus près
+  // du coin de la boîte (30 ; 60) : le noir de (100 ; 30) → (30 ; 110), le rouge de (150 ; 50) → (50 ; 60), le bleu de
+  // son coin (125 ; 95) → (95 ; 85)
+  const stylos = [...STYLOS, { id: 3, nom: 'Bleu', couleur: '1E88E5', profil: 'feutre_fin' }];
+  const formes = new Map([[1, { traits: [{ points: [[-20, 0], [20, 0]], ferme: false }], l: 40, h: 0 }], [2, { traits: [{ points: [[0, -20], [0, 20]], ferme: false }], l: 0, h: 40 }],
+    [3, { traits: [{ points: [[-5, -5], [5, -5], [5, 5], [-5, 5], [-5, -5]], ferme: true }], l: 10, h: 10 }]]);
+  const objets = [[1, 80, 30], [2, 150, 70], [3, 120, 100]].map(([id, x, y]) => ({ id, type: 'svg', x, y, echelle: 1, angle: 0, stylo: id }));
+  const { texte } = G.composer({ orientation: 'paysage', objets, stylos, genere_par: 'essai', vignettes: false }, formes).resultat;
+  assert.match(texte, /^M2020 V1 W148\.00 H210\.00 X30\.00 Y60\.00 I105\.00 J150\.00 P3$/m);
+  assert.deepEqual(texte.match(/^M2021 .*$/gm), ['M2021 S1 P3 N"Noir" C"000000" X30.00 Y110.00', 'M2021 S2 P3 N"Rouge" C"E53935" X50.00 Y60.00',
+    'M2021 S3 P3 N"Bleu" C"1E88E5" X95.00 Y85.00']);
+  // des points arrondis sur le bord de la boîte (X10.00 Y44.44), une pression (Q avant X Y, contrat §1.4)
+  const seul = (s) => G.fichier({ vignettes: false, stylos: s }).texte;
+  const bords = seul([{ nom: 'A', couleur: '000000', profil: 'bille', pression: 30, traits: [{ points: [[9.996, 50.005], [30, 120]] }] },
+    { nom: 'B', couleur: 'E53935', profil: 'bille', traits: [{ points: [[33.333, 44.444], [33.333, 100]] }] }]);
+  assert.deepEqual(bords.match(/^M2021 .*$/gm), ['M2021 S1 P2 N"A" C"000000" Q30 X10.00 Y50.01', 'M2021 S2 P2 N"B" C"E53935" X33.33 Y44.44']);
+  // chaque fois, le même point que le premier G0 qui suit le M2021, et dans la boîte déclarée (sinon : calage dans la poche)
+  for (const t of [texte, bords]) {
+    const [, x0, y0, x1, y1] = /^M2020 V1 W148\.00 H210\.00 X([\d.]+) Y([\d.]+) I([\d.]+) J([\d.]+) P\d$/m.exec(t).map(Number);
+    const paires = [...t.matchAll(/^M2021 .* X([\d.]+) Y([\d.]+)\nM73 .*\nG0 X([\d.]+) Y([\d.]+) /gm)];
+    assert.equal(paires.length, t.match(/^M2021 /gm).length);
+    for (const [, x, y, gx, gy] of paires) assert.ok(x === gx && y === gy && x >= x0 && x <= x1 && y >= y0 && y <= y1, `${x} ${y} / G0 ${gx} ${gy}`);
+  }
+  // un stylo dont tous les traits sont trop courts : son M2021 reste, sans X Y (le firmware cale dans la poche)
+  assert.deepEqual(seul([{ nom: 'A', couleur: '000000', profil: 'feutre_fin', traits: [{ points: [[10, 10], [10.1, 10]] }] },
+    { nom: 'B', couleur: 'E53935', profil: 'bille', traits: [{ points: [[20, 20], [60, 20]] }] }]).match(/^M2021 .*$/gm), ['M2021 S1 P2 N"A" C"000000"', 'M2021 S2 P2 N"B" C"E53935" X20.00 Y20.00']);
 });
 
 /* ---------- Réglages (§10) : chacun change le fichier comme prévu, bornes comprises ---------- */
@@ -703,7 +733,7 @@ essai('Précision sur la feuille : les segments restent à moins de la précisio
 });
 
 essai('Couleur d’un stylo : C"RRGGBB", 6 chiffres hexadécimaux en majuscules, sans dièse', () => {
-  const c = (couleur) => /^M2021 S1 P1 N"x" C"([^"]*)"$/m.exec(G.fichier({ stylos: [{ nom: 'x', couleur, profil: 'bille', traits: [{ points: [[10, 10], [20, 10]] }] }] }).texte)[1];
+  const c = (couleur) => /^M2021 S1 P1 N"x" C"([^"]*)" X10\.00 Y10\.00$/m.exec(G.fichier({ stylos: [{ nom: 'x', couleur, profil: 'bille', traits: [{ points: [[10, 10], [20, 10]] }] }] }).texte)[1];
   assert.equal(c('#e53935'), 'E53935');
   assert.equal(c('e53935'), 'E53935');
   assert.equal(c('#abc'), 'AABBCC');

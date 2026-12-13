@@ -1,5 +1,11 @@
 # Journal des versions
 
+## Version 0.1.19
+
+- **Stylo, calage sur la feuille** : chaque stylo indique à l'imprimante où il commence son dessin. Avec le firmware od3d-9.1.0.51 ou plus récent, elle y touche la feuille pour régler la hauteur de la pointe, et le petit point du toucher est recouvert par le trait (avant, et avec un firmware plus ancien : dans la poche de la base). La durée annoncée compte ce toucher, environ 5 s par stylo.
+
+---
+
 ## Version 0.1.18
 
 - **Stylo, outils de peinture** : une barre « Outils » à gauche de la feuille. **Remplir** : survolez une zone fermée par des traits pour la voir, cliquez pour la remplir au stylo choisi (plein, hachures, hachures croisées ou tours) ; une zone ouverte est montrée en rouge, avec l'endroit par où elle s'échappe et la tolérance qui la fermerait ; la zone peut aussi venir des couleurs d'une image. **Pinceau** pour peindre une zone, **Gomme** pour effacer les objets placés dessous, **Crayon** pour dessiner à main levée (le tremblement est lissé, les angles restent). Échap revient à la sélection.

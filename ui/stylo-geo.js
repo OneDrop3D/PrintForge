@@ -785,7 +785,10 @@
     const progres = () => { dernier = pourcent(); lignes.push(`M73 P${dernier} R${Math.max(0, Math.ceil((duree - tempsFait + aVenir) / 60 - 1e-9))}`); };
     progres();
     plan.forEach((s, i) => {
-      lignes.push(`M2021 S${i + 1} P${n} N"${s.nom}" C"${s.couleur}"` + (s.pression == null ? '' : ` Q${s.pression}`));
+      // X Y : le point du premier G0 qui suit, où la pointe se pose la première fois ; le firmware y touche la feuille pour
+      // caler la hauteur (contrat §1.4, T176). Un stylo sans trait gardé n'en a pas : calage dans la poche, comme avant
+      const p = s.mouvements[0]?.a;
+      lignes.push(`M2021 S${i + 1} P${n} N"${s.nom}" C"${s.couleur}"` + (s.pression == null ? '' : ` Q${s.pression}`) + (p ? ` X${f2(p[0])} Y${f2(p[1])}` : ''));
       aVenir -= calages[i];
       progres();
       let f = 0, ici = '';
