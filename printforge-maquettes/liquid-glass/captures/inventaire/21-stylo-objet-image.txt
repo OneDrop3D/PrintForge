@@ -1,0 +1,81 @@
+HEADER | button[tab] | onglet-imprimante | Imprimante | 
+HEADER | button[tab] | onglet-firmware | Firmware | 
+HEADER | button[tab] | onglet-envoyer | Envoyer | 
+HEADER | button[tab] | onglet-themes | Thèmes | 
+HEADER | button[tab] | onglet-stylo | Stylo | 
+HEADER | button | majVerifier | Mises à jour · 0.1.20 | 
+HEADER | button | langue | EN | 
+atelier-haut | button | styloMenuProjet | Sans titre modifié | 
+atelier-haut | button | styloAnnuler | Annuler | 
+atelier-haut | button | styloRetablir | Rétablir | 
+atelier-haut | button | styloMenuAjouter | Ajouter | 
+atelier-haut | button | styloDupliquer | Dupliquer | 
+atelier-haut | button | styloRetirerObjet | Supprimer | 
+atelier-haut | button | styloCentrer | Centrer | 
+atelier-haut | button | styloReglagesTous | Réglages | 
+styloScene / Scène | button | styloReplierScene | Replier la scène | 
+styloScene / Scène | button |  | Plateau 1 | 
+styloScene / Scène | button |  | Plus d’actions sur Plateau 1 | 
+styloScene / Scène | button |  | photo.png | (choisi)
+styloScene / Scène | button |  | Cacher | 
+styloScene / Scène | button |  | Verrouiller : ni déplacé, ni choisi sur la feuille | 
+styloScene / Scène | button |  | Cœur | 
+styloScene / Scène | button |  | Cacher | 
+styloScene / Scène | button |  | Verrouiller : ni déplacé, ni choisi sur la feuille | 
+styloScene / Scène | button |  | Bonne année | 
+styloScene / Scène | button |  | Cacher | 
+styloScene / Scène | button |  | Verrouiller : ni déplacé, ni choisi sur la feuille | 
+styloScene / Scène | button |  | carte.svg | 
+styloScene / Scène | button |  | Cacher | 
+styloScene / Scène | button |  | Verrouiller : ni déplacé, ni choisi sur la feuille | 
+styloScene / Scène | button | styloPlateauAjouter | Ajouter un plateau | 
+stylo / Scène | div[separator] | styloPoigneeScene | Largeur de la scène | 
+styloPlan | button |  | Préparer | (choisi)
+styloPlan | button |  | Aperçu | 
+styloPlan | button |  | Sélection | (choisi)
+styloPlan | button |  | Remplissage intelligent | 
+styloPlan | button |  | Pinceau | 
+styloPlan | button |  | Gomme | 
+styloPlan | button |  | Crayon | 
+styloPlan | canvas | styloFeuille | La feuille. Cliquez un objet pour le choisir. Flèches : déplacer. Tab : aperçu. | 
+styloPlan | button | styloZoomMoins | Zoom arrière | 
+styloPlan | button | styloZoomPlus | Zoom avant | 
+styloPlan | button | styloAjuster | Ajuster | 
+styloPlan | button[listitem] |  | Plateau 1 3 min | 
+styloPlan | canvas |  |  | 
+styloPlan | button | styloPlateauPlus | Ajouter un plateau | 
+stylo / Scène | div[separator] | styloPoigneePanneau | Largeur du panneau des réglages | 
+styloPanneau / Image | button | styloReplierPanneau | Replier le panneau | 
+styloPanneauObjet / photo.png | button | styloMenuObjet | Plus d’actions sur l’objet | 
+styloPanneauObjet / photo.png | input:number | styloX | X (mm) | 74
+styloPanneauObjet / photo.png | input:number | styloY | Y (mm) | 88
+styloPanneauObjet / photo.png | input:number | styloAngle | Angle (°) | 0
+styloPanneauObjet / photo.png | input:number | styloL | Largeur (mm) | 108.8
+styloPanneauObjet / photo.png | input:number | styloH | Hauteur (mm) | 72.6
+styloPanneauObjet / photo.png | button | styloTourneG | Tourner de 90° à gauche | 
+styloPanneauObjet / photo.png | button | styloTourneD | Tourner de 90° à droite | 
+styloPanneauObjet / photo.png | button | styloMiroirH | Miroir ↔ | 
+styloPanneauObjet / photo.png | button | styloMiroirV | Miroir ↕ | 
+styloPanneauObjet / photo.png | select:select-one | styloObjetStylo | Stylo | 1. Noir
+styloPanneauObjet / photo.png | button |  | Trait | 
+styloPanneauObjet / photo.png | button |  | Contours | 
+styloPanneauObjet / photo.png | button |  | Hachures | 
+styloPanneauObjet / photo.png | button |  | Contour et hachures | 
+styloPanneauObjet / photo.png | button |  | Remplissage concentrique | 
+styloPanneauObjet / photo.png | button |  | Hachures croisées | (choisi)
+styloPanneauObjet / photo.png | button |  | Lignes ondulées | 
+styloPanneauObjet / photo.png | button |  | Spirale | 
+styloPanneauObjet / photo.png | button |  | Trait continu | 
+styloPanneauObjet / photo.png | button |  | Pointillisme | 
+styloPanneauObjet / photo.png | button |  | Courbes de niveau | 
+styloPanneauObjet / photo.png | button |  | Plusieurs couleurs | 
+styloPanneauObjet / photo.png | button |  | Photo en couleurs (CMJN) | 
+styloPanneauObjet / photo.png | input:range | reglage-28 | Ton plus clair plus foncé | 0
+styloPanneauObjet / photo.png | input:number | reglage-29 | Écart des lignes (mm) | 1.2
+styloPanneauObjet / photo.png | input:number | reglage-30 | Directions | 4
+styloPanneauObjet / photo.png | input:number | reglage-31 | Angle des lignes (°) | 45
+styloPanneauObjet / photo.png | input:checkbox | styloVoirImage | Voir l’image sous les traits | [ ]
+styloPanneauObjet / photo.png | button | styloFini | Terminé | 
+styloPanneau / Image | button | styloVoirApercu | Aperçu | 
+styloPanneau / Image | button | styloEnvoyer | Envoyer | 
+styloPanneau / Image | summary |  | Avant d’envoyer | 

@@ -1,0 +1,17 @@
+HEADER | button[tab] | onglet-imprimante | Imprimante | 
+HEADER | button[tab] | onglet-firmware | Firmware | 
+HEADER | button[tab] | onglet-envoyer | Envoyer | 
+HEADER | button[tab] | onglet-themes | Thèmes | 
+HEADER | button[tab] | onglet-stylo | Stylo | 
+HEADER | button | majVerifier | Mises à jour · 0.1.20 | 
+HEADER | button | langue | EN | 
+carte / Version à installer | select:select-one | modele | Imprimante | CORE One (One+, One+ Gen2)
+carte / Version à installer | select:select-one | version | Version | od3d-8.0.3.44
+carte / Version à installer | input:checkbox | firmwareBeta | Autoriser les versions bêta | [ ]
+carte / Version à installer | button | actualiserVersions | Actualiser la liste | 
+carte / Par clé USB | button | copier | Copier sur cette clé | 
+carte / Par le réseau | button | reseau | Installer par le réseau | 
+carte / Première installation du firmware OneDrop3D | button |  | Article Prusa, avec la photo du sceau | 
+carte / Firmware du MMU3 | select:select-one | versionMmu | Version | 
+carte / Firmware du MMU3 | button | actualiserMmu | Actualiser la liste | 
+carte / Firmware du MMU3 | button | flasherMmu | Installer sur le MMU | 

@@ -286,7 +286,7 @@ if (fs.existsSync(banc + '/node_modules/playwright')) {
 } else console.log('--  polices de l’ordinateur : banc WebKit absent, essai sauté');
 
 /* ---------- Planches PNG (traits seulement, à la largeur d'une pointe de 0,4 mm) ---------- */
-if (process.env.PLANCHES) {
+if (process.env.PLANCHES && process.env.PLANCHES !== '0') { // 0 : aucune planche, comme outils et modes
   const dossier = process.env.PLANCHES;
   fs.mkdirSync(dossier, { recursive: true });
   const crc = (() => { const T = new Int32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; T[n] = c; } return (b) => { let c = -1; for (const x of b) c = T[(c ^ x) & 255] ^ (c >>> 8); return (c ^ -1) >>> 0; }; })();

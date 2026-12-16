@@ -153,6 +153,9 @@ pub fn themes_categories(app: AppHandle, categories: Vec<String>) -> Result<(), 
 #[tauri::command(async)]
 pub fn theme_exporter(app: AppHandle, id: String, chemin: String) -> Result<(), String> {
     let octets = fichier(&dossier(&app)?, &id)?;
+    if let Some(r) = crate::ecrire_adresse(&app, &chemin, &octets) {
+        return r; // Android : l'adresse content:// du sélecteur du système
+    }
     let mut chemin = OsString::from(chemin);
     if !chemin.to_string_lossy().to_lowercase().ends_with(".od3t") {
         chemin.push(".od3t");

@@ -1,5 +1,5 @@
-# OneDrop PrintForge : installateurs Mac (.dmg), Windows (.exe NSIS) et Linux (.deb, .rpm, AppImage), construits à la
-# demande (onglet Actions › « Construction » › Run workflow, en listant les systèmes).
+# OneDrop PrintForge : installateurs Mac (.dmg), Windows (.exe NSIS), Linux (.deb, .rpm, AppImage) et Android (.apk),
+# construits à la demande (onglet Actions › « Construction » › Run workflow, en listant les systèmes).
 #
 # Comme celle de SecondMonitor : chaque système sur sa machine, tests Rust compris. Mac et Windows restent en
 # artefacts (printforge-mac, printforge-windows). Linux part dans une release provisoire « ci-<run>-printforge-linux »
@@ -11,7 +11,7 @@ on:
     inputs:
       # liste libre et non un choix : le Publieur demande ceux qu'il ne construit pas sur le Mac (« windows,linux »)
       systemes:
-        description: "Systèmes à construire (mac, windows, linux), séparés par des virgules"
+        description: "Systèmes à construire (mac, windows, linux, android), séparés par des virgules"
         required: false
         default: "mac,windows,linux"
 permissions:
@@ -132,6 +132,90 @@ jobs:
             echo "::error::paquets attendus : .deb, .rpm et .AppImage ; produits : ${fichiers[*]}"; exit 1
           fi
           tar -cf "$NOM.tar" "${fichiers[@]}"
+          tar -tvf "$NOM.tar"
+          tag="ci-$GITHUB_RUN_ID-$NOM"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            gh release upload "$tag" "$NOM.tar" --clobber
+          else
+            gh release create "$tag" "$NOM.tar" --target "$GITHUB_SHA" --prerelease \
+              --title "Construction $GITHUB_RUN_ID ($NOM)" \
+              --notes "Transit vers le Publieur : supprimée dès qu'elle est téléchargée."
+          fi
+
+  # Android (téléphones et tablettes arm64) : un APK signé par la clé de PrintForge, qui part comme Linux dans une
+  # release provisoire « ci-<run>-printforge-android » (archive printforge-android.tar, avec
+  # OneDrop-PrintForge-<version>-android.apk) que le Publieur télécharge puis supprime.
+  # La clé ne sert qu'à une étape, après la construction : ni cargo, ni les scripts des crates, ni Gradle et ses greffons
+  # ne la voient. Sans le secret ANDROID_KEYSTORE_BASE64, le job s'arrête dès le début en le disant : un APK non signé ne
+  # s'installe sur aucun téléphone.
+  android:
+    if: inputs.systemes == 'tous' || contains(inputs.systemes, 'android')
+    runs-on: ubuntu-22.04
+    timeout-minutes: 60
+    permissions:
+      contents: write   # créer la release provisoire
+    env:
+      # « true » ou « false », jamais la clé elle-même
+      CLE_PRESENTE: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' }}
+    steps:
+      - name: Clé de signature présente ?
+        if: env.CLE_PRESENTE != 'true'
+        run: |
+          echo "::error::Secret ANDROID_KEYSTORE_BASE64 absent : un APK non signé ne s'installe sur aucun téléphone. Ajoutez la clé de signature (et ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD) aux secrets du dépôt."
+          exit 1
+      - uses: actions/checkout@v5
+      # le gradle-wrapper.jar du dépôt est bien celui d'une version publiée de Gradle
+      - uses: gradle/actions/wrapper-validation@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '21' }
+      # le SDK Android est déjà sur la machine (ANDROID_HOME) : il y manque le NDK et la plateforme 36
+      - name: NDK et plateforme Android
+        run: |
+          sm="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          yes | "$sm" --licenses >/dev/null
+          "$sm" --install "ndk;28.2.13676358" "platforms;android-36" "build-tools;35.0.0" >/dev/null
+          echo "NDK_HOME=$ANDROID_HOME/ndk/28.2.13676358" >> "$GITHUB_ENV"
+      - uses: dtolnay/rust-toolchain@stable
+        with: { targets: aarch64-linux-android }
+      - uses: Swatinem/rust-cache@v2
+        with: { workspaces: src-tauri }
+      - name: Outil Tauri
+        run: cargo install tauri-cli --version '^2' --locked
+      # sans keystore.properties, Gradle fait un APK release non signé
+      - name: Construction (APK non signé)
+        run: |
+          nb="$NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin"
+          # ring (derrière ureq) compile du C : le compilateur du NDK, au niveau minSdk (24)
+          export CC_aarch64_linux_android="$nb/aarch64-linux-android24-clang" AR_aarch64_linux_android="$nb/llvm-ar"
+          cargo tauri android build --ci --apk --target aarch64
+      # la seule étape qui reçoit les secrets : la clé n'existe que le temps de signer
+      - name: Signature
+        env:
+          CLE: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          MDP: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          MDP_CLE: ${{ secrets.ANDROID_KEY_PASSWORD || secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ALIAS: ${{ secrets.ANDROID_KEY_ALIAS || 'printforge' }}
+        run: |
+          bt="$ANDROID_HOME/build-tools/35.0.0"
+          apk=src-tauri/gen/android/app/build/outputs/apk/universal/release/app-universal-release-unsigned.apk
+          if [ ! -f "$apk" ]; then echo "::error::APK non signé introuvable : $apk"; exit 1; fi
+          trap 'rm -f "$RUNNER_TEMP/printforge.jks"' EXIT
+          printf '%s' "$CLE" | base64 --decode > "$RUNNER_TEMP/printforge.jks"
+          # aligné par Gradle (bibliothèques natives sur des pages de 16 Ko) : vérifié, pas refait
+          "$bt/zipalign" -c -P 16 4 "$apk"
+          "$bt/apksigner" sign --ks "$RUNNER_TEMP/printforge.jks" --ks-key-alias "$ALIAS" --ks-pass env:MDP --key-pass env:MDP_CLE \
+            --out "$RUNNER_TEMP/printforge-signe.apk" "$apk"
+      - name: Vérification et envoi de l'APK (release provisoire)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          NOM: printforge-android
+        run: |
+          v=$(python3 -c "import json; print(json.load(open('src-tauri/tauri.conf.json'))['version'])")
+          signe="$RUNNER_TEMP/printforge-signe.apk"
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs "$signe"
+          mkdir -p apk && cp "$signe" "apk/OneDrop-PrintForge-$v-android.apk"
+          tar -cf "$NOM.tar" -C apk .
           tar -tvf "$NOM.tar"
           tag="ci-$GITHUB_RUN_ID-$NOM"
           if gh release view "$tag" >/dev/null 2>&1; then

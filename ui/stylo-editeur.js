@@ -11,10 +11,14 @@
    reçoit les gestes : survol(point) et clic(point) pour le Remplissage intelligent, trait(points, mm par pixel) au bout
    d'un geste de pinceau, de gomme ou de crayon (sa trace montrée pendant le geste : api.trace() → { largeur, couleur }) ;
    le bouton du milieu déplace la vue ; api.dessus(ctx) dessine par-dessus les objets (repère du cadre) ; api.curseur() ;
-   une gomme (forme.gomme) est montrée en zone grise, jamais comme de l'encre. */
+   une gomme (forme.gomme) est montrée en zone grise, jamais comme de l'encre.
+   Au doigt (§4.6) : pincer zoome, glisser à deux doigts déplace la vue ; un appui long sur un objet appelle api.menu(id, x,
+   y) (pixels de la page) ; api.plusieurs() vrai vaut la touche Maj (« Choisir plusieurs ») ; poignées de 44 px. */
 globalThis.StyloEditeur = function StyloEditeur(canvas, api) {
   const G = StyloGeo, x = canvas.getContext('2d');
-  const POIGNEE = 9, TOURNE = 30, ACCROCHE = 1; // px, px, mm
+  // au doigt : poignées plus grandes, atteintes à 22 px (44 px de large), poignée de rotation plus loin du cadre
+  const doigt = matchMedia('(pointer: coarse)').matches;
+  const POIGNEE = doigt ? 14 : 9, ATTEINTE = doigt ? 22 : 9, TOURNE = doigt ? 44 : 30, ACCROCHE = 1; // px, px, px, mm
   let dpr = 1, k = 1, ox = 0, oy = 0, ajuste = true, geste = null, guides = [];
   const chemins = new WeakMap(); // forme → Map(couleur d'origine → Path2D) : redessiner sans recalculer
 
@@ -22,11 +26,11 @@ globalThis.StyloEditeur = function StyloEditeur(canvas, api) {
   const versEcran = ([a, b]) => [ox + a * k, oy - b * k];
   const versCadre = ([a, b]) => [(a - ox) / k, (oy - b) / k];
   function ajuster() {
-    // gauche : la place de la barre des outils posée sur la vue (pixels CSS)
-    const c = api.cadre(), w = canvas.width, h = canvas.height, marge = 24 * dpr, gauche = (api.gauche?.() || 0) * dpr;
-    k = Math.min((w - gauche - 2 * marge) / c.l, (h - 2 * marge) / c.h);
+    // gauche, bas : la place de la barre des outils posée sur la vue (pixels CSS ; en bas sur téléphone)
+    const c = api.cadre(), w = canvas.width, h = canvas.height, marge = 24 * dpr, gauche = (api.gauche?.() || 0) * dpr, bas = (api.bas?.() || 0) * dpr;
+    k = Math.min((w - gauche - 2 * marge) / c.l, (h - bas - 2 * marge) / c.h);
     ox = gauche + (w - gauche - c.l * k) / 2;
-    oy = (h + c.h * k) / 2;
+    oy = (h - bas + c.h * k) / 2;
     ajuste = true;
     dessiner();
   }
@@ -114,6 +118,10 @@ globalThis.StyloEditeur = function StyloEditeur(canvas, api) {
     const [bx, by, bw, bh] = bandes.reduce((a, b) => (b[2] * b[3] > a[2] * a[3] ? b : a));
     x.save();
     const centre = versEcran([bx + bw / 2, by + bh / 2]);
+    // le haut de la vue est couvert (Préparer | Aperçu, sur téléphone et pliant : api.haut, en pixels CSS) : le texte
+    // d'une bande couchée descend dessous, sans sortir de sa bande
+    const couvert = (api.haut?.() || 0) * dpr;
+    if (couvert && bh <= bw && centre[1] - 9 * dpr < couvert) centre[1] = Math.min(couvert + 9 * dpr, versEcran([0, by])[1] - 9 * dpr);
     x.setTransform(1, 0, 0, 1, centre[0], centre[1]);
     if (bh > bw) x.rotate(-Math.PI / 2);
     x.fillStyle = '#8a4020';
@@ -220,8 +228,8 @@ globalThis.StyloEditeur = function StyloEditeur(canvas, api) {
   function cible(p) {
     const o = api.choisis().length < 2 && api.objets().find((v) => v.id === api.choisi()), f = o && api.forme(o.id);
     if (o && f && !o.cache && !o.bloque) {
-      if (Math.hypot(...poigneeRotation(o, f)[1].map((v, i) => v - p[i])) <= POIGNEE * dpr) return { o, quoi: 'tourner' };
-      if (G.coinsObjet(o, f).map(versEcran).some((c) => Math.hypot(c[0] - p[0], c[1] - p[1]) <= POIGNEE * dpr)) return { o, quoi: 'taille' };
+      if (Math.hypot(...poigneeRotation(o, f)[1].map((v, i) => v - p[i])) <= ATTEINTE * dpr) return { o, quoi: 'tourner' };
+      if (G.coinsObjet(o, f).map(versEcran).some((c) => Math.hypot(c[0] - p[0], c[1] - p[1]) <= ATTEINTE * dpr)) return { o, quoi: 'taille' };
     }
     const q = versCadre(p);
     for (const v of [...api.objets()].reverse()) {
@@ -245,27 +253,73 @@ globalThis.StyloEditeur = function StyloEditeur(canvas, api) {
     return [dx, dy];
   }
   let trace = null; // le geste d'un outil qui trace (pinceau, gomme, crayon) : ses points, en mm du cadre
+  /* au doigt : les doigts posés (pointerId → point), le pincement en cours, l'appui long qui attend */
+  const doigts = new Map();
+  let pince = null, apresPince = false, appui = 0, auDoigt = false;
+  let avale = false; // le clic qui suit un appui long (certains Chromium l'envoient) ne ferme pas le menu qu'il a ouvert
+  // le pincement part de l'écart et du milieu des deux doigts, et de la vue d'alors
+  function pincer() {
+    const [a, b] = [...doigts.values()];
+    return { d: Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, m: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2] };
+  }
+  function suivrePince() {
+    const { d, m } = pincer();
+    // le point de la feuille qui était sous le milieu des doigts reste sous leur milieu
+    const cx = (pince.m[0] - pince.ox) / pince.k, cy = (pince.oy - pince.m[1]) / pince.k;
+    k = Math.min(60 * dpr, Math.max(0.5 * dpr, pince.k * d / pince.d));
+    ox = m[0] - cx * k;
+    oy = m[1] + cy * k;
+    ajuste = false;
+    dessiner();
+  }
   canvas.addEventListener('pointerdown', (e) => {
     canvas.focus();
     const p = point(e), outil = api.outil?.() || 'selection';
     canvas.setPointerCapture(e.pointerId);
+    auDoigt = e.pointerType === 'touch';
+    avale = false;
+    if (auDoigt) {
+      doigts.set(e.pointerId, p);
+      if (doigts.size >= 2) {
+        // un deuxième doigt : le geste d'un doigt s'arrête là (un trait d'outil commencé n'est pas posé), la vue suit les deux
+        clearTimeout(appui);
+        finir(null);
+        const { d, m } = pincer();
+        pince = { d, m, k, ox, oy };
+        return;
+      }
+      if (apresPince) return;
+    }
     // le bouton du milieu déplace toujours la vue
     if (e.button === 1) { e.preventDefault(); geste = { quoi: 'vue', p, ox, oy }; return; }
     if (outil === 'remplir') { geste = { quoi: 'clic', p }; return; }
     if (outil !== 'selection') { trace = { points: [versCadre(p)] }; geste = { quoi: 'trace' }; dessiner(); return; }
     const t = cible(p);
+    const ajouter = e.shiftKey || !!api.plusieurs?.();
     if (!t && e.shiftKey) { geste = { quoi: 'zone', p }; return; }
-    if (!t) { api.choisir(null); geste = { quoi: 'vue', p, ox, oy }; return; }
-    if (e.shiftKey) { api.choisir(t.o.id, { ajouter: true }); geste = null; return; }
+    if (!t) { if (!ajouter) api.choisir(null); geste = { quoi: 'vue', p, ox, oy }; return; }
+    if (ajouter) { api.choisir(t.o.id, { ajouter: true }); geste = null; return; }
     if (!api.choisis().includes(t.o.id)) api.choisir(t.o.id);
     if (t.o.bloque) { geste = null; return; }
     const f = api.forme(t.o.id), centre = versEcran([t.o.x, t.o.y]);
     // plusieurs objets choisis : tous suivent celui qu'on tire
     const ensemble = api.choisis().length > 1 ? api.objets().filter((v) => api.choisis().includes(v.id) && !v.bloque).map((v) => ({ id: v.id, x: v.x, y: v.y })) : null;
     geste = { ...t, p, depart: { x: t.o.x, y: t.o.y, echelle: t.o.echelle, angle: t.o.angle || 0, hauteur: t.o.hauteur }, f, centre, bouge: false, ensemble };
+    // appui long sur un objet (doigt immobile 0,55 s) : son menu ⋯, sous le doigt
+    if (auDoigt && api.menu && t.quoi === 'deplacer') {
+      const id = t.o.id, [x0, y0] = [e.clientX, e.clientY];
+      appui = setTimeout(() => { appui = 0; if (geste && !geste.bouge && doigts.size === 1) { geste = null; avale = true; dessiner(); api.menu(id, x0, y0); } }, 550);
+    }
   });
   canvas.addEventListener('pointermove', (e) => {
     const outil = api.outil?.() || 'selection';
+    if (doigts.has(e.pointerId)) doigts.set(e.pointerId, point(e));
+    if (pince) { if (doigts.size >= 2) suivrePince(); return; }
+    if (apresPince) return; // le doigt resté après un pincement ne fait rien jusqu'à ce qu'on le lève
+    // au doigt, un objet ne bouge qu'au-delà de 8 px : un appui long peut ainsi rester immobile
+    if (appui && geste && Math.hypot(point(e)[0] - geste.p[0], point(e)[1] - geste.p[1]) < 8 * dpr) return;
+    clearTimeout(appui);
+    appui = 0;
     if (!geste) {
       if (outil !== 'selection') { canvas.style.cursor = api.curseur?.() || 'crosshair'; api.survol?.(versCadre(point(e))); return; }
       const t = cible(point(e)); canvas.style.cursor = !t ? 'default' : t.quoi === 'tourner' ? 'grab' : t.quoi === 'taille' ? 'nwse-resize' : 'move'; return;
@@ -307,8 +361,23 @@ globalThis.StyloEditeur = function StyloEditeur(canvas, api) {
     guides = [];
     dessiner();
   };
-  canvas.addEventListener('pointerup', finir);
-  canvas.addEventListener('pointercancel', finir);
+  // un doigt levé : fin du pincement quand il en reste moins de deux, et plus rien jusqu'au dernier levé
+  function lever(e) {
+    clearTimeout(appui);
+    appui = 0;
+    doigts.delete(e.pointerId);
+    if (pince || apresPince) {
+      if (doigts.size < 2) pince = null;
+      apresPince = doigts.size > 0;
+      return;
+    }
+    finir(e);
+  }
+  canvas.addEventListener('pointerup', lever);
+  canvas.addEventListener('pointercancel', lever);
+  // l'appui long au doigt ne montre pas le menu du système
+  canvas.addEventListener('contextmenu', (e) => { if (auDoigt) e.preventDefault(); });
+  canvas.addEventListener('click', (e) => { if (avale) { avale = false; e.stopPropagation(); } });
   canvas.addEventListener('dblclick', (e) => { if ((api.outil?.() || 'selection') !== 'selection') return; const t = cible(point(e)); if (t && t.o.type === 'texte') api.ecrire(t.o.id); });
   canvas.addEventListener('pointerleave', () => { if (!geste) api.survol?.(null); });
   canvas.addEventListener('wheel', (e) => { e.preventDefault(); zoomer(Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.0015)), point(e)); }, { passive: false });

@@ -24,16 +24,21 @@ pub struct Imprimante {
 }
 
 impl Imprimante {
-    /// L’imprimante enregistrée, avec sa clé. Si sa MAC est connue, elle est vérifiée une fois (et après chaque silence)
-    /// avant que la clé parte : une autre adresse, ou un autre appareil à cette adresse, fait chercher l’imprimante.
+    /// L’imprimante enregistrée, avec sa clé. Elle est vérifiée une fois par minute (et après chaque silence) avant que
+    /// la clé parte. MAC connue : une autre adresse, ou un autre appareil à cette adresse, fait chercher l’imprimante. Sans
+    /// MAC (Android, ou imprimante sur un autre sous-réseau) : la clé ne part qu’à un appareil qui répond comme PrusaLink
+    /// sans elle, et sur Android, seulement dans le réseau du téléphone (digne_de_la_cle).
     pub fn reliee(app: &AppHandle) -> Result<Self, String> {
         let (adresse, cle) = enregistree(app);
         if adresse.is_empty() {
             return Err(tr!("Reliez d’abord votre imprimante, dans l’onglet Imprimante.", "Link your printer first, in the Printer tab."));
         }
-        let c = lire_config(&chemin_config(app)?);
-        if let Some(mac) = c["mac"].as_str().filter(|_| !verifiee(&adresse)) {
-            if !meme_imprimante(&adresse, mac) {
+        if !verifiee(&adresse) {
+            let c = lire_config(&chemin_config(app)?);
+            if !imprimante_sure(&adresse, c["mac"].as_str()) {
+                if c["mac"].is_null() {
+                    return Err(ne_repond_pas(&adresse));
+                }
                 let adresse = retrouver(app, false)?;
                 return Ok(Self { adresse, cle: enregistree(app).1 });
             }
@@ -68,7 +73,13 @@ impl Imprimante {
                 self.adresse
             )
         })?;
-        match reponse.status().as_u16() {
+        let code = reponse.status().as_u16();
+        // une réponse qui n'est pas celle attendue de PrusaLink (404, 401 inattendu, autre appareil) : la prochaine fois,
+        // l’imprimante est revérifiée (MAC ou sonde sans clé) avant que la clé reparte, sans attendre la fin de la minute
+        if !(200..300).contains(&code) {
+            *verrou(&VERIFIEE) = None;
+        }
+        match code {
             401 => Err(tr!(
                 "Mot de passe refusé : recopiez celui affiché sur l’imprimante, dans Réglages › Réseau › PrusaLink.",
                 "Password refused: copy the one shown on the printer, in Settings › Network › PrusaLink."
@@ -79,8 +90,10 @@ impl Imprimante {
 
     pub fn lire(&self, chemin: &str) -> Result<Value, String> {
         match self.requete("GET", chemin, &[], (), COURT)? {
-            (200, corps) => serde_json::from_str(&corps)
-                .map_err(|_| tr!("Réponse illisible : est-ce bien une imprimante Prusa à cette adresse ?", "Unreadable answer: is there really a Prusa printer at this address?")),
+            (200, corps) => serde_json::from_str(&corps).map_err(|_| {
+                *verrou(&VERIFIEE) = None; // un corps qui n'est pas celui de PrusaLink : revérifiée, elle aussi
+                tr!("Réponse illisible : est-ce bien une imprimante Prusa à cette adresse ?", "Unreadable answer: is there really a Prusa printer at this address?")
+            }),
             (code, _) => Err(tr!("L’imprimante a répondu {code} à {chemin}.", "The printer answered {code} to {chemin}.")),
         }
     }
@@ -120,7 +133,9 @@ fn ecrire_config(chemin: &Path, valeur: &Value) -> Result<(), String> {
 }
 
 /// Le trousseau du système : un compte « PrusaLink <MAC> » par imprimante (« PrusaLink <adresse> » tant que sa MAC n’est
-/// pas connue). En test, une table en mémoire : rien n’est écrit dans le vrai trousseau.
+/// pas connue). En test, une table en mémoire : rien n’est écrit dans le vrai trousseau. Android n’a pas de trousseau
+/// pour keyring : la clé reste dans imprimante.json (0600), dans le dossier privé de l’application, que les autres
+/// applications ne peuvent pas lire.
 #[cfg(not(test))]
 mod coffre {
     const SERVICE: &str = "fr.onedrop3d.printforge";
@@ -233,9 +248,18 @@ pub fn imprimante_config(app: AppHandle) -> Value {
     json!({ "adresse": adresse, "motDePasse": !cle.is_empty() })
 }
 
-/// Enregistre l’adresse et le mot de passe, puis vérifie que l’imprimante répond (sa version).
+/// Enregistre l’adresse et le mot de passe, une fois que l’imprimante a répondu avec (sa version).
 #[tauri::command(async)]
 pub fn imprimante_enregistrer(app: AppHandle, adresse: String, mot_de_passe: String) -> Result<Value, String> {
+    let (v, adresse, cle) = relier(&chemin_config(&app)?, &adresse, &mot_de_passe)?;
+    *verrou(&ENREGISTREE) = Some((adresse, cle));
+    Ok(v)
+}
+
+/// « Enregistrer et tester » : la clé (saisie, échangée contre le code à 6 chiffres, ou gardée) est essayée d’abord ; la
+/// configuration n’est écrite qu’après une bonne réponse, et une clé gardée ne repart qu’après la vérification de
+/// reliee (imprimante_sure). Rend la version, l’adresse et la clé.
+fn relier(chemin: &Path, adresse: &str, mot_de_passe: &str) -> Result<(Value, String, String), String> {
     let saisie = adresse.trim().trim_start_matches("http://").trim_start_matches("https://");
     let adresse = saisie.split('/').next().unwrap_or("");
     if adresse.is_empty() || !adresse.chars().all(|c| c.is_ascii_alphanumeric() || ".-:[]".contains(c)) {
@@ -244,28 +268,35 @@ pub fn imprimante_enregistrer(app: AppHandle, adresse: String, mot_de_passe: Str
             "Invalid address: enter the printer’s IP address (for example 192.168.1.50) or its name."
         ));
     }
-    // champ laissé vide : le mot de passe déjà enregistré est gardé, pour la même adresse seulement ; six chiffres : le
-    // code d'association affiché par l'imprimante (firmware OneDrop3D), échangé contre la vraie clé
-    let chemin = chemin_config(&app)?;
-    let (avant, cle_avant) = enregistree(&app);
-    let c = lire_config(&chemin);
+    // champ laissé vide : le mot de passe déjà enregistré est gardé, pour la même adresse (ou la même imprimante, par sa
+    // MAC) ; six chiffres : le code d'association affiché par l'imprimante (firmware OneDrop3D), échangé contre la vraie clé
+    let (avant, cle_avant) = lire_enregistree(chemin);
+    let c = lire_config(chemin);
     let saisi = mot_de_passe.trim().to_string();
     let mot_de_passe = if saisi.is_empty() {
-        // une autre adresse, mais la même imprimante (même MAC) : la clé gardée lui va aussi
-        let meme = c["mac"].as_str().is_some_and(|mac| !avant.eq_ignore_ascii_case(adresse) && meme_imprimante(adresse, mac));
-        cle_gardee(if meme { adresse } else { &avant }, &cle_avant, adresse)?
+        let mac = c["mac"].as_str();
+        let cle = cle_gardee(if mac.is_some() { adresse } else { &avant }, &cle_avant, adresse)?;
+        // la clé gardée ne repart qu'à l'imprimante vérifiée, comme dans reliee : sur un autre Wi-Fi aux mêmes adresses,
+        // l'appareil à cette adresse n'en reçoit rien
+        if !imprimante_sure(adresse, mac) {
+            return Err(ne_repond_pas(adresse));
+        }
+        cle
     } else if saisi.len() == 6 && saisi.chars().all(|c| c.is_ascii_digit()) {
-        associer(adresse, &saisi)?.unwrap_or(saisi) // firmware sans association : ce sont peut-être les six caractères du mot de passe
+        associer(adresse, &saisi)?.unwrap_or(saisi.clone()) // firmware sans association : ce sont peut-être les six caractères du mot de passe
     } else {
-        saisi
+        saisi.clone()
     };
-    enregistrer(&chemin, &compte(&c), json!({ "adresse": adresse }), &mot_de_passe)?;
-    *verrou(&ENREGISTREE) = Some((adresse.to_string(), mot_de_passe.clone()));
-    let imprimante = Imprimante { adresse: adresse.to_string(), cle: mot_de_passe };
+    // l'essai d'abord : rien n'est écrit si l'imprimante ne répond pas, ou refuse la clé
+    let imprimante = Imprimante { adresse: adresse.to_string(), cle: mot_de_passe.clone() };
     let v = version(&imprimante)?;
-    identifier(&chemin, &imprimante);
+    // la même imprimante, vérifiée (clé gardée) : sa MAC et son numéro de série restent ; une clé saisie : peut-être une
+    // autre imprimante, son identité est relue (identifier)
+    let nouvelle = if saisi.is_empty() { json!({ "adresse": adresse, "mac": c["mac"], "serie": c["serie"] }) } else { json!({ "adresse": adresse }) };
+    enregistrer(chemin, &compte(&c), nouvelle, &mot_de_passe)?;
+    identifier(chemin, &imprimante);
     verifier(adresse);
-    Ok(v)
+    Ok((v, adresse.to_string(), mot_de_passe))
 }
 
 /// /api/version (nom, firmware), avec « modele », l’imprimante reconnue pour la liste des firmwares.
@@ -325,6 +356,47 @@ fn serie(adresse: &str, cle: &str) -> Result<Option<String>, String> {
         (200, corps) => serde_json::from_str::<Value>(&corps).ok().and_then(|v| v["serial"].as_str().map(str::to_string)).filter(|s| !s.is_empty()),
         _ => None,
     })
+}
+
+/// Sans MAC gardée, la clé ne part que si l’appareil à cette adresse répond comme PrusaLink, sans elle ; `reseaux` (Android) :
+/// et seulement s’il est dans le /24 d’une adresse actuelle de l’appareil. Sur un autre Wi-Fi d’un autre /24, rien n’est
+/// envoyé, pas même la sonde. Sur un autre Wi-Fi du même /24 (192.168.1.x chez un ami, au café), la sonde part, sans la
+/// clé : un appareil qui n’est pas PrusaLink n’a rien, mais celui qui répond comme PrusaLink a la clé.
+// shortcut: l’imprimante Prusa d’un autre réseau du même /24, ou un appareil qui imite le refus 401 de PrusaLink, aurait
+// encore la clé ; une MAC (ordinateur) ou un certificat de l’imprimante fermeraient ce cas.
+fn digne_de_la_cle(adresse: &str, reseaux: Option<&[Ipv4Addr]>, agent: &ureq::Agent) -> bool {
+    let hote = adresse.rsplit_once(':').map_or(adresse, |(h, _)| h);
+    let dans_le_reseau = || {
+        let ip = (hote, 80).to_socket_addrs().ok().and_then(|mut a| a.find_map(|a| match a.ip() { IpAddr::V4(ip) => Some(ip), IpAddr::V6(_) => None }));
+        ip.is_some_and(|ip| reseaux.unwrap_or_default().iter().any(|l| l.octets()[..3] == ip.octets()[..3]))
+    };
+    (reseaux.is_none() || dans_le_reseau()) && est_prusalink(agent, adresse)
+}
+
+fn ne_repond_pas(adresse: &str) -> String {
+    tr!(
+        "L’imprimante ne répond pas à l’adresse {adresse} : vérifiez qu’elle est allumée et sur le même réseau que cet appareil.",
+        "The printer is not answering at {adresse}: check that it is on and on the same network as this device."
+    )
+}
+
+/// Avant que la clé gardée parte (reliee, « Enregistrer et tester ») : la MAC gardée si elle est connue, sinon
+/// digne_de_la_cle (sur Android, avec le réseau du téléphone).
+fn imprimante_sure(adresse: &str, mac: Option<&str>) -> bool {
+    match mac {
+        Some(mac) => meme_imprimante(adresse, mac),
+        None => {
+            let locales = adresses_locales();
+            digne_de_la_cle(adresse, reseaux_a_verifier(&locales, cfg!(target_os = "android")), &sonde(2000, 4000))
+        }
+    }
+}
+
+/// Les réseaux où la clé peut aller sans MAC : ceux de l’appareil, sur Android. S’il n’en voit aucun (getifaddrs muet sur
+/// un téléphone), la sonde seule, plutôt que jamais l’imprimante ; sur ordinateur, la sonde seule (une imprimante sans
+/// MAC y est souvent sur un autre sous-réseau, joint par la box).
+fn reseaux_a_verifier(locales: &[Ipv4Addr], android: bool) -> Option<&[Ipv4Addr]> {
+    (android && !locales.is_empty()).then_some(locales)
 }
 
 /// L’appareil à cette adresse répond comme PrusaLink (sans la clé) et a la MAC gardée.
@@ -433,6 +505,12 @@ fn table_arp(ip: &str) -> Option<String> {
     let sortie = std::process::Command::new("arp").args(["-a", ip]).creation_flags(0x0800_0000).output().ok()?; // sans fenêtre de console
     Some(String::from_utf8_lossy(&sortie.stdout).into_owned())
 }
+/// Android : la table ARP est fermée aux applications (depuis Android 10) ; sans MAC, la clé reste liée à l’adresse
+/// où elle a été saisie, et une imprimante qui change d’adresse se relie par son code.
+#[cfg(not(any(target_os = "linux", target_os = "macos", windows)))]
+fn table_arp(_ip: &str) -> Option<String> {
+    None
+}
 
 /// La MAC de `ip` dans une table ARP (macOS « ? (10.0.0.5) at 0:e0:4c:68:1:2 », Linux /proc/net/arp, Windows
 /// « 10.0.0.5  00-e0-4c-68-01-02  dynamique »), écrite « 00:e0:4c:68:01:02 ».
@@ -471,6 +549,11 @@ pub fn imprimantes_chercher() -> Value {
 /// rattrape une première question perdue (Wi-Fi qui dort, autorisation « Réseau local » de macOS donnée pendant la
 /// recherche). Sans Bonjour (port 5353 refusé), le balayage du réseau suffit : la liste reste vide.
 fn chercher_bonjour() -> Vec<Value> {
+    // Android : écouter Bonjour demande un verrou multicast (WifiManager, côté Java) ; le balayage du réseau et le code
+    // d'association suffisent
+    if cfg!(target_os = "android") {
+        return vec![];
+    }
     let Ok(mdns) = mdns_sd::ServiceDaemon::new() else { return vec![] };
     let mut trouvees: Vec<Value> = vec![];
     if let Ok(annonces) = mdns.browse("_prusalink._tcp.local.") {
@@ -707,6 +790,140 @@ mod tests {
         assert!(!super::est_prusalink(&agent, &adresse));
         // les réseaux de l'ordinateur : seulement des IPv4 privées
         assert!(super::adresses_locales().iter().all(|ip| ip.is_private()));
+    }
+
+    #[test]
+    fn sans_mac_la_cle_ne_part_qu_a_une_imprimante_de_ce_reseau() {
+        use super::digne_de_la_cle as digne;
+        use std::net::Ipv4Addr;
+        let agent: ureq::Agent = ureq::Agent::config_builder().http_status_as_error(false).build().into();
+        let prusalink = "HTTP/1.1 401 Unauthorized\r\nWWW-Authenticate: Digest realm=\"Printer API\", nonce=\"1\"\r\nContent-Length: 0\r\nConnection: close\r\n\r\n";
+        // ordinateur sans MAC (autre sous-réseau) : un PrusaLink, sondé sans la clé, l'aura
+        let (adresse, fil) = fausse_imprimante(prusalink);
+        assert!(digne(&adresse, None, &agent));
+        assert_eq!(fil.join().unwrap(), "GET /api/version HTTP/1.1");
+        // un autre appareil à cette adresse (pas le refus de PrusaLink) : jamais
+        let (adresse, _) = fausse_imprimante("HTTP/1.1 200 OK\r\nContent-Length: 2\r\nConnection: close\r\n\r\n{}");
+        assert!(!digne(&adresse, None, &agent));
+        // Android, même /24 (127.0.0.x) : un PrusaLink aura la clé (l'imprimante d'un ami, ou un imitateur : la limite écrite)
+        let (adresse, _) = fausse_imprimante(prusalink);
+        assert!(digne(&adresse, Some(&[Ipv4Addr::new(127, 0, 0, 9)]), &agent));
+        // … et un autre appareil du même /24 : la sonde part, sans la clé, et il n'a rien
+        let (adresse, fil) = fausse_imprimante("HTTP/1.1 200 OK\r\nContent-Length: 2\r\nConnection: close\r\n\r\n{}");
+        assert!(!digne(&adresse, Some(&[Ipv4Addr::new(127, 0, 0, 9)]), &agent));
+        assert_eq!(fil.join().unwrap(), "GET /api/version HTTP/1.1", "la sonde est partie, sans la clé");
+        // Android qui ne voit aucun réseau : la sonde seule ; ordinateur : jamais le /24
+        let ici = [Ipv4Addr::new(192, 168, 1, 20)];
+        assert_eq!(super::reseaux_a_verifier(&ici, true), Some(&ici[..]));
+        assert_eq!(super::reseaux_a_verifier(&[], true), None);
+        assert_eq!(super::reseaux_a_verifier(&ici, false), None);
+        // Android sur un autre Wi-Fi : rien n'est même sondé à cette adresse
+        let ecoute = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        ecoute.set_nonblocking(true).unwrap();
+        let ailleurs = ecoute.local_addr().unwrap().to_string();
+        assert!(!digne(&ailleurs, Some(&[Ipv4Addr::new(192, 168, 1, 20)]), &agent));
+        assert!(!digne(&ailleurs, Some(&[]), &agent), "sans réseau local");
+        assert!(ecoute.accept().is_err(), "aucune connexion vers l'appareil d'un autre réseau");
+    }
+
+    /// Un faux appareil qui accepte `n` connexions (2 s au plus), répond `reponse(tête de la requête)` à chacune, et rend
+    /// les têtes reçues : on y voit si la clé (X-Api-Key) est partie.
+    fn faux_appareil(reponse: fn(&str) -> String, n: usize) -> (String, std::thread::JoinHandle<Vec<String>>) {
+        use std::io::{Read, Write};
+        let ecoute = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        ecoute.set_nonblocking(true).unwrap();
+        let adresse = ecoute.local_addr().unwrap().to_string();
+        let fil = std::thread::spawn(move || {
+            let (fin, mut tetes) = (std::time::Instant::now() + std::time::Duration::from_secs(2), Vec::new());
+            while tetes.len() < n && std::time::Instant::now() < fin {
+                let Ok((mut flux, _)) = ecoute.accept() else { std::thread::sleep(std::time::Duration::from_millis(10)); continue };
+                flux.set_nonblocking(false).unwrap();
+                flux.set_read_timeout(Some(std::time::Duration::from_secs(2))).unwrap();
+                let (mut recu, mut tampon) = (Vec::new(), [0u8; 2048]);
+                while !recu.windows(4).any(|w| w == b"\r\n\r\n") {
+                    match flux.read(&mut tampon) {
+                        Ok(0) | Err(_) => break,
+                        Ok(k) => recu.extend_from_slice(&tampon[..k]),
+                    }
+                }
+                let tete = String::from_utf8_lossy(&recu).into_owned();
+                flux.write_all(reponse(&tete).as_bytes()).unwrap();
+                let _ = flux.shutdown(std::net::Shutdown::Write);
+                let _ = flux.read_to_end(&mut Vec::new());
+                tetes.push(tete);
+            }
+            tetes
+        });
+        (adresse, fil)
+    }
+    fn http(code: &str, corps: &str) -> String {
+        format!("HTTP/1.1 {code}\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{corps}", corps.len())
+    }
+    /// PrusaLink : 401 « Printer API » sans la bonne clé, sa version avec
+    fn prusalink(tete: &str) -> String {
+        if tete.to_ascii_lowercase().contains("x-api-key: cle42") {
+            http("200 OK", r#"{"hostname":"coreone","firmware":"9.1.0","printer":"7.1.0"}"#)
+        } else {
+            "HTTP/1.1 401 Unauthorized\r\nWWW-Authenticate: Digest realm=\"Printer API\", nonce=\"1\"\r\nContent-Length: 0\r\nConnection: close\r\n\r\n".into()
+        }
+    }
+
+    /// Les essais qui touchent la vérification (VERIFIEE, une seule place pour tout le programme) passent l'un après l'autre.
+    static SEUL: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
+    #[test]
+    fn toute_reponse_autre_que_prusalink_fait_reverifier() {
+        let _seul = SEUL.lock().unwrap_or_else(|p| p.into_inner());
+        for reponse in [
+            "HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\nConnection: close\r\n\r\n",
+            "HTTP/1.1 401 Unauthorized\r\nContent-Length: 0\r\nConnection: close\r\n\r\n",
+            "HTTP/1.1 200 OK\r\nContent-Length: 4\r\nConnection: close\r\n\r\nnope",
+        ] {
+            let (adresse, _) = fausse_imprimante(reponse);
+            super::verifier(&adresse);
+            assert!(super::verifiee(&adresse));
+            assert!(super::Imprimante { adresse: adresse.clone(), cle: "cle42".into() }.lire("/api/version").is_err());
+            assert!(!super::verifiee(&adresse), "{reponse}");
+        }
+    }
+
+    #[test]
+    fn enregistrer_et_tester_ne_renvoie_la_cle_gardee_qu_a_l_imprimante_verifiee() {
+        let _seul = SEUL.lock().unwrap_or_else(|p| p.into_inner());
+        use super::{enregistrer, lire_config, lire_enregistree, relier};
+        use serde_json::json;
+        let dossier = std::env::temp_dir().join(format!("printforge-relier-{}", std::process::id()));
+        std::fs::create_dir_all(&dossier).unwrap();
+        let chemin = dossier.join("imprimante.json");
+        let sans_cle = |tetes: &[String]| tetes.iter().all(|t| !t.to_ascii_lowercase().contains("x-api-key"));
+        // sans MAC (Android), champ vide : un autre appareil à l'adresse gardée (autre Wi-Fi) ne reçoit que la sonde
+        let (autre, fil) = faux_appareil(|_| http("200 OK", "{}"), 3);
+        enregistrer(&chemin, "", json!({ "adresse": autre }), "cle42").unwrap();
+        let avant = std::fs::read_to_string(&chemin).unwrap();
+        assert!(relier(&chemin, &autre, "").unwrap_err().contains("ne répond pas"));
+        let tetes = fil.join().unwrap();
+        assert!(tetes.len() == 1 && sans_cle(&tetes), "{tetes:?}");
+        assert_eq!(std::fs::read_to_string(&chemin).unwrap(), avant, "rien d'écrit");
+        // avec une MAC gardée qui n'est pas celle de l'appareil : la sonde seule, la MAC jamais effacée
+        let (imitateur, fil) = faux_appareil(prusalink, 3);
+        enregistrer(&chemin, "", json!({ "adresse": imitateur, "mac": "00:e0:4c:68:01:02" }), "cle42").unwrap();
+        assert!(relier(&chemin, &imitateur, "").unwrap_err().contains("ne répond pas"));
+        assert!(sans_cle(&fil.join().unwrap()));
+        assert_eq!(lire_config(&chemin)["mac"], "00:e0:4c:68:01:02");
+        // une clé saisie que l'appareil refuse : rien d'écrit non plus
+        let (refus, _) = faux_appareil(prusalink, 3);
+        let avant = std::fs::read_to_string(&chemin).unwrap();
+        assert!(relier(&chemin, &refus, "mauvaise").unwrap_err().contains("Mot de passe refusé"));
+        assert_eq!(std::fs::read_to_string(&chemin).unwrap(), avant);
+        // sans MAC, la vraie imprimante (PrusaLink) : sondée sans la clé, puis essayée avec ; enregistrée ensuite
+        let (imprimante, fil) = faux_appareil(prusalink, 3);
+        enregistrer(&chemin, "", json!({ "adresse": imprimante }), "cle42").unwrap();
+        let (v, adresse, cle) = relier(&chemin, &imprimante, "").unwrap();
+        assert_eq!((v["hostname"].as_str(), adresse.as_str(), cle.as_str()), (Some("coreone"), imprimante.as_str(), "cle42"));
+        let tetes = fil.join().unwrap();
+        assert!(tetes.len() == 2 && sans_cle(&tetes[..1]) && tetes[1].to_ascii_lowercase().contains("x-api-key: cle42"), "{tetes:?}");
+        assert_eq!(lire_enregistree(&chemin), (imprimante.clone(), "cle42".into()));
+        std::fs::remove_dir_all(&dossier).unwrap();
     }
 
     #[test]

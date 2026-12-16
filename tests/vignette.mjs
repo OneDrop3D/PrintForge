@@ -328,7 +328,7 @@ function planche(dossier, nom, texte) {
   console.log(`    planche : ${path.join(dossier, nom)}-vignettes.png, -sur-l-imprimante.png`);
 }
 
-if (process.env.PLANCHE) {
+if (process.env.PLANCHE && process.env.PLANCHE !== 'non') { // non : aucune planche, comme modele3d
   const dossier = process.env.PLANCHE;
   fs.mkdirSync(dossier, { recursive: true });
   planche(dossier, 'trois-stylos', G.fichier({ stylos: TROIS }).texte);

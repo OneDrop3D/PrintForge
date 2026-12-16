@@ -4,6 +4,7 @@
    - un curseur vertical à droite : les stylos dans l'ordre du tracé (les couches de PrusaSlicer) ; un curseur horizontal :
      l'avancement dans le stylo ; lecture, pause, vitesse, « 12 min sur 25 min » ; flèches du clavier sur les curseurs ;
    - la légende : pour chaque stylo, pastille, nom, longueur, durée, nombre de poses, et une case pour le montrer.
+   - au doigt (§4.6) : pincer zoome, glisser à deux doigts (ou à un, une fois zoomé) déplace la vue ; « Ajuster » revient.
    Page seulement (DOM). api : resultat() (celui de StyloGeo.composer), zone() (mm de la feuille posée), images() →
    [{ image, matrice, l, h }] (matrice vers la feuille posée), mm(longueur). Utilise $, L et duree de app.js. */
 globalThis.StyloApercu = function StyloApercu(api) {
@@ -12,6 +13,7 @@ globalThis.StyloApercu = function StyloApercu(api) {
   const lecture = { t: 0, joue: false, avant: 0 };
   const caches = new Set(); // les stylos décochés dans la légende (leur rang)
   let dpr = 1, plan = null, chemins = [];
+  const zoom = { z: 1, dx: 0, dy: 0 }; // la vue au doigt, par-dessus la feuille ajustée (pixels de la toile)
 
   /* ---------- Le tracé de chaque stylo, préparé une fois par résultat ---------- */
   // pour chaque stylo : ses traits et ses trajets entiers (Path2D), son début et sa fin dans le temps, ses poses
@@ -46,8 +48,9 @@ globalThis.StyloApercu = function StyloApercu(api) {
   /* ---------- Dessin ---------- */
   // la feuille posée, ajustée dans w × h pixels : rend la transformation (mm → pixels, y vers le haut)
   // cadre : la partie de la toile où poser la feuille (pixels), toute la toile sinon
-  function peindre(ctx, w, h, { t = Infinity, tete = false, trajets = false, images = [], marge = 18, cadre = { x0: 0, y0: 0, x1: w, y1: h } } = {}) {
-    const [k, ox, oy] = poser(cadre, marge);
+  function peindre(ctx, w, h, { t = Infinity, tete = false, trajets = false, images = [], marge = 18, cadre = { x0: 0, y0: 0, x1: w, y1: h }, vue = null } = {}) {
+    let [k, ox, oy] = poser(cadre, marge);
+    if (vue) [k, ox, oy] = [k * vue.z, ox * vue.z + vue.dx, oy * vue.z + vue.dy];
     const Z = api.zone();
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, w, h);
@@ -137,8 +140,41 @@ globalThis.StyloApercu = function StyloApercu(api) {
     if (!cv.width || !cv.height) return;
     const marge = 24 * dpr;
     peindre(x, cv.width, cv.height, { t: lecture.t, tete: lecture.t < total(), trajets: $('#styloTrajets').checked,
-      images: $('#styloImageDessous').checked ? api.images() : [], marge, cadre: cadreLibre(marge) });
+      images: $('#styloImageDessous').checked ? api.images() : [], marge, cadre: cadreLibre(marge), vue: zoom });
+    $('#styloApercuAjuster').hidden = zoom.z === 1 && !zoom.dx && !zoom.dy;
   }
+
+  /* ---------- Au doigt : pincer, glisser ---------- */
+  const doigts = new Map();
+  let depart = null; // la vue et les doigts au début du geste
+  const ici = (e) => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) * dpr, (e.clientY - r.top) * dpr]; };
+  function milieu() {
+    const p = [...doigts.values()], m = [p.reduce((a, q) => a + q[0], 0) / p.length, p.reduce((a, q) => a + q[1], 0) / p.length];
+    return { m, d: p.length > 1 ? Math.hypot(p[1][0] - p[0][0], p[1][1] - p[0][1]) || 1 : 0 };
+  }
+  const repartir = () => { depart = { ...milieu(), ...zoom }; };
+  cv.addEventListener('pointerdown', (e) => {
+    if (e.pointerType !== 'touch') return;
+    cv.setPointerCapture(e.pointerId);
+    doigts.set(e.pointerId, ici(e));
+    repartir();
+  });
+  cv.addEventListener('pointermove', (e) => {
+    if (!doigts.has(e.pointerId)) return;
+    doigts.set(e.pointerId, ici(e));
+    const { m, d } = milieu();
+    if (doigts.size === 1 && depart.z === 1) return; // un doigt ne déplace qu'une vue zoomée
+    const z = doigts.size > 1 && depart.d ? Math.min(20, Math.max(0.5, depart.z * d / depart.d)) : depart.z;
+    // le point qui était sous les doigts y reste
+    zoom.z = z;
+    zoom.dx = m[0] - (depart.m[0] - depart.dx) / depart.z * z;
+    zoom.dy = m[1] - (depart.m[1] - depart.dy) / depart.z * z;
+    dessiner();
+  });
+  const lever = (e) => { if (doigts.delete(e.pointerId) && doigts.size) repartir(); };
+  cv.addEventListener('pointerup', lever);
+  cv.addEventListener('pointercancel', lever);
+  $('#styloApercuAjuster').onclick = () => { Object.assign(zoom, { z: 1, dx: 0, dy: 0 }); dessiner(); };
   // La taille de la toile suit son cadre au prochain dessin, jamais pendant la notification du ResizeObserver : y
   // mesurer (getBoundingClientRect force la mise en page) et changer l'image pouvait faire changer de taille un autre
   // élément observé dans la même image, ce que WebKit dit « ResizeObserver loop completed with undelivered notifications »
@@ -234,6 +270,7 @@ globalThis.StyloApercu = function StyloApercu(api) {
 
   /** Un nouveau résultat : tout le tracé montré, la lecture arrêtée. */
   function montrer() {
+    Object.assign(zoom, { z: 1, dx: 0, dy: 0 });
     preparer();
     arreter();
     lecture.t = total();

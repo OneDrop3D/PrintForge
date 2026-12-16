@@ -2,7 +2,10 @@
    - les icônes des boutons (attribut data-icone), dessinées ici, sans marque ni logo ;
    - les menus : un bouton aria-haspopup="menu" ouvre son menu (aria-controls) ; Échap le ferme, les flèches y circulent ;
    - les poignées entre la vue et les panneaux : glisser, double-clic (largeur d'origine), flèches au clavier ; de 220 px à
-     45 % de la fenêtre ; largeurs et replis gardés (« pf-stylo-largeurs ») ; sous 900 px, la scène se replie d'elle-même ;
+     45 % de la fenêtre ; largeurs et replis gardés (« pf-stylo-largeurs ») ; sous 1 000 px (pliant ouvert, petite
+     tablette), la scène se replie d'elle-même et passe par-dessus la feuille quand on la déplie ;
+   - sous 600 px (téléphone, pliant fermé) : la scène et les réglages en tiroirs du bas (tiroir(nom)), ouverts par les
+     deux boutons sous la feuille ;
    - la bascule Préparer | Aperçu, et Tab quand le focus est sur la feuille ou sur le tracé (comme PrusaSlicer).
    Page seulement (DOM). Utilise $ et memoire de app.js. */
 globalThis.StyloAtelier = (() => {
@@ -41,6 +44,10 @@ globalThis.StyloAtelier = (() => {
     descendre: '<path d="M12 5v14M6 13l6 6 6-6"/>',
     retirer: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>',
     retour: '<path d="M9 5L4 10l5 5M4 10h11a5 5 0 0 1 0 10h-4"/>',
+    // §4.6 : les onglets en barre du bas (téléphone)
+    'onglet-imprimante': '<rect x="6" y="3" width="12" height="6" rx="1"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M7 17v4h10v-4M17 13h1"/>',
+    'onglet-firmware': '<rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/>',
+    'onglet-themes': '<path d="M12 3a9 9 0 1 0 0 18c1.4 0 2-1 2-2s-1-1.6-1-2.6 1-1.4 2-1.4h2a4 4 0 0 0 4-4c0-4.4-4-8-9-8z"/><circle cx="7.5" cy="11" r="1.3"/><circle cx="10.5" cy="7" r="1.3"/><circle cx="15.5" cy="7.5" r="1.3"/>',
     // A3 : les pages de réglages
     etoile: '<path d="M12 3l2.7 5.6 6.1.8-4.4 4.3 1 6.1L12 17l-5.4 2.8 1-6.1-4.4-4.3 6.1-.8z"/>',
     'etoile-pleine': '<path d="M12 3l2.7 5.6 6.1.8-4.4 4.3 1 6.1L12 17l-5.4 2.8 1-6.1-4.4-4.3 6.1-.8z" fill="currentColor"/>',
@@ -80,6 +87,20 @@ globalThis.StyloAtelier = (() => {
     'repartir-y': '<path d="M4 3h16M4 21h16M8 8h8v3H8zM8 14h8v3H8z"/>',
     grouper: '<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M7 7h5v5H7zM12 12h5v5h-5z"/>',
     degrouper: '<path d="M4 4h7v7H4zM13 13h7v7h-7z"/>',
+    // P10 : les feuilles de test d'un stylo (pointe : un carré rempli ; appui : des traits de plus en plus gras ; vitesse :
+    // de longs traits l'un sous l'autre ; accélération : un zigzag ; écriture : une petite et une grande lettre)
+    'test-largeur': '<rect x="4" y="4" width="16" height="16" rx="1"/><path d="M4 9l5-5M4 14l10-10M4 19l15-15M9 20l11-11M14 20l6-6"/>',
+    'test-appui': '<path d="M4 6h16" stroke-width="1"/><path d="M4 12h16" stroke-width="2.5"/><path d="M4 18.5h16" stroke-width="4"/>',
+    'test-vitesse': '<path d="M3 6h18M7 12h14M11 18h10"/>',
+    'test-acceleration': '<path d="M3 17l3-10 3 10 3-10 3 10 3-10 3 10"/>',
+    // 3.2 : la 2e feuille du réglage complet (ronds : une spirale ; attente : une goutte au départ d'un trait ; levée : de
+    // petits traits et une flèche vers le haut)
+    'test-courbe': '<path d="M12 12.5a1.5 1.5 0 1 1 1.5-1.5 3.5 3.5 0 1 1-3.5-3.5 6 6 0 1 1-6 6"/>',
+    'test-attente': '<circle cx="6" cy="12" r="3" fill="currentColor"/><path d="M9 12h12"/>',
+    'test-levee': '<path d="M5 21v-7M12 21v-7M19 21v-7M8 7l4-4 4 4M12 3v8"/>',
+    // 3.1 : un feutre (corps large, pointe biseautée) pour « Ajouter un stylo » ; le stylo bille garde l'icône « stylo »
+    feutre: '<path d="M14 3l7 7-8 8-7-7zM6 11l-3 7 3 3 7-3"/>',
+    'test-ecriture': '<path d="M2 20l3-8 3 8M3.2 17h3.6M10 20l5-14 5 14M11.8 15h6.4"/>',
   };
   /** Une icône (24 × 24, trait de 2), décorative : le libellé est à côté. */
   function icone(nom) {
@@ -118,12 +139,15 @@ globalThis.StyloAtelier = (() => {
     menu.style.left = `${Math.max(4, Math.min(gauche, innerWidth - m.width - 4))}px`;
     menu.style.top = `${Math.max(4, haut)}px`;
   }
-  function ouvrirMenu(bouton, focus = true) {
+  // en : le point (pixels CSS) où poser le menu, au lieu de sous son bouton (appui long sur la feuille, §4.6)
+  function ouvrirMenu(bouton, focus = true, en = null) {
     fermerMenus(bouton);
     const menu = document.getElementById(bouton.getAttribute('aria-controls'));
     bouton.setAttribute('aria-expanded', 'true');
     menu.hidden = false;
-    placer(bouton, menu);
+    // posé au doigt : sorti de son panneau (sur téléphone, un tiroir fermé, déplacé par transform, le cacherait)
+    if (en) { document.body.append(menu); const m = menu.getBoundingClientRect(); menu.style.left = `${Math.max(4, Math.min(en[0], innerWidth - m.width - 4))}px`; menu.style.top = `${Math.max(4, Math.min(en[1], innerHeight - m.height - 4))}px`; }
+    else placer(bouton, menu);
     bouton.dispatchEvent(new CustomEvent('menu-ouvert'));
     if (focus) elements(menu)[0]?.focus();
   }
@@ -148,14 +172,18 @@ globalThis.StyloAtelier = (() => {
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); liste[(i + (e.key === 'ArrowDown' ? 1 : -1) + liste.length) % liste.length]?.focus(); }
     else if (e.key === 'Tab') fermerMenus();
   });
-  // ce qui bouge sous un menu ouvert le ferme (il resterait posé au mauvais endroit)
+  // ce qui bouge sous un menu ouvert le ferme (il resterait posé au mauvais endroit) ; sauf la barre d'outils qui défile
+  // sur téléphone (le bouton touché y est ramené en vue) : le menu suit son bouton
   addEventListener('scroll', (e) => {
-    for (const b of document.querySelectorAll('[aria-haspopup="menu"][aria-expanded="true"]')) if (e.target === document || e.target.contains?.(b)) fermerMenus();
+    for (const b of document.querySelectorAll('[aria-haspopup="menu"][aria-expanded="true"]')) {
+      if (e.target.classList?.contains('atelier-haut') && e.target.contains(b)) placer(b, document.getElementById(b.getAttribute('aria-controls')));
+      else if (e.target === document || e.target.contains?.(b)) fermerMenus();
+    }
   }, true);
   addEventListener('resize', () => fermerMenus());
 
   /* ---------- Largeurs et replis ---------- */
-  const CLE = 'pf-stylo-largeurs', ORIGINE = { g: 250, d: 320 }, MIN = 220, PAS = 16, ETROIT = 900;
+  const CLE = 'pf-stylo-largeurs', ORIGINE = { g: matchMedia('(pointer: coarse)').matches ? 300 : 250, d: 320 }, MIN = 220, PAS = 16, ETROIT = 1000, TELEPHONE = 600;
   let etat;
   try { etat = { ...ORIGINE, gReplie: false, dReplie: false, ...JSON.parse(memoire.lire(CLE) || '{}') }; } catch { etat = { ...ORIGINE, gReplie: false, dReplie: false }; }
   const atelier = $('#styloAtelier');
@@ -164,10 +192,11 @@ globalThis.StyloAtelier = (() => {
   const garder = () => memoire.ecrire(CLE, JSON.stringify(etat));
   const POIGNEES = { g: [$('#styloPoigneeScene'), $('#styloScene'), $('#styloReplierScene'), 'scene-repliee'],
     d: [$('#styloPoigneePanneau'), $('#styloPanneau'), $('#styloReplierPanneau'), 'panneau-replie'] };
-  // sous 900 px, la scène se replie d'elle-même ; dépliée à la main, elle le reste jusqu'à ce que la fenêtre s'élargisse
+  // sous 1 000 px, la scène se replie d'elle-même ; dépliée à la main, elle le reste jusqu'à ce que la fenêtre s'élargisse.
+  // Sous 600 px, rien n'est replié : les deux panneaux sont des tiroirs, fermés d'office
   let deplieEtroite = false;
-  const etroite = () => window.innerWidth < ETROIT;
-  const replie = (cote) => (cote === 'g' ? etat.gReplie || (etroite() && !deplieEtroite) : etat.dReplie);
+  const etroite = () => window.innerWidth < ETROIT, telephone = () => window.innerWidth < TELEPHONE;
+  const replie = (cote) => !telephone() && (cote === 'g' ? etat.gReplie || (etroite() && !deplieEtroite) : etat.dReplie);
   function appliquer() {
     for (const [cote, [poignee, panneau, bouton, classe]] of Object.entries(POIGNEES)) {
       const v = borner(etat[cote]), r = replie(cote);
@@ -175,7 +204,7 @@ globalThis.StyloAtelier = (() => {
       atelier.classList.toggle(classe, r);
       panneau.classList.toggle('replie', r);
       bouton.setAttribute('aria-expanded', String(!r));
-      bouton.setAttribute('aria-label', cote === 'g' ? (r ? L('Déplier la scène', 'Unfold the scene') : L('Replier la scène', 'Fold the scene'))
+      bouton.setAttribute('aria-label', telephone() ? L('Fermer', 'Close') : cote === 'g' ? (r ? L('Déplier la scène', 'Unfold the scene') : L('Replier la scène', 'Fold the scene'))
         : (r ? L('Déplier le panneau', 'Unfold the panel') : L('Replier le panneau', 'Fold the panel')));
       poignee.setAttribute('aria-valuemin', MIN);
       poignee.setAttribute('aria-valuemax', max());
@@ -210,13 +239,32 @@ globalThis.StyloAtelier = (() => {
       garder();
     });
     bouton.addEventListener('click', () => {
+      if (telephone()) return tiroir(null); // le bouton de repli ferme le tiroir
       if (cote === 'g' && etroite() && !etat.gReplie) deplieEtroite = !deplieEtroite; // repli d'office : pas gardé
       else { etat[cote + 'Replie'] = !etat[cote + 'Replie']; garder(); }
       appliquer();
     });
   }
-  addEventListener('resize', () => { if (!etroite()) deplieEtroite = false; appliquer(); });
+  addEventListener('resize', () => { if (!etroite()) deplieEtroite = false; if (!telephone()) tiroir(null); appliquer(); });
   appliquer();
+
+  /* ---------- Téléphone : la scène et les réglages en tiroirs du bas ---------- */
+  const TIROIRS = { scene: [$('#styloTiroirScene'), $('#styloScene'), 'tiroir-scene'], panneau: [$('#styloTiroirReglages'), $('#styloPanneau'), 'tiroir-panneau'] };
+  // nom : 'scene', 'panneau' ou null (tout fermer) ; un seul ouvert à la fois ; sans effet au-dessus de 600 px
+  function tiroir(nom) {
+    if (nom && !telephone()) return;
+    const avant = ouvert();
+    for (const [n, [b, , classe]] of Object.entries(TIROIRS)) { atelier.classList.toggle(classe, n === nom); b.setAttribute('aria-expanded', String(n === nom)); }
+    if (nom) TIROIRS[nom][1].querySelector('.repli')?.focus({ preventScroll: true });
+    else if (avant && TIROIRS[avant][1].contains(document.activeElement)) TIROIRS[avant][0].focus({ preventScroll: true });
+  }
+  const ouvert = () => Object.keys(TIROIRS).find((n) => atelier.classList.contains(TIROIRS[n][2])) || null;
+  for (const [n, [b]] of Object.entries(TIROIRS)) b.addEventListener('click', () => tiroir(ouvert() === n ? null : n));
+  // toucher la feuille referme ce qui passe par-dessus : un tiroir (téléphone), la scène dépliée (sous 1 000 px)
+  $('#styloPlan').addEventListener('pointerdown', () => {
+    if (ouvert()) tiroir(null);
+    if (etroite() && !telephone() && deplieEtroite) { deplieEtroite = false; appliquer(); }
+  }, true);
 
   /* ---------- Préparer | Aperçu ---------- */
   let surVue = () => {}, courante = 'preparer';
@@ -238,5 +286,7 @@ globalThis.StyloAtelier = (() => {
   });
 
   iconer();
-  return { icone, iconer, fermerMenus, vue, courante: () => courante, surVue: (f) => { surVue = f; } };
+  // les outils en bas de la feuille (index.html) : téléphone, ou pliant à demi plié (pan du haut trop court)
+  const outilsEnBas = () => telephone() || matchMedia('(vertical-viewport-segments: 2)').matches;
+  return { icone, iconer, fermerMenus, ouvrirMenu, vue, courante: () => courante, surVue: (f) => { surVue = f; }, tiroir, tiroirOuvert: ouvert, telephone, outilsEnBas };
 })();

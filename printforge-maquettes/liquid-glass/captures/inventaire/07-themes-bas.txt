@@ -1,0 +1,71 @@
+HEADER | button[tab] | onglet-imprimante | Imprimante | 
+HEADER | button[tab] | onglet-firmware | Firmware | 
+HEADER | button[tab] | onglet-envoyer | Envoyer | 
+HEADER | button[tab] | onglet-themes | Thèmes | 
+HEADER | button[tab] | onglet-stylo | Stylo | 
+HEADER | button | majVerifier | Mises à jour · 0.1.20 | 
+HEADER | button | langue | EN | 
+carte / Vos thèmes | button | themeNouveau | Nouveau thème | 
+carte / Vos thèmes | button | themeImporter | Importer un fichier .od3t… | 
+carte / Vos thèmes | button |  | Modifier | 
+carte / Vos thèmes | button |  | Envoyer | 
+carte / Vos thèmes | button |  | Dupliquer | 
+carte / Vos thèmes | button |  | Exporter… | 
+carte / Vos thèmes | button |  | Supprimer | 
+carte / Vos thèmes | button |  | Modifier | 
+carte / Vos thèmes | button |  | Envoyer | 
+carte / Vos thèmes | button |  | Dupliquer | 
+carte / Vos thèmes | button |  | Exporter… | 
+carte / Vos thèmes | button |  | Supprimer | 
+carte / Catégories | input:text |  | Nom de la catégorie Paysages | Paysages
+carte / Catégories | button |  | Renommer | 
+carte / Catégories | input:text | categorieNouvelle | Nouvelle catégorie | 
+carte / Catégories | button | categorieAjouter | Ajouter | 
+carte / Modèles à compléter | button |  | Utiliser ce modèle | 
+carte / Modèles à compléter | button |  | Chercher une image | 
+carte / Modèles à compléter | button |  | Utiliser ce modèle | 
+carte / Modèles à compléter | button |  | Chercher une image | 
+carte / Modèles à compléter | button |  | Utiliser ce modèle | 
+carte / Modèles à compléter | button |  | Chercher une image | 
+carte / Modèles à compléter | button |  | Utiliser ce modèle | 
+carte / Modèles à compléter | button |  | Chercher une image | 
+carte / Modèles à compléter | button |  | Utiliser ce modèle | 
+carte / Modèles à compléter | button |  | Chercher une image | 
+carte / Modèles à compléter | button |  | Utiliser ce modèle | 
+carte / Modèles à compléter | button |  | Chercher une image | 
+carte / Modèles à compléter | button |  | Utiliser ce modèle | 
+carte / Modèles à compléter | button |  | Chercher une image | 
+carte / Modèles à compléter | button |  | Utiliser ce modèle | 
+carte / Modèles à compléter | button |  | Chercher une image | 
+carte / Modèles à compléter | button |  | Utiliser ce modèle | 
+carte / Modèles à compléter | button |  | Chercher une image | 
+carte / Modèles à compléter | button |  | Utiliser ce modèle | 
+carte / Modèles à compléter | button |  | Chercher une image | 
+carte / Modèles à compléter | button |  | Utiliser ce modèle | 
+carte / Modèles à compléter | button |  | Chercher une image | 
+carte / Modèles à compléter | button |  | Utiliser ce modèle | 
+carte / Modèles à compléter | button |  | Chercher une image | 
+carte / Modèles à compléter | button |  | Utiliser ce modèle | 
+carte / Modèles à compléter | button |  | Chercher une image | 
+carte / Modèles à compléter | button |  | Utiliser ce modèle | 
+carte / Modèles à compléter | button |  | Chercher une image | 
+carte / Modèles à compléter | button |  | Utiliser ce modèle | 
+carte / Modèles à compléter | button |  | Chercher une image | 
+carte / Modèles à compléter | button |  | Utiliser ce modèle | 
+carte / Modèles à compléter | button |  | Chercher une image | 
+carte / Modèles à compléter | button |  | Utiliser ce modèle | 
+carte / Modèles à compléter | button |  | Chercher une image | 
+carte / Modèles à compléter | button |  | Utiliser ce modèle | 
+carte / Modèles à compléter | button |  | Chercher une image | 
+carte / Modèles à compléter | button |  | Utiliser ce modèle | 
+carte / Modèles à compléter | button |  | Chercher une image | 
+carte / Modèles à compléter | button |  | Utiliser ce modèle | 
+carte / Modèles à compléter | button |  | Chercher une image | 
+carte / Modèles à compléter | button |  | Utiliser ce modèle | 
+carte / Modèles à compléter | button |  | Chercher une image | 
+carte / Sur l’imprimante | button | imprimanteLire | Lire les thèmes de l’imprimante | 
+carte / Sur l’imprimante | button | synchroniser | Synchroniser | 
+carte / Sur l’imprimante | button |  | Retirer | 
+carte / Sur l’imprimante | button |  | Retirer | 
+carte / Par clé USB | input:checkbox |  | Aube · Paysages | [ ]
+carte / Par clé USB | input:checkbox |  | Circuit de nuit · Mes thèmes | [ ]

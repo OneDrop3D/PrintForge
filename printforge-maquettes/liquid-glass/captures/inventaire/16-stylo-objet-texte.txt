@@ -1,0 +1,60 @@
+HEADER | button[tab] | onglet-imprimante | Imprimante | 
+HEADER | button[tab] | onglet-firmware | Firmware | 
+HEADER | button[tab] | onglet-envoyer | Envoyer | 
+HEADER | button[tab] | onglet-themes | Thèmes | 
+HEADER | button[tab] | onglet-stylo | Stylo | 
+HEADER | button | majVerifier | Mises à jour · 0.1.20 | 
+HEADER | button | langue | EN | 
+atelier-haut | button | styloMenuProjet | Sans titre modifié | 
+atelier-haut | button | styloAnnuler | Annuler | 
+atelier-haut | button | styloRetablir | Rétablir | 
+atelier-haut | button | styloMenuAjouter | Ajouter | 
+atelier-haut | button | styloDupliquer | Dupliquer | 
+atelier-haut | button | styloRetirerObjet | Supprimer | 
+atelier-haut | button | styloCentrer | Centrer | 
+atelier-haut | button | styloReglagesTous | Réglages | 
+styloScene / Scène | button | styloReplierScene | Replier la scène | 
+styloScene / Scène | button |  | Plateau 1 | 
+styloScene / Scène | button |  | Plus d’actions sur Plateau 1 | 
+styloScene / Scène | button |  | Bonne année | (choisi)
+styloScene / Scène | button |  | Cacher | 
+styloScene / Scène | button |  | Verrouiller : ni déplacé, ni choisi sur la feuille | 
+styloScene / Scène | button |  | carte.svg | 
+styloScene / Scène | button |  | Cacher | 
+styloScene / Scène | button |  | Verrouiller : ni déplacé, ni choisi sur la feuille | 
+styloScene / Scène | button | styloPlateauAjouter | Ajouter un plateau | 
+stylo / Scène | div[separator] | styloPoigneeScene | Largeur de la scène | 
+styloPlan | button |  | Préparer | (choisi)
+styloPlan | button |  | Aperçu | 
+styloPlan | button |  | Sélection | (choisi)
+styloPlan | button |  | Remplissage intelligent | 
+styloPlan | button |  | Pinceau | 
+styloPlan | button |  | Gomme | 
+styloPlan | button |  | Crayon | 
+styloPlan | canvas | styloFeuille | La feuille. Cliquez un objet pour le choisir. Flèches : déplacer. Tab : aperçu. | 
+styloPlan | button | styloZoomMoins | Zoom arrière | 
+styloPlan | button | styloZoomPlus | Zoom avant | 
+styloPlan | button | styloAjuster | Ajuster | 
+styloPlan | button[listitem] |  | Plateau 1 23 s | 
+styloPlan | canvas |  |  | 
+styloPlan | button | styloPlateauPlus | Ajouter un plateau | 
+stylo / Scène | div[separator] | styloPoigneePanneau | Largeur du panneau des réglages | 
+styloPanneau / Texte | button | styloReplierPanneau | Replier le panneau | 
+styloPanneauObjet / Bonne année | button | styloMenuObjet | Plus d’actions sur l’objet | 
+styloPanneauObjet / Bonne année | input:number | styloX | X (mm) | 74
+styloPanneauObjet / Bonne année | input:number | styloY | Y (mm) | 88
+styloPanneauObjet / Bonne année | input:number | styloAngle | Angle (°) | 0
+styloPanneauObjet / Bonne année | button | styloTourneG | Tourner de 90° à gauche | 
+styloPanneauObjet / Bonne année | button | styloTourneD | Tourner de 90° à droite | 
+styloPanneauObjet / Bonne année | button | styloMiroirH | Miroir ↔ | 
+styloPanneauObjet / Bonne année | button | styloMiroirV | Miroir ↕ | 
+styloPanneauObjet / Bonne année | select:select-one | styloObjetStylo | Stylo | 1. Noir
+styloPanneauObjet / Bonne année | textarea:textarea | styloTexte | Texte | Bonne année
+styloPanneauObjet / Bonne année | button | styloPolice | Bâton | 
+styloPanneauObjet / Bonne année | input:number | styloHauteur | Hauteur des lettres (mm) | 10
+styloPanneauObjet / Bonne année | input:number | styloInterligne | Interligne | 1.6
+styloPanneauObjet / Bonne année | select:select-one | styloAlignement | Alignement | Au centre
+styloPanneauObjet / Bonne année | button | styloFini | Terminé | 
+styloPanneau / Texte | button | styloVoirApercu | Aperçu | 
+styloPanneau / Texte | button | styloEnvoyer | Envoyer | 
+styloPanneau / Texte | summary |  | Avant d’envoyer | 

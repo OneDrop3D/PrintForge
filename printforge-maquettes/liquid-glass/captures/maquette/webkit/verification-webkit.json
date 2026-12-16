@@ -1,0 +1,954 @@
+{
+ "rapport": [
+  {
+   "capture": "webkit-1440x900-bureau.png",
+   "etat": "atelier, rien de choisi",
+   "verre": {
+    "webgl2": true,
+    "hotes": 18,
+    "prets": 14,
+    "toiles": 14
+   },
+   "petits": [],
+   "coupes": [],
+   "chevauchements": [],
+   "dehors": [],
+   "contraste": [],
+   "nContraste": 0
+  },
+  {
+   "capture": "webkit-1440x900-tablette.png",
+   "etat": "atelier, rien de choisi",
+   "verre": {
+    "webgl2": true,
+    "hotes": 16,
+    "prets": 12,
+    "toiles": 13
+   },
+   "petits": [],
+   "coupes": [],
+   "chevauchements": [],
+   "dehors": [],
+   "contraste": [],
+   "nContraste": 0
+  },
+  {
+   "capture": "webkit-1440x900-pliant.png",
+   "etat": "atelier, rien de choisi",
+   "verre": {
+    "webgl2": true,
+    "hotes": 17,
+    "prets": 13,
+    "toiles": 13
+   },
+   "petits": [],
+   "coupes": [],
+   "chevauchements": [],
+   "dehors": [],
+   "contraste": [],
+   "nContraste": 0
+  },
+  {
+   "capture": "webkit-1440x900-telephone.png",
+   "etat": "atelier, rien de choisi",
+   "verre": {
+    "webgl2": true,
+    "hotes": 10,
+    "prets": 8,
+    "toiles": 8
+   },
+   "petits": [],
+   "coupes": [],
+   "chevauchements": [],
+   "dehors": [],
+   "contraste": [],
+   "nContraste": 0
+  },
+  {
+   "capture": "webkit-1180x820-bureau.png",
+   "etat": "atelier, rien de choisi",
+   "verre": {
+    "webgl2": true,
+    "hotes": 16,
+    "prets": 12,
+    "toiles": 12
+   },
+   "petits": [],
+   "coupes": [],
+   "chevauchements": [],
+   "dehors": [],
+   "contraste": [],
+   "nContraste": 0
+  },
+  {
+   "capture": "webkit-1180x820-tablette.png",
+   "etat": "atelier, rien de choisi",
+   "verre": {
+    "webgl2": true,
+    "hotes": 16,
+    "prets": 12,
+    "toiles": 13
+   },
+   "petits": [],
+   "coupes": [],
+   "chevauchements": [],
+   "dehors": [],
+   "contraste": [],
+   "nContraste": 0
+  },
+  {
+   "capture": "webkit-1180x820-pliant.png",
+   "etat": "atelier, rien de choisi",
+   "verre": {
+    "webgl2": true,
+    "hotes": 17,
+    "prets": 13,
+    "toiles": 13
+   },
+   "petits": [],
+   "coupes": [],
+   "chevauchements": [],
+   "dehors": [],
+   "contraste": [],
+   "nContraste": 0
+  },
+  {
+   "capture": "webkit-1180x820-telephone.png",
+   "etat": "atelier, rien de choisi",
+   "verre": {
+    "webgl2": true,
+    "hotes": 10,
+    "prets": 8,
+    "toiles": 8
+   },
+   "petits": [],
+   "coupes": [],
+   "chevauchements": [],
+   "dehors": [],
+   "contraste": [],
+   "nContraste": 0
+  },
+  {
+   "capture": "webkit-840x900-bureau.png",
+   "etat": "atelier, rien de choisi",
+   "verre": {
+    "webgl2": true,
+    "hotes": 17,
+    "prets": 13,
+    "toiles": 13
+   },
+   "petits": [],
+   "coupes": [],
+   "chevauchements": [],
+   "dehors": [],
+   "contraste": [],
+   "nContraste": 0
+  },
+  {
+   "capture": "webkit-840x900-tablette.png",
+   "etat": "atelier, rien de choisi",
+   "verre": {
+    "webgl2": true,
+    "hotes": 17,
+    "prets": 13,
+    "toiles": 13
+   },
+   "petits": [],
+   "coupes": [],
+   "chevauchements": [],
+   "dehors": [],
+   "contraste": [],
+   "nContraste": 0
+  },
+  {
+   "capture": "webkit-840x900-pliant.png",
+   "etat": "atelier, rien de choisi",
+   "verre": {
+    "webgl2": true,
+    "hotes": 17,
+    "prets": 13,
+    "toiles": 13
+   },
+   "petits": [],
+   "coupes": [],
+   "chevauchements": [],
+   "dehors": [],
+   "contraste": [],
+   "nContraste": 0
+  },
+  {
+   "capture": "webkit-840x900-telephone.png",
+   "etat": "atelier, rien de choisi",
+   "verre": {
+    "webgl2": true,
+    "hotes": 10,
+    "prets": 8,
+    "toiles": 8
+   },
+   "petits": [],
+   "coupes": [],
+   "chevauchements": [],
+   "dehors": [],
+   "contraste": [],
+   "nContraste": 0
+  },
+  {
+   "capture": "webkit-412x915-bureau.png",
+   "etat": "atelier, rien de choisi",
+   "verre": {
+    "webgl2": true,
+    "hotes": 10,
+    "prets": 8,
+    "toiles": 8
+   },
+   "petits": [],
+   "coupes": [],
+   "chevauchements": [],
+   "dehors": [],
+   "contraste": [],
+   "nContraste": 0
+  },
+  {
+   "capture": "webkit-412x915-tablette.png",
+   "etat": "atelier, rien de choisi",
+   "verre": {
+    "webgl2": true,
+    "hotes": 10,
+    "prets": 8,
+    "toiles": 8
+   },
+   "petits": [],
+   "coupes": [],
+   "chevauchements": [],
+   "dehors": [],
+   "contraste": [],
+   "nContraste": 0
+  },
+  {
+   "capture": "webkit-412x915-pliant.png",
+   "etat": "atelier, rien de choisi",
+   "verre": {
+    "webgl2": true,
+    "hotes": 10,
+    "prets": 8,
+    "toiles": 8
+   },
+   "petits": [],
+   "coupes": [],
+   "chevauchements": [],
+   "dehors": [],
+   "contraste": [],
+   "nContraste": 0
+  },
+  {
+   "capture": "webkit-412x915-telephone.png",
+   "etat": "atelier, rien de choisi",
+   "verre": {
+    "webgl2": true,
+    "hotes": 10,
+    "prets": 8,
+    "toiles": 8
+   },
+   "petits": [],
+   "coupes": [],
+   "chevauchements": [],
+   "dehors": [],
+   "contraste": [],
+   "nContraste": 0
+  },
+  {
+   "capture": "webkit-etat-bureau-01-menu-ajouter.png",
+   "etat": "menu Ajouter",
+   "verre": {
+    "webgl2": true,
+    "hotes": 18,
+    "prets": 14,
+    "toiles": 14
+   },
+   "petits": [],
+   "coupes": [],
+   "chevauchements": [],
+   "dehors": [],
+   "contraste": [],
+   "nContraste": 0
+  },
+  {
+   "capture": "webkit-etat-bureau-02-objet-texte.png",
+   "etat": "texte choisi",
+   "verre": {
+    "webgl2": true,
+    "hotes": 24,
+    "prets": 21,
+    "toiles": 21
+   },
+   "petits": [],
+   "coupes": [],
+   "chevauchements": [],
+   "dehors": [],
+   "contraste": [],
+   "nContraste": 0
+  },
+  {
+   "capture": "webkit-etat-bureau-03-objet-image.png",
+   "etat": "image choisie : façons de tracer",
+   "verre": {
+    "webgl2": true,
+    "hotes": 26,
+    "prets": 23,
+    "toiles": 23
+   },
+   "petits": [],
+   "coupes": [],
+   "chevauchements": [],
+   "dehors": [],
+   "contraste": [],
+   "nContraste": 0
+  },
+  {
+   "capture": "webkit-etat-bureau-04-objet-image-bas.png",
+   "etat": "image, bas du panneau",
+   "verre": {
+    "webgl2": true,
+    "hotes": 19,
+    "prets": 16,
+    "toiles": 18
+   },
+   "petits": [],
+   "coupes": [],
+   "chevauchements": [],
+   "dehors": [],
+   "contraste": [],
+   "nContraste": 0
+  },
+  {
+   "capture": "webkit-etat-bureau-05-plusieurs.png",
+   "etat": "deux objets choisis",
+   "verre": {
+    "webgl2": true,
+    "hotes": 22,
+    "prets": 19,
+    "toiles": 19
+   },
+   "petits": [],
+   "coupes": [],
+   "chevauchements": [],
+   "dehors": [],
+   "contraste": [],
+   "nContraste": 0
+  },
+  {
+   "capture": "webkit-etat-bureau-06-outil-remplir.png",
+   "etat": "outil Remplir",
+   "verre": {
+    "webgl2": true,
+    "hotes": 18,
+    "prets": 15,
+    "toiles": 16
+   },
+   "petits": [],
+   "coupes": [],
+   "chevauchements": [],
+   "dehors": [],
+   "contraste": [],
+   "nContraste": 0
+  },
+  {
+   "capture": "webkit-etat-bureau-07-plateau-milieu.png",
+   "etat": "plateau : stylos, tracé",
+   "verre": {
+    "webgl2": true,
+    "hotes": 21,
+    "prets": 17,
+    "toiles": 18
+   },
+   "petits": [],
+   "coupes": [],
+   "chevauchements": [],
+   "dehors": [],
+   "contraste": [],
+   "nContraste": 0
+  },
+  {
+   "capture": "webkit-etat-bureau-08-plateau-bas.png",
+   "etat": "plateau : favoris",
+   "verre": {
+    "webgl2": true,
+    "hotes": 23,
+    "prets": 20,
+    "toiles": 21
+   },
+   "petits": [],
+   "coupes": [],
+   "chevauchements": [],
+   "dehors": [],
+   "contraste": [],
+   "nContraste": 0
+  },
+  {
+   "capture": "webkit-etat-bureau-09-apercu.png",
+   "etat": "Aperçu, légende",
+   "verre": {
+    "webgl2": true,
+    "hotes": 24,
+    "prets": 21,
+    "toiles": 25
+   },
+   "petits": [],
+   "coupes": [],
+   "chevauchements": [],
+   "dehors": [],
+   "contraste": [],
+   "nContraste": 0
+  },
+  {
+   "capture": "webkit-etat-bureau-10-apercu-lecture.png",
+   "etat": "Aperçu, lecture",
+   "verre": {
+    "webgl2": true,
+    "hotes": 24,
+    "prets": 21,
+    "toiles": 26
+   },
+   "petits": [],
+   "coupes": [],
+   "chevauchements": [],
+   "dehors": [],
+   "contraste": [
+    "1 et 2 : 2.78:1 (texte 243,246,251, fond 252,100,12)"
+   ],
+   "nContraste": 1
+  },
+  {
+   "capture": "webkit-etat-bureau-11-menu-envoyer.png",
+   "etat": "menu Envoyer",
+   "verre": {
+    "webgl2": true,
+    "hotes": 22,
+    "prets": 19,
+    "toiles": 20
+   },
+   "petits": [],
+   "coupes": [],
+   "chevauchements": [],
+   "dehors": [],
+   "contraste": [],
+   "nContraste": 0
+  },
+  {
+   "capture": "webkit-etat-bureau-12-fenetre-envoi.png",
+   "etat": "fenêtre d’envoi",
+   "verre": {
+    "webgl2": true,
+    "hotes": 2,
+    "prets": 2,
+    "toiles": 2
+   },
+   "petits": [],
+   "coupes": [],
+   "chevauchements": [],
+   "dehors": [],
+   "contraste": [],
+   "nContraste": 0
+  },
+  {
+   "capture": "webkit-etat-bureau-13-reglages-vitesses.png",
+   "etat": "pages de réglages : Vitesses",
+   "verre": {
+    "webgl2": true,
+    "hotes": 18,
+    "prets": 15,
+    "toiles": 15
+   },
+   "petits": [],
+   "coupes": [],
+   "chevauchements": [],
+   "dehors": [],
+   "contraste": [],
+   "nContraste": 0
+  },
+  {
+   "capture": "webkit-etat-bureau-14-reglages-chemin.png",
+   "etat": "Chemin",
+   "verre": {
+    "webgl2": true,
+    "hotes": 17,
+    "prets": 15,
+    "toiles": 16
+   },
+   "petits": [],
+   "coupes": [],
+   "chevauchements": [],
+   "dehors": [],
+   "contraste": [],
+   "nContraste": 0
+  },
+  {
+   "capture": "webkit-etat-bureau-15-reglages-pointe.png",
+   "etat": "Pointe et pression",
+   "verre": {
+    "webgl2": true,
+    "hotes": 18,
+    "prets": 16,
+    "toiles": 16
+   },
+   "petits": [],
+   "coupes": [],
+   "chevauchements": [],
+   "dehors": [],
+   "contraste": [],
+   "nContraste": 0
+  },
+  {
+   "capture": "webkit-etat-bureau-16-reglages-limites.png",
+   "etat": "Limites de l’imprimante",
+   "verre": {
+    "webgl2": true,
+    "hotes": 13,
+    "prets": 11,
+    "toiles": 11
+   },
+   "petits": [],
+   "coupes": [],
+   "chevauchements": [],
+   "dehors": [],
+   "contraste": [],
+   "nContraste": 0
+  },
+  {
+   "capture": "webkit-etat-bureau-17-trousse.png",
+   "etat": "Ma trousse",
+   "verre": {
+    "webgl2": true,
+    "hotes": 16,
+    "prets": 14,
+    "toiles": 14
+   },
+   "petits": [],
+   "coupes": [],
+   "chevauchements": [],
+   "dehors": [],
+   "contraste": [],
+   "nContraste": 0
+  },
+  {
+   "capture": "webkit-etat-bureau-18-trousse-quel-test.png",
+   "etat": "Quel test ?",
+   "verre": {
+    "webgl2": true,
+    "hotes": 15,
+    "prets": 13,
+    "toiles": 13
+   },
+   "petits": [],
+   "coupes": [],
+   "chevauchements": [],
+   "dehors": [],
+   "contraste": [],
+   "nContraste": 0
+  },
+  {
+   "capture": "webkit-etat-bureau-19-trousse-feuille.png",
+   "etat": "feuille de 6 essais",
+   "verre": {
+    "webgl2": true,
+    "hotes": 18,
+    "prets": 16,
+    "toiles": 16
+   },
+   "petits": [],
+   "coupes": [],
+   "chevauchements": [],
+   "dehors": [],
+   "contraste": [],
+   "nContraste": 0
+  },
+  {
+   "capture": "webkit-etat-bureau-20-trousse-numeros.png",
+   "etat": "Quel numéro est le plus beau ?",
+   "verre": {
+    "webgl2": true,
+    "hotes": 17,
+    "prets": 15,
+    "toiles": 15
+   },
+   "petits": [],
+   "coupes": [],
+   "chevauchements": [],
+   "dehors": [],
+   "contraste": [],
+   "nContraste": 0
+  },
+  {
+   "capture": "webkit-etat-bureau-21-recherche.png",
+   "etat": "recherche d’un réglage",
+   "verre": {
+    "webgl2": true,
+    "hotes": 17,
+    "prets": 15,
+    "toiles": 15
+   },
+   "petits": [],
+   "coupes": [],
+   "chevauchements": [],
+   "dehors": [],
+   "contraste": [],
+   "nContraste": 0
+  },
+  {
+   "capture": "webkit-etat-bureau-22-menu-projet.png",
+   "etat": "menu Projet",
+   "verre": {
+    "webgl2": true,
+    "hotes": 23,
+    "prets": 20,
+    "toiles": 21
+   },
+   "petits": [],
+   "coupes": [],
+   "chevauchements": [],
+   "dehors": [],
+   "contraste": [],
+   "nContraste": 0
+  },
+  {
+   "capture": "webkit-etat-bureau-23-question.png",
+   "etat": "Enregistrer les changements ?",
+   "verre": {
+    "webgl2": true,
+    "hotes": 1,
+    "prets": 1,
+    "toiles": 1
+   },
+   "petits": [],
+   "coupes": [],
+   "chevauchements": [],
+   "dehors": [],
+   "contraste": [],
+   "nContraste": 0
+  },
+  {
+   "capture": "webkit-etat-bureau-24-palette-formes.png",
+   "etat": "palette des formes",
+   "verre": {
+    "webgl2": true,
+    "hotes": 2,
+    "prets": 2,
+    "toiles": 2
+   },
+   "petits": [],
+   "coupes": [],
+   "chevauchements": [],
+   "dehors": [],
+   "contraste": [],
+   "nContraste": 0
+  },
+  {
+   "capture": "webkit-etat-bureau-25-onglet-imprimante.png",
+   "etat": "onglet Imprimante",
+   "verre": {
+    "webgl2": true,
+    "hotes": 8,
+    "prets": 7,
+    "toiles": 8
+   },
+   "petits": [],
+   "coupes": [],
+   "chevauchements": [],
+   "dehors": [],
+   "contraste": [],
+   "nContraste": 0
+  },
+  {
+   "capture": "webkit-etat-bureau-26-onglet-firmware.png",
+   "etat": "onglet Firmware",
+   "verre": {
+    "webgl2": true,
+    "hotes": 8,
+    "prets": 6,
+    "toiles": 9
+   },
+   "petits": [],
+   "coupes": [],
+   "chevauchements": [],
+   "dehors": [],
+   "contraste": [],
+   "nContraste": 0
+  },
+  {
+   "capture": "webkit-etat-bureau-27-onglet-envoyer.png",
+   "etat": "onglet Envoyer",
+   "verre": {
+    "webgl2": true,
+    "hotes": 10,
+    "prets": 9,
+    "toiles": 11
+   },
+   "petits": [],
+   "coupes": [],
+   "chevauchements": [],
+   "dehors": [],
+   "contraste": [],
+   "nContraste": 0
+  },
+  {
+   "capture": "webkit-etat-bureau-28-onglet-themes.png",
+   "etat": "onglet Thèmes",
+   "verre": {
+    "webgl2": true,
+    "hotes": 16,
+    "prets": 15,
+    "toiles": 16
+   },
+   "petits": [],
+   "coupes": [],
+   "chevauchements": [],
+   "dehors": [],
+   "contraste": [],
+   "nContraste": 0
+  },
+  {
+   "capture": "webkit-etat-bureau-29-theme-editeur.png",
+   "etat": "éditeur de thème",
+   "verre": {
+    "webgl2": true,
+    "hotes": 7,
+    "prets": 5,
+    "toiles": 7
+   },
+   "petits": [],
+   "coupes": [],
+   "chevauchements": [],
+   "dehors": [],
+   "contraste": [],
+   "nContraste": 0
+  },
+  {
+   "capture": "webkit-etat-bureau-30-bandeau-maj.png",
+   "etat": "bandeau de mise à jour",
+   "verre": {
+    "webgl2": true,
+    "hotes": 8,
+    "prets": 7,
+    "toiles": 9
+   },
+   "petits": [],
+   "coupes": [],
+   "chevauchements": [],
+   "dehors": [],
+   "contraste": [],
+   "nContraste": 0
+  },
+  {
+   "capture": "webkit-etat-bureau-31-sombre.png",
+   "etat": "thème sombre du système",
+   "verre": {
+    "webgl2": true,
+    "hotes": 18,
+    "prets": 14,
+    "toiles": 14
+   },
+   "petits": [],
+   "coupes": [],
+   "chevauchements": [],
+   "dehors": [],
+   "contraste": [],
+   "nContraste": 0
+  },
+  {
+   "capture": "webkit-etat-bureau-32-sombre-texte.png",
+   "etat": "sombre, texte choisi",
+   "verre": {
+    "webgl2": true,
+    "hotes": 24,
+    "prets": 21,
+    "toiles": 21
+   },
+   "petits": [],
+   "coupes": [],
+   "chevauchements": [],
+   "dehors": [],
+   "contraste": [],
+   "nContraste": 0
+  },
+  {
+   "capture": "webkit-etat-bureau-33-data-theme-light.png",
+   "etat": "data-theme=\"light\" sur un système sombre",
+   "verre": {
+    "webgl2": true,
+    "hotes": 24,
+    "prets": 21,
+    "toiles": 21
+   },
+   "petits": [],
+   "coupes": [],
+   "chevauchements": [],
+   "dehors": [],
+   "contraste": [],
+   "nContraste": 0
+  },
+  {
+   "capture": "webkit-etat-bureau-34-data-theme-dark.png",
+   "etat": "data-theme=\"dark\" sur un système clair",
+   "verre": {
+    "webgl2": true,
+    "hotes": 18,
+    "prets": 14,
+    "toiles": 14
+   },
+   "petits": [],
+   "coupes": [],
+   "chevauchements": [],
+   "dehors": [],
+   "contraste": [],
+   "nContraste": 0
+  },
+  {
+   "capture": "webkit-etat-bureau-35-data-theme-dark-firmware.png",
+   "etat": "data-theme=\"dark\", Firmware",
+   "verre": {
+    "webgl2": true,
+    "hotes": 8,
+    "prets": 6,
+    "toiles": 9
+   },
+   "petits": [],
+   "coupes": [],
+   "chevauchements": [],
+   "dehors": [],
+   "contraste": [],
+   "nContraste": 0
+  },
+  {
+   "capture": "webkit-etat-telephone-01-tiroir-scene.png",
+   "etat": "tiroir Scène",
+   "verre": {
+    "webgl2": true,
+    "hotes": 3,
+    "prets": 3,
+    "toiles": 4
+   },
+   "petits": [],
+   "coupes": [],
+   "chevauchements": [],
+   "dehors": [],
+   "contraste": [],
+   "nContraste": 0
+  },
+  {
+   "capture": "webkit-etat-telephone-02-tiroir-panneau.png",
+   "etat": "tiroir du panneau, texte",
+   "verre": {
+    "webgl2": true,
+    "hotes": 13,
+    "prets": 13,
+    "toiles": 13
+   },
+   "petits": [],
+   "coupes": [],
+   "chevauchements": [],
+   "dehors": [],
+   "contraste": [],
+   "nContraste": 0
+  },
+  {
+   "capture": "webkit-etat-telephone-03-reglages-liste.png",
+   "etat": "réglages : liste des pages",
+   "verre": {
+    "webgl2": true,
+    "hotes": 10,
+    "prets": 9,
+    "toiles": 9
+   },
+   "petits": [],
+   "coupes": [],
+   "chevauchements": [
+    "Modèles 3D ⟷ Scène",
+    "Modèles 3D ⟷ 1. Carte de vœux"
+   ],
+   "dehors": [],
+   "contraste": [],
+   "nContraste": 0
+  },
+  {
+   "capture": "webkit-etat-telephone-04-reglages-trousse.png",
+   "etat": "réglages : Ma trousse",
+   "verre": {
+    "webgl2": true,
+    "hotes": 12,
+    "prets": 11,
+    "toiles": 11
+   },
+   "petits": [],
+   "coupes": [],
+   "chevauchements": [],
+   "dehors": [],
+   "contraste": [],
+   "nContraste": 0
+  },
+  {
+   "capture": "webkit-etat-telephone-05-firmware.png",
+   "etat": "onglet Firmware (Android)",
+   "verre": {
+    "webgl2": true,
+    "hotes": 6,
+    "prets": 6,
+    "toiles": 7
+   },
+   "petits": [],
+   "coupes": [],
+   "chevauchements": [],
+   "dehors": [],
+   "contraste": [],
+   "nContraste": 0
+  },
+  {
+   "capture": "webkit-etat-telephone-06-imprimante.png",
+   "etat": "onglet Imprimante",
+   "verre": {
+    "webgl2": true,
+    "hotes": 5,
+    "prets": 5,
+    "toiles": 5
+   },
+   "petits": [],
+   "coupes": [],
+   "chevauchements": [],
+   "dehors": [],
+   "contraste": [],
+   "nContraste": 0
+  },
+  {
+   "capture": "webkit-etat-pliant-01-tiroir-scene.png",
+   "etat": "tiroir Scène (gauche)",
+   "verre": {
+    "webgl2": true,
+    "hotes": 10,
+    "prets": 9,
+    "toiles": 10
+   },
+   "petits": [],
+   "coupes": [],
+   "chevauchements": [],
+   "dehors": [],
+   "contraste": [],
+   "nContraste": 0
+  },
+  {
+   "capture": "webkit-etat-pliant-02-reglages.png",
+   "etat": "pages de réglages",
+   "verre": {
+    "webgl2": true,
+    "hotes": 16,
+    "prets": 13,
+    "toiles": 13
+   },
+   "petits": [],
+   "coupes": [],
+   "chevauchements": [],
+   "dehors": [],
+   "contraste": [],
+   "nContraste": 0
+  }
+ ],
+ "erreurs": []
+}

@@ -1,0 +1,64 @@
+HEADER | button[tab] | onglet-imprimante | Imprimante | 
+HEADER | button[tab] | onglet-firmware | Firmware | 
+HEADER | button[tab] | onglet-envoyer | Envoyer | 
+HEADER | button[tab] | onglet-themes | Thèmes | 
+HEADER | button[tab] | onglet-stylo | Stylo | 
+HEADER | button | majVerifier | Mises à jour · 0.1.20 | 
+HEADER | button | langue | EN | 
+atelier-haut | button | styloMenuProjet | Sans titre modifié | 
+atelier-haut | button | styloAnnuler | Annuler | 
+atelier-haut | button | styloRetablir | Rétablir | 
+atelier-haut | button | styloMenuAjouter | Ajouter | 
+atelier-haut | button | styloDupliquer | Dupliquer | 
+atelier-haut | button | styloRetirerObjet | Supprimer | 
+atelier-haut | button | styloCentrer | Centrer | 
+atelier-haut | button | styloReglagesTous | Réglages | 
+styloScene / Scène | button | styloReplierScene | Replier la scène | 
+styloScene / Scène | button |  | Plateau 1 | 
+styloScene / Scène | button |  | Plus d’actions sur Plateau 1 | 
+styloScene / Scène | button |  | Cœur | (choisi)
+styloScene / Scène | button |  | Cacher | 
+styloScene / Scène | button |  | Verrouiller : ni déplacé, ni choisi sur la feuille | 
+styloScene / Scène | button |  | Bonne année | 
+styloScene / Scène | button |  | Cacher | 
+styloScene / Scène | button |  | Verrouiller : ni déplacé, ni choisi sur la feuille | 
+styloScene / Scène | button |  | carte.svg | 
+styloScene / Scène | button |  | Cacher | 
+styloScene / Scène | button |  | Verrouiller : ni déplacé, ni choisi sur la feuille | 
+styloScene / Scène | button | styloPlateauAjouter | Ajouter un plateau | 
+stylo / Scène | div[separator] | styloPoigneeScene | Largeur de la scène | 
+styloPlan | button |  | Préparer | (choisi)
+styloPlan | button |  | Aperçu | 
+styloPlan | button |  | Sélection | (choisi)
+styloPlan | button |  | Remplissage intelligent | 
+styloPlan | button |  | Pinceau | 
+styloPlan | button |  | Gomme | 
+styloPlan | button |  | Crayon | 
+styloPlan | canvas | styloFeuille | La feuille. Cliquez un objet pour le choisir. Flèches : déplacer. Tab : aperçu. | 
+styloPlan | button | styloZoomMoins | Zoom arrière | 
+styloPlan | button | styloZoomPlus | Zoom avant | 
+styloPlan | button | styloAjuster | Ajuster | 
+styloPlan | button[listitem] |  | Plateau 1 28 s | 
+styloPlan | canvas |  |  | 
+styloPlan | button | styloPlateauPlus | Ajouter un plateau | 
+stylo / Scène | div[separator] | styloPoigneePanneau | Largeur du panneau des réglages | 
+styloPanneau / Forme | button | styloReplierPanneau | Replier le panneau | 
+styloPanneauObjet / Cœur | button | styloMenuObjet | Plus d’actions sur l’objet | 
+styloPanneauObjet / Cœur | input:number | styloX | X (mm) | 74
+styloPanneauObjet / Cœur | input:number | styloY | Y (mm) | 88
+styloPanneauObjet / Cœur | input:number | styloAngle | Angle (°) | 0
+styloPanneauObjet / Cœur | input:number | styloL | Largeur (mm) | 60
+styloPanneauObjet / Cœur | input:number | styloH | Hauteur (mm) | 55
+styloPanneauObjet / Cœur | button | styloTourneG | Tourner de 90° à gauche | 
+styloPanneauObjet / Cœur | button | styloTourneD | Tourner de 90° à droite | 
+styloPanneauObjet / Cœur | button | styloMiroirH | Miroir ↔ | 
+styloPanneauObjet / Cœur | button | styloMiroirV | Miroir ↕ | 
+styloPanneauObjet / Cœur | select:select-one | styloObjetStylo | Stylo | 1. Noir
+styloPanneauObjet / Cœur | input:number | reglage-14 | Largeur (mm) | 60
+styloPanneauObjet / Cœur | input:number | reglage-15 | Hauteur (mm) | 55
+styloPanneauObjet / Cœur | select:select-one | reglage-16 | Dessin | Classique
+styloPanneauObjet / Cœur | select:select-one | reglage-17 | Remplissage | Aucun
+styloPanneauObjet / Cœur | button | styloFini | Terminé | 
+styloPanneau / Forme | button | styloVoirApercu | Aperçu | 
+styloPanneau / Forme | button | styloEnvoyer | Envoyer | 
+styloPanneau / Forme | summary |  | Avant d’envoyer | 

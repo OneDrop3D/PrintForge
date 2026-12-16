@@ -172,10 +172,11 @@
 
   async function exporter(t) {
     const m = $('#msgThemes');
-    const chemin = await T.dialog.save({ defaultPath: t.nom.replace(/[\\/:*?"<>|]/g, '_') + '.od3t',
-      filters: [{ name: L('Thème OneDrop3D', 'OneDrop3D theme'), extensions: ['od3t'] }] });
+    const propose = t.nom.replace(/[\\/:*?"<>|]/g, '_') + '.od3t';
+    const chemin = await ouEnregistrer(propose, { name: L('Thème OneDrop3D', 'OneDrop3D theme'), extensions: ['od3t'] });
     if (!chemin) return;
-    try { await invoke('theme_exporter', { id: t.id, chemin }); dire(m, L(`${cite(t.nom)} est exporté : ${nomDe(chemin)}.`, `${cite(t.nom)} is exported: ${nomDe(chemin)}.`), 'ok'); }
+    const nom = nomEnregistre(chemin, propose);
+    try { await invoke('theme_exporter', { id: t.id, chemin }); dire(m, L(`${cite(t.nom)} est exporté : ${nom}.`, `${cite(t.nom)} is exported: ${nom}.`), 'ok'); }
     catch (e) { dire(m, String(e), 'ko'); }
   }
 
@@ -320,7 +321,7 @@
     const m = $('#msgThemes');
     b.disabled = true; dire(m, L(`Envoi de ${cite(t.nom)} à l’imprimante…`, `Sending ${cite(t.nom)} to the printer…`));
     try {
-      await invoke('theme_envoyer', { id: t.id });
+      await pendant(invoke('theme_envoyer', { id: t.id }));
       dire(m, L(`${cite(t.nom)} est sur l’imprimante : choisissez-le dans Réglages › Écran › Thème.`, `${cite(t.nom)} is on the printer: choose it in Settings › Display › Theme.`), 'ok');
       lireImprimante().catch(() => {});
     } catch (e) { dire(m, String(e), 'ko'); }
@@ -337,7 +338,7 @@
       const manquants = biblio.themes.filter((t) => surImprimante.get(t.empreinte?.id) !== t.empreinte?.crc);
       for (const t of manquants) {
         dire(m, L(`Envoi de ${cite(t.nom)} (${envoyes + 1} sur ${manquants.length})…`, `Sending ${cite(t.nom)} (${envoyes + 1} of ${manquants.length})…`));
-        await invoke('theme_envoyer', { id: t.id });
+        await pendant(invoke('theme_envoyer', { id: t.id }));
         envoyes++;
       }
       dire(m, envoyes ? L(`${envoyes} thème${envoyes > 1 ? 's' : ''} envoyé${envoyes > 1 ? 's' : ''} : l’imprimante a tous vos thèmes.`, `${envoyes} theme${envoyes > 1 ? 's' : ''} sent: the printer has all your themes.`)
@@ -352,7 +353,7 @@
   /* ---------- Par clé USB ---------- */
   let cleVue = null, ecritureCle = false;
   async function surveillerCle() {
-    if (!visible('themes') || !$('#editeur').hidden || ecritureCle) return;
+    if (android || !visible('themes') || !$('#editeur').hidden || ecritureCle) return;
     let cles;
     try { cles = await invoke('firmware_cles'); } catch { return; }
     const cle = cles.find((c) => !c.probleme) || cles[0];

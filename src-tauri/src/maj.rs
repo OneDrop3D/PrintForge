@@ -3,7 +3,10 @@
  * fichier de ce système, pris seulement dans nos publications (PF-07), téléchargé avec sa progression et vérifié
  * (taille, SHA-256) ; puis « Mettre à jour » : PrintForge prépare tout pendant qu’il tourne encore, se ferme, et un
  * petit script détaché met la nouvelle version à la place et la relance. Repli (dossier non modifiable, vérification
- * ratée, paquet .deb ou .rpm) : comme avant, l’installateur est mis dans Téléchargements et ouvert, avec la raison. */
+ * ratée, paquet .deb ou .rpm) : comme avant, l’installateur est mis dans Téléchargements et ouvert, avec la raison.
+ * Android : une application ne se remplace pas elle-même ; l’APK de nos publications s’ouvre dans le navigateur, qui le
+ * télécharge, et Android l’installe par-dessus (la mécanique de remplacement ne sert qu’à l’ordinateur). */
+#![cfg_attr(mobile, allow(dead_code, unreachable_code, unused_variables))]
 use crate::{client, telecharger_avec};
 use serde_json::{json, Value};
 use std::fs;
@@ -31,6 +34,7 @@ fn fichier_permis(systeme: &str, url: &str, nom: &str, taille: u64) -> bool {
         "linux-x64-deb" => ".deb",
         "linux-x64-rpm" => ".rpm",
         "linux-x64-appimage" => ".AppImage",
+        "android-arm64" => ".apk",
         _ => return false,
     };
     let Some((etiquette, fichier)) = url.strip_prefix(RELEASES).and_then(|r| r.split_once('/')) else { return false };
@@ -46,6 +50,8 @@ fn plateforme() -> Option<&'static str> {
         Some("windows-x64")
     } else if cfg!(all(target_os = "linux", target_arch = "x86_64")) {
         linux()
+    } else if cfg!(all(target_os = "android", target_arch = "aarch64")) {
+        Some("android-arm64")
     } else {
         None
     }
@@ -141,6 +147,14 @@ pub fn maj_installer(app: AppHandle, beta: bool, progression: Channel<Value>) ->
     let m = manifeste(beta)?.ok_or_else(|| tr!("Aucune mise à jour n’est publiée.", "No update is published."))?;
     let systeme = plateforme().ok_or_else(|| tr!("Pas de mise à jour pour ce système.", "No update for this system."))?;
     let (url, nom, taille, sha) = fichier_du_manifeste(&m, systeme)?;
+    // Android : l’adresse, vérifiée ci-dessus (nos publications, en https, un .apk), s’ouvre dans le navigateur. Android
+    // n’installe par-dessus PrintForge qu’un APK signé de la même clé, et jamais une version plus ancienne.
+    #[cfg(mobile)]
+    {
+        use tauri_plugin_opener::OpenerExt;
+        app.opener().open_url(url, None::<&str>).map_err(|e| tr!("Le navigateur n’a pas pu s’ouvrir : {e}", "The browser could not open: {e}"))?;
+        return Ok(json!({ "mode": "navigateur", "nom": nom }));
+    }
     // taille et empreinte : celles du manifeste, lu lui aussi dans notre dépôt (MANIFESTE) ; rien n’est écrit avant
     let octets = telecharger_avec(url, taille, sha, &mut |fait| {
         let _ = progression.send(json!({ "fait": fait, "total": taille }));
@@ -858,6 +872,12 @@ mod tests {
             assert!(!ok("macos-arm64", url, dmg, 1000), "{url}");
         }
         let r1 = "https://github.com/OneDrop3D/mises-a-jour/releases/download/printforge-v1/";
+        // Android : un .apk de nos publications, et rien d'autre ; un .apk n'est pour aucun autre système
+        assert!(ok("android-arm64", &format!("{r}OneDrop-PrintForge-0.1.14-android.apk"), "OneDrop-PrintForge-0.1.14-android.apk", 40_000_000));
+        assert!(!ok("android-arm64", &format!("{r1}x.dmg"), "x.dmg", 1000));
+        assert!(!ok("android-arm64", "https://github.com/OneDrop3D/mises-a-jour/releases/download/multibook-v1/x.apk", "x.apk", 1000));
+        assert!(!ok("android-arm64", "http://github.com/OneDrop3D/mises-a-jour/releases/download/printforge-v1/x.apk", "x.apk", 1000));
+        assert!(!ok("macos-arm64", &format!("{r1}x.apk"), "x.apk", 1000));
         assert!(!ok("macos-arm64", &format!("{r1}x.command"), "x.command", 1000), "script exécuté à l'ouverture");
         assert!(!ok("macos-arm64", &format!("{r1}x.dmg"), "x.dmg", 0));
         assert!(!ok("macos-arm64", &format!("{r1}x.dmg"), "x.dmg", 600_000_000));

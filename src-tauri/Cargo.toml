@@ -1,8 +1,14 @@
 [package]
 name = "printforge"
-version = "0.1.19"
+version = "0.1.30"
 description = "OneDrop PrintForge: firmware, files and music for the Prusa CORE One"
 edition = "2021"
+
+# le programme du bureau (main.rs) et l'application Android (bibliothèque partagée, chargée par Java) ; shortcut : pas
+# de « staticlib », qui ne sert qu'à l'iPhone (non prévu) : l'ajouter le jour où il le sera
+[lib]
+name = "printforge_lib"
+crate-type = ["cdylib", "rlib"]
 
 [build-dependencies]
 tauri-build = { version = "2", features = [] }
@@ -17,6 +23,8 @@ mdns-sd = "0.22"
 # les réseaux de l'ordinateur, pour balayer le port de PrusaLink quand Bonjour ne trouve rien (déjà tiré par mdns-sd)
 if-addrs = "0.15"
 sha2 = "0.10"
+# Android : les morceaux d'un fichier de la page arrivent en base64 (lib.rs, fichier_recu) ; déjà tiré par tauri-codegen
+base64 = "0.23"
 # la clé PrusaLink dans le trousseau du système (Mac : Trousseau ; Windows : Gestionnaire d'identification ; Linux :
 # Secret Service par zbus, déjà présent) plutôt qu'en clair ; la même que Cairn
 keyring = "4"
@@ -30,6 +38,14 @@ plist = "1"
 
 [target.'cfg(windows)'.dependencies]
 sysinfo = { version = "0.38", default-features = false, features = ["disk"] }
+
+# « Ouvrir avec » quand PrintForge tourne déjà : le projet va à l'application ouverte (le Mac le fait de lui-même)
+[target.'cfg(any(windows, target_os = "linux"))'.dependencies]
+tauri-plugin-single-instance = "2"
+
+# Android : écrire à l'adresse content:// rendue par le sélecteur « Enregistrer » (déjà tiré par tauri-plugin-dialog)
+[target.'cfg(target_os = "android")'.dependencies]
+tauri-plugin-fs = "2"
 
 [profile.release]
 opt-level = "s"

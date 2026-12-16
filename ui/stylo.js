@@ -35,7 +35,8 @@
   const R = (genre, page, groupe, id, nom, type, niveau, plus = {}) => ({ genre, page, groupe, id, nom, type, niveau, ...plus });
   const DEPLACEMENTS = ['Déplacements', 'Moves'], RACCORDS = ['Raccords', 'Joins'], ENSUITE = ['Pour les images ajoutées ensuite', 'For the images added next'];
   const REGLAGES = [
-    R('trace', 'vitesses', DEPLACEMENTS, 'trajet', ['Stylo levé', 'Pen up'], 'nombre', 'avance', { unite: 'mm/s', pas: 5, aide: ['Vitesse entre deux traits.', 'Speed between two lines.'] }),
+    R('trace', 'vitesses', DEPLACEMENTS, 'trajet', ['Stylo levé', 'Pen up'], 'nombre', 'avance', { unite: 'mm/s', pas: 5,
+      aide: [`Vitesse entre deux traits. Au-dessus de 150 mm/s : firmware ${G.FIRMWARE_RAPIDE} ou plus récent.`, `Speed between two lines. Above 150 mm/s: firmware ${G.FIRMWARE_RAPIDE} or newer.`] }),
     R('trace', 'vitesses', DEPLACEMENTS, 'z', ['Pose et levée', 'Down and up'], 'nombre', 'avance', { unite: 'mm/s', pas: 1, aide: ['Vitesse pour poser et lever la pointe.', 'Speed to lower and lift the tip.'] }),
     R('trace', 'chemin', RACCORDS, 'raccord', ['Raccorder les traits proches', 'Join nearby lines'], 'case', 'avance',
       { aide: ['Le stylo reste posé entre deux traits qui se touchent presque.', 'The pen stays down between lines that almost touch.'] }),
@@ -60,7 +61,11 @@
     R('stylo', 'pointe', ['Pointe', 'Tip'], 'largeur', ['Largeur de la pointe', 'Tip width'], 'nombre', 'avance',
       { unite: 'mm', pas: 0.1, aide: ['Sert à raccorder les traits, à ôter les plus courts, et à l’aperçu.', 'Used to join lines, to skip short ones, and in the preview.'] }),
     R('stylo', 'vitesse', ['Tracé', 'Drawing'], 'vitesse', ['Tracé', 'Drawing'], 'nombre', 'simple',
-      { unite: 'mm/s', pas: 1, aide: ['Vitesse de la pointe posée. L’allure du tracé la change aussi.', 'Speed of the tip on the paper. The pace of the drawing changes it too.'] }),
+      { unite: 'mm/s', pas: 1, aide: [`Vitesse de la pointe posée. L’allure du tracé la change aussi. Au-dessus de 150 mm/s : firmware ${G.FIRMWARE_RAPIDE} ou plus récent.`,
+        `Speed of the tip on the paper. The pace of the drawing changes it too. Above 150 mm/s: firmware ${G.FIRMWARE_RAPIDE} or newer.`] }),
+    // écrite M204 P T après le M2021 du stylo ; 1 500 : celle que le firmware pose à l'entrée du mode (avant le 15/12, pour tous)
+    R('stylo', 'vitesse', ['Tracé', 'Drawing'], 'acceleration', ['Accélération', 'Acceleration'], 'nombre', 'avance', { unite: 'mm/s²', pas: 100,
+      aide: ['Plus haute : le stylo prend sa vitesse plus tôt, mais il tremble plus dans les angles. 1 500 : comme avant.', 'Higher: the pen reaches its speed sooner, but it shakes more in corners. 1,500: as before.'] }),
     R('stylo', 'levee', ['Levée', 'Lift'], 'levee', ['Levée', 'Lift'], 'nombre', 'avance', { unite: 'mm', pas: 0.5, aide: ['Hauteur de la pointe entre deux traits.', 'Height of the tip between two lines.'] }),
     R('stylo', 'levee', ['Pose', 'Touch-down'], 'appui', ['Appui', 'Press depth'], 'nombre', 'expert', { unite: 'mm', pas: 0.05, aide: ['Ajouté après le contact du capteur.', 'Added after the sensor’s contact.'] }),
     R('stylo', 'levee', ['Pose', 'Touch-down'], 'attente', ['Attente à la pose', 'Wait on touch-down'], 'nombre', 'expert', { unite: 'ms', pas: 10, aide: ['Le temps que l’encre coule.', 'Time for the ink to flow.'] }),
@@ -74,7 +79,7 @@
     ...StyloPolices.REGLAGES.filter((d) => !d.si).map(NOUVEAUX('texte', ['Pour les textes ajoutés ensuite', 'For the texts added next'])),
     ...Stylo3D.REGLAGES.map(NOUVEAUX('3d', ['Pour les modèles 3D ajoutés ensuite', 'For the 3D models added next'])));
   REGLAGES.push(...StyloTemps.REGLAGES.map((d) => ({ ...d, genre: 'stylo', page: 'vitesse', groupe: ['Ronds et longs traits (stylo à bille)', 'Round and long strokes (ballpoint pen)'] })));
-  const DEFAUTS = { trace: G.REGLAGES_TRACE, feuille: G.MARGES, stylo: { ...G.PROFILS.feutre_fin, pression: G.PRESSIONS.feutre_fin } };
+  const DEFAUTS = { trace: G.REGLAGES_TRACE, feuille: G.MARGES, stylo: { ...G.PROFILS.feutre_fin, pression: G.PRESSIONS.feutre_fin, acceleration: G.ACCELERATION } };
   for (const d of REGLAGES) if (DEFAUTS[d.genre]) d.defaut = DEFAUTS[d.genre][d.id] ?? d.defaut;
   const reglage = (genre, id) => REGLAGES.find((d) => d.genre === genre && d.id === id);
   const ID_STYLO = REGLAGES.filter((d) => d.genre === 'stylo').map((d) => d.id);
@@ -124,7 +129,9 @@
   const CLE_PROFILS = 'pf-stylo-profils', CLE_NIVEAU = 'pf-stylo-niveau';
   let profils = lireProfils(), niveau = { tous: 'expert', avance: 'avance', expert: 'expert' }[memoire.lire(CLE_NIVEAU)] || 'simple';
   // le projet : son nom (celui de son fichier), son chemin s'il a été enregistré, « modifié » depuis
-  let projet = { nom: '', chemin: null, modifie: false };
+  // id : qui il est, d'un lancement à l'autre (gardé dans la sauvegarde) ; un test en cours n'est repris que sur lui (N1)
+  const idProjet = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+  let projet = { nom: '', chemin: null, modifie: false, id: idProjet() };
   const nomProjet = () => projet.nom || L('Sans titre', 'Untitled');
   const attribution = new Map(), contenus = new Map(), formes = new Map(), clesFormes = new Map();
   const grisDe = new Map(), imagesDe = new Map(); // contenu de photo → son image de travail { w, h, rgba } ; → <img> (pour « Voir l'image »)
@@ -133,12 +140,14 @@
   // le stylo d'un trait (§4) : sa couleur → celui de l'objet (o.attribution), sinon celui du plateau (SVG), sinon celui de l'objet
   const styloDeCouleur = (o, c) => stylo(c == null ? o.stylo : o.attribution?.[c] ?? attribution.get(c) ?? o.stylo);
   const nouvelId = () => ++suivant;
-  function nouveauStylo(couleur, profil = 'feutre_fin') {
+  // le nom d'un nouveau stylo, d'après sa couleur (« Rouge », « Rouge 2 »…)
+  function nomDeCouleur(couleur) {
     const c = plusProche(couleur, COULEURS, (x) => x[0]), base = L(c[1], c[2]);
     let nom = base;
     for (let k = 2; stylos.some((s) => s.nom === nom); k++) nom = `${base} ${k}`;
-    return { id: nouvelId(), nom, couleur, profil, ...valeursStylo({ profil }) };
+    return nom;
   }
+  const nouveauStylo = (couleur, profil = 'feutre_fin') => ({ id: nouvelId(), nom: nomDeCouleur(couleur), couleur, profil, ...valeursStylo({ profil }) });
   /* ---------- Profils (plan §10.4) : ceux d'origine dans stylo-geo.js ; ceux à soi gardés dans « pf-stylo-profils » ---------- */
   // { trace: [{ id, nom, valeurs }], stylo: [{ id, nom, type, valeurs }] } ; la vitesse d'un stylo y est celle de l'allure Normal
   function lireProfils() {
@@ -151,7 +160,11 @@
       stylo: liste(p.stylo).map((x) => {
         const type = G.PROFILS[x.type] ? x.type : 'feutre_fin', b = G.reglages({ profil: type, ...x.valeurs });
         const pression = Math.round(Math.min(G.BORNES.pression[1], Math.max(G.BORNES.pression[0], Number(x.valeurs.pression) || G.PRESSIONS[type])));
-        return { id: x.id, nom: x.nom.slice(0, 40), type, valeurs: { vitesse: Math.min(500, Math.max(1, Number(x.valeurs.vitesse) || G.PROFILS[type].vitesse)), levee: b.levee, appui: b.appui, attente: b.attente, largeur: b.largeur, pression } };
+        // les ronds (courbe, coupeTours, coupeLongueur) aussi : sans eux, un profil relu prenait ceux de son type. La vitesse
+        // d'un profil est celle de l'allure Normal : jusqu'à 350 ÷ la plus lente des allures (Soigné, × 0,6 : ≈ 583), pour
+        // qu'un stylo réglé à 350 mm/s à l'allure Soigné les retrouve (C10)
+        return { id: x.id, nom: x.nom.slice(0, 40), type, valeurs: { vitesse: Math.min(G.BORNES.vitesse[1] / Math.min(...Object.values(G.ALLURES).map((a) => a.tracé)), Math.max(1, Number(x.valeurs.vitesse) || G.PROFILS[type].vitesse)), levee: b.levee, appui: b.appui, attente: b.attente, largeur: b.largeur, pression,
+          acceleration: b.acceleration, ...StyloTemps.valeurs({ ...x.valeurs, profil: type }) } };
       }),
     };
   }
@@ -162,7 +175,7 @@
   function valeursStylo(s) {
     const p = profilStylo(s), t = G.PROFILS[s.profil] ? s.profil : 'feutre_fin', v = p ? p.valeurs : { ...G.PROFILS[t], pression: G.PRESSIONS[t] };
     return { pression: v.pression, vitesse: G.allure(trace.allure, v).vitesse, levee: v.levee, appui: v.appui, attente: v.attente, largeur: v.largeur,
-      ...StyloTemps.valeurs({ ...v, profil: t }) }; // les ronds (chantier G) : ceux du profil à soi, sinon ceux de son type
+      acceleration: v.acceleration ?? G.ACCELERATION, ...StyloTemps.valeurs({ ...v, profil: t }) }; // les ronds (chantier G) : ceux du profil à soi, sinon ceux de son type
   }
   const valeursTrace = () => { const p = profilTraceAMoi(); return p ? p.valeurs : G.profilTrace(trace.allure); };
   const differe = (a, b) => (typeof a === 'number' && typeof b === 'number' ? Math.abs(a - b) > 1e-9 : a !== b);
@@ -839,6 +852,7 @@
     const d = (id) => defautDe('texte', id);
     poser({ id: nouvelId(), type: 'texte', nom: L('Texte', 'Text'), texte: L('Bonjour', 'Hello'), hauteur: d('hauteur'), interligne: d('interligne'), alignement: d('alignement'),
       ...(d('police') !== 'baton' && { police: d('police') }), echelle: 1, angle: 0, cache: false, stylo: stylos[0].id });
+    StyloAtelier.tiroir('panneau'); // téléphone : le champ du texte est dans le tiroir des réglages
     $('#styloTexte').focus();
     $('#styloTexte').select();
   }
@@ -895,9 +909,12 @@
   /* ---------- Annuler, rétablir ---------- */
   const avant = [], apres = [];
   let dernierGenre = '', dernierTemps = 0;
-  const instantane = () => { rangerPlateau(); return JSON.stringify({ plateaux, plateauId, marges: margesFeuille, defauts: defautsObjets }); };
+  // les profils aussi (S5) : annuler un réglage complet retire le profil qu'il a créé, annuler une suppression le remet
+  const instantane = () => { rangerPlateau(); return JSON.stringify({ plateaux, plateauId, marges: margesFeuille, defauts: defautsObjets, profils }); };
   // à appeler avant un changement ; une suite de petits gestes du même genre (frappe, flèches) ne compte qu'une fois
-  function noter(genre = '') {
+  // duProjet : faux pour un geste qui ne touche que les profils (renommer, dupliquer) : annulable, sans marquer le projet
+  // « modifié » (les profils ne sont pas dans le .pfstylo, N7)
+  function noter(genre = '', duProjet = true) {
     const t = Date.now();
     if (genre && genre === dernierGenre && t - dernierTemps < 1200) { dernierTemps = t; return; }
     avant.push(instantane());
@@ -905,7 +922,7 @@
     apres.length = 0;
     [dernierGenre, dernierTemps] = [genre, t];
     boutonsHistorique();
-    marquer(true);
+    if (duProjet) marquer(true);
   }
   /** Le projet a changé depuis son dernier enregistrement (ou non) : son nom et « modifié » dans la barre. */
   let modifieRust = null;
@@ -923,6 +940,7 @@
     plateaux = e.plateaux;
     margesFeuille = e.marges;
     defautsObjets = e.defauts || {};
+    if (e.profils) { profils = e.profils; garderProfils(); }
     chargerPlateau(plateaux.find((p) => p.id === e.plateauId) || plateaux[0]);
     if (!objet(choisi)) choisi = null;
     assurerFormes();
@@ -946,7 +964,10 @@
     choisirZone,
     outil: () => outil,
     curseur: () => curseurDe(outil),
-    gauche: () => 86, // la barre des outils, posée sur la vue
+    gauche: () => (StyloAtelier.outilsEnBas() ? 0 : 86), // la barre des outils, posée sur la vue (en bas sur téléphone)
+    bas: () => (StyloAtelier.outilsEnBas() ? 78 : 0),
+    // sous 1 000 px, Préparer | Aperçu couvre le haut de la feuille : sa hauteur, pour y descendre « Hors d'atteinte »
+    haut: () => (window.innerWidth < 1000 ? Math.max(0, $('#styloVue').getBoundingClientRect().bottom - $('#styloFeuille').getBoundingClientRect().top) : 0),
     survol: (q) => survoler(q),
     clic: (q) => demanderRegion(q, true),
     trait: (points, mmParPx) => tracerOutil(points, mmParPx),
@@ -970,8 +991,17 @@
       calculer();
       sauver();
     },
-    ecrire: (id) => { choisir(id); $('#styloTexte').focus(); },
+    ecrire: (id) => { choisir(id); StyloAtelier.tiroir('panneau'); $('#styloTexte').focus(); },
+    // §4.6 : au doigt, « Choisir plusieurs » vaut la touche Maj ; un appui long ouvre le menu ⋯ de l'objet, sous le doigt
+    plusieurs: () => plusieursAuDoigt,
+    menu: (id, x, y) => { choisir(id); StyloAtelier.ouvrirMenu($('#styloMenuObjet'), false, [x, y]); },
   });
+  let plusieursAuDoigt = false;
+  const doigt = matchMedia('(pointer: coarse)');
+  const montrerPlusieurs = () => { $('#styloPlusieurs').hidden = !doigt.matches; if (!doigt.matches) plusieursAuDoigt = false; $('#styloPlusieurs').setAttribute('aria-pressed', String(plusieursAuDoigt)); };
+  doigt.addEventListener?.('change', montrerPlusieurs);
+  montrerPlusieurs();
+  $('#styloPlusieurs').onclick = () => { plusieursAuDoigt = !plusieursAuDoigt; montrerPlusieurs(); };
   $('#styloAjuster').onclick = () => ed.ajuster();
   $('#styloZoomPlus').onclick = () => ed.zoomer(1.25);
   $('#styloZoomMoins').onclick = () => ed.zoomer(0.8);
@@ -1004,12 +1034,19 @@
   const choisisLibres = () => objets.filter((o) => selection.has(o.id) && !o.bloque);
 
   // Clavier : flèches = 1 mm (Maj : 0,1 mm), Suppr = retirer, Cmd/Ctrl+Z et Maj+Cmd/Ctrl+Z, Cmd/Ctrl+D, C, V, Échap ;
-  // le projet : Cmd/Ctrl+N, O, S, Maj+Cmd/Ctrl+S (aussi depuis un champ)
+  // aussi depuis un champ : le projet (Cmd/Ctrl+N, O, S, Maj+Cmd/Ctrl+S, F), un texte (T), envoyer ce plateau (Entrée),
+  // le zoom (= ou +, −, 0 : ajuster), que des touches du ClickDeck envoient
+  const zoom = (f) => () => { StyloAtelier.vue('preparer'); f(); }; // depuis l'aperçu, la feuille revient pour qu'on le voie
   document.addEventListener('keydown', (e) => {
+    const cmd = e.metaKey || e.ctrlKey;
+    // Cmd/Ctrl+Entrée ouvre la fenêtre d'envoi ; donné deux fois (une touche appuyée deux fois), il ne l'accepte pas
+    if (cmd && e.key === 'Enter' && document.querySelector('dialog[open]')) { e.preventDefault(); return; }
     if (vueStylo.hidden || document.querySelector('dialog[open]')) return;
-    const cmd = e.metaKey || e.ctrlKey, o = objet(choisi), k = e.key.toLowerCase();
+    const o = objet(choisi), k = e.key.toLowerCase();
     const projetTouche = cmd && !e.altKey && { n: nouveauProjet, o: ouvrirProjet, s: () => enregistrerProjet(e.shiftKey),
-      f: () => { ouvrirPages(); champChercher.focus(); champChercher.select(); } }[k];
+      f: () => { ouvrirPages(); champChercher.focus(); champChercher.select(); }, t: ajouterTexte, enter: () => envoyerPlateaux(false),
+      '=': zoom(() => ed.zoomer(1.25)), '+': zoom(() => ed.zoomer(1.25)), '-': zoom(() => ed.zoomer(0.8)), '0': zoom(() => ed.ajuster())
+    }[/^(Digit|Numpad)0$/.test(e.code) ? '0' : k]; // le 0 par sa place : « à » sur un clavier AZERTY
     if (projetTouche) { e.preventDefault(); projetTouche(); return; }
     if (e.key === 'Escape' && pagesVues()) { fermerPages(); return; } // aussi depuis un champ des pages
     if (e.target.closest('input, textarea, select, [contenteditable]')) return;
@@ -1132,7 +1169,7 @@
       const ul = el('ul', { className: 'objets', id: 'styloObjets' }, ...[...objets].reverse().map((o) => {
       const nom = el('button', { type: 'button', className: 'objet-nom', textContent: nomObjet(o), title: `${TYPES[o.type]} : ${nomObjet(o)}` });
       nom.setAttribute('aria-pressed', String(selection.has(o.id) || o.id === choisi));
-      nom.onclick = (e) => choisir(o.id, { ajouter: e.shiftKey });
+      nom.onclick = (e) => choisir(o.id, { ajouter: e.shiftKey || plusieursAuDoigt });
       const lesStylos = stylosDe(o), pastilles = el('span', { className: 'objet-pastilles', title: lesStylos.map((x) => x.nom).join(', ') }, ...lesStylos.map((x) => pastille(x.couleur)));
       pastilles.setAttribute('aria-label', L(`Stylos : ${pastilles.title}`, `Pens: ${pastilles.title}`));
       const voir = boutonIcone(o.cache ? 'oeil-ferme' : 'oeil', o.cache ? L('Montrer', 'Show') : L('Cacher', 'Hide'), () => { noter(); o.cache = !o.cache; toutAfficher(); });
@@ -1745,7 +1782,7 @@
       toutAfficher();
       dire(msgR(), L(`Profil ${cite(nom)} enregistré.`, `Profile ${cite(nom)} saved.`), 'ok');
     }), L(`Enregistrer le profil${quoi} sous…`, `Save the profile${quoi} as…`));
-    const renommer = boutonTexte('renommer', L('Renommer…', 'Rename…'), () => demanderNom(ligne, p.nom, (nom) => { p.nom = nom; garderProfils(); toutAfficher(); }),
+    const renommer = boutonTexte('renommer', L('Renommer…', 'Rename…'), () => demanderNom(ligne, p.nom, (nom) => { noter('', false); p.nom = nom; garderProfils(); toutAfficher(); }),
       L(`Renommer le profil${quoi}`, `Rename the profile${quoi}`));
     const suppr = boutonTexte('supprimer', L('Supprimer', 'Delete'), () => supprimerProfil(genre, p), L(`Supprimer le profil${quoi}`, `Delete the profile${quoi}`));
     [renommer.hidden, suppr.hidden] = [!p, !p];
@@ -1758,15 +1795,13 @@
   }
   // Un profil à soi supprimé : ses valeurs restent là où il servait ; « Annuler » le remet, et les stylos qui le portaient
   function supprimerProfil(genre, p) {
-    const avant = JSON.stringify(profils);
     noter();
     profils[genre] = profils[genre].filter((x) => x !== p);
     for (const q of plateaux) for (const t of q.id === plateauId ? stylos : q.stylos) if (t.perso === p.id) delete t.perso;
     if (trace.perso === p.id) delete trace.perso;
     garderProfils();
     toutAfficher();
-    direAvecAnnuler(msgR(), L(`Profil ${cite(p.nom)} supprimé. Ses valeurs restent là où il servait.`, `Profile ${cite(p.nom)} deleted. Its values stay where it was used.`),
-      () => { profils = JSON.parse(avant); garderProfils(); annuler(); });
+    direAvecAnnuler(msgR(), L(`Profil ${cite(p.nom)} supprimé. Ses valeurs restent là où il servait.`, `Profile ${cite(p.nom)} deleted. Its values stay where it was used.`));
   }
   const valeursPropres = (s) => Object.fromEntries(ID_STYLO.map((k) => [k, s[k]]));
   // la liste des profils : ceux d'origine (verrouillés), puis « Mes profils »
@@ -1888,13 +1923,57 @@
     afficherReglages();
     calculer();
   };
-  $('#styloAjouter').onclick = () => {
+  /* ---------- Ajouter un stylo (3.1) : « Quel stylo ? », sa base en trois grands choix, puis « Régler ce stylo maintenant ? » ---------- */
+  // le nom et la couleur sont déjà remplis (la première couleur libre) ; le nom suit la couleur tant qu'on ne l'a pas changé
+  const BASES = [['feutre_fin', 'feutre', ['Feutre', 'Felt-tip'], ['Feutre fin, pointe de 0,5 mm', 'Fine felt-tip, 0.5 mm tip']],
+    ['bille', 'stylo', ['Stylo bille (Bic)', 'Ballpoint (Bic)'], ['Bic et stylos à bille', 'Bic and ballpoint pens']]];
+  const AUTRES = ['feutre_large', 'marqueur', 'crayon', 'pointe_fine'];
+  const fenetreNouveau = $('#styloNouveau'), champNom = $('#styloNouveauNom'), champCouleur = $('#styloNouveauCouleur'), autres = $('#styloNouveauAutres');
+  let nomAuto = null;
+  champNom.oninput = () => { nomAuto = null; };
+  champCouleur.oninput = () => { if (nomAuto != null) champNom.value = nomAuto = nomDeCouleur(champCouleur.value.slice(1).toUpperCase()); };
+  function ouvrirNouveau() {
+    const libre = (COULEURS.find(([c]) => !stylos.some((s) => s.couleur === c)) || COULEURS[0])[0];
+    champCouleur.value = '#' + libre.toLowerCase();
+    champNom.value = nomAuto = nomDeCouleur(libre);
+    const carte = (ic, nom, ligne, action) => el('button', { type: 'button', className: 'test-carte', onclick: action }, icone(ic), el('b', { textContent: L(...nom) }), el('span', { className: 'muet', textContent: L(...ligne) }));
+    // « Autre » : les autres types d'origine, puis « Mes profils »
+    const autre = carte('menu', ['Autre', 'Other'], ['Feutre large, marqueur, crayon…', 'Broad felt-tip, marker, pencil…'], () => {
+      autres.hidden = !autres.hidden;
+      autre.setAttribute('aria-expanded', String(!autres.hidden));
+      if (!autres.hidden) autres.querySelector('button').focus();
+    });
+    autre.setAttribute('aria-expanded', 'false');
+    autre.setAttribute('aria-controls', autres.id);
+    $('#styloNouveauBases').replaceChildren(...BASES.map(([profil, ic, nom, ligne]) => carte(ic, nom, ligne, () => ajouterStylo(profil))), autre);
+    autres.replaceChildren(...AUTRES.map((t) => { const x = PROFILS.find((q) => q[0] === t); return bouton(L(x[1], x[2]), () => ajouterStylo(t)); }),
+      ...(profils.stylo.length ? [el('p', { className: 'champ-titre', textContent: L('Mes profils', 'My profiles') }), ...profils.stylo.map((x) => bouton(x.nom, () => ajouterStylo(x.type, x)))] : []));
+    autres.hidden = true;
+    fenetreNouveau.showModal();
+    $('#styloNouveauBases button').focus();
+  }
+  $('#styloAjouter').onclick = ouvrirNouveau;
+  $('#styloNouveauAnnuler').onclick = () => fenetreNouveau.close();
+  // une base choisie : le stylo est ajouté (Annuler le retire), puis la question ; « Oui » : les feuilles de réglage (3.2)
+  async function ajouterStylo(profil, perso) {
+    fenetreNouveau.close();
     noter();
-    const libre = COULEURS.find(([c]) => !stylos.some((s) => s.couleur === c)) || COULEURS[0];
-    stylos.push(nouveauStylo(libre[0], stylos[0].profil));
+    const s = nouveauStylo(champCouleur.value.slice(1).toUpperCase(), profil);
+    s.nom = champNom.value.trim().slice(0, 24) || s.nom;
+    if (perso) Object.assign(s, { perso: perso.id }, valeursStylo({ ...s, perso: perso.id }));
+    stylos.push(s);
     afficherReglages();
     calculer();
-  };
+    const n = feuillesDe().length, g = nombreLu(s.pression);
+    const r = await question(L('Régler ce stylo maintenant ?', 'Set up this pen now?'),
+      L(`${s.nom} est ajouté. ${n} feuilles de tests à tracer, puis une question par bande : le stylo prend vos réponses. La force du calage dépend du type de stylo choisi : ${g} g.`,
+        `${s.nom} is added. ${n} test sheets to draw, then one question per band: the pen takes your answers. The calibration force depends on the chosen pen type: ${g} g.`),
+      [['oui', L('Oui, tracer les feuilles de réglage', 'Yes, draw the setup sheets'), true], ['non', L('Plus tard', 'Later')]], 'non');
+    if (r === 'oui') return reglerStylo(s);
+    dire(msgR(), L(`Stylo ${cite(s.nom)} ajouté. Pour le régler plus tard : Tous les réglages › Ma trousse › Régler ce stylo.`,
+      `Pen ${cite(s.nom)} added. To set it up later: All settings › My pen case › Set up this pen.`), 'ok');
+    $('#styloAjouter').focus(); // la fenêtre fermée ne garde pas le clavier (S6)
+  }
 
   /* ---------- Feuille : le sens (panneau et page Format) ; marges et limites : pages Feuille ---------- */
   function changerSens(v) {
@@ -1911,6 +1990,7 @@
     const [p0, p1] = G.BORNES.pression, B = G.BORNES;
     const lignes = [[L('Feuille', 'Sheet'), `A5, ${G.FEUILLE.l} × ${G.FEUILLE.h} mm`],
       [L('Stylo levé', 'Pen up'), `${B.trajet[1]} mm/s ${L('au plus', 'at most')}`], [L('Tracé', 'Drawing'), `${B.vitesse[1]} mm/s ${L('au plus', 'at most')}`],
+      [L('Accélération', 'Acceleration'), `${nb(B.acceleration[1])} mm/s² ${L('au plus', 'at most')}`],
       [L('Pose et levée', 'Down and up'), `${B.z[1]} mm/s ${L('au plus', 'at most')}`], [L('Pression', 'Pressure'), L(`${p0} à ${p1} g`, `${p0} to ${p1} g`)],
       [L('Marges', 'Margins'), L(`${B.margeBords[0]} mm au moins sur les bords, ${B.margeHaut[0]} mm en haut`, `${B.margeBords[0]} mm at least on the sides, ${B.margeHaut[0]} mm at the top`)],
       [L('Stylos', 'Pens'), `${G.STYLOS_MAX} ${L('au plus', 'at most')}`]];
@@ -1996,6 +2076,7 @@
     if (!pagesVues()) {
       ouvreur = document.activeElement;
       StyloAtelier.fermerMenus();
+      StyloAtelier.tiroir(null); // téléphone : les pages prennent la place du tiroir
       $('#styloPages').hidden = false;
     }
     afficherPages();
@@ -2049,8 +2130,9 @@
     const origine = PROFILS.map(([t, fr, en]) => ligne('cadenas', L(fr, en), resume({ ...G.PROFILS[t], pression: G.PRESSIONS[t] })));
     const miens = profils.stylo.map((p) => {
       const li = ligne('stylo', p.nom, resume(p.valeurs, p.type), // un profil à soi : le type dont il vient
-        boutonTexte('renommer', L('Renommer…', 'Rename…'), () => demanderNom(li, p.nom, (nom) => { p.nom = nom; garderProfils(); afficherReglages(); }), L(`Renommer ${p.nom}`, `Rename ${p.nom}`)),
+        boutonTexte('renommer', L('Renommer…', 'Rename…'), () => demanderNom(li, p.nom, (nom) => { noter('', false); p.nom = nom; garderProfils(); afficherReglages(); }), L(`Renommer ${p.nom}`, `Rename ${p.nom}`)),
         boutonTexte('dupliquer', L('Dupliquer', 'Duplicate'), () => {
+          noter('', false); // dans l'historique (S5) : une annulation plus ancienne ne le retire pas sans le dire
           const nom = `${p.nom} ${L('(copie)', '(copy)')}`.slice(0, 40);
           profils.stylo.push({ ...structuredClone(p), id: 's' + Date.now().toString(36) + (++suivant), nom });
           garderProfils();
@@ -2060,9 +2142,340 @@
         boutonTexte('supprimer', L('Supprimer', 'Delete'), () => supprimerProfil('stylo', p), L(`Supprimer ${p.nom}`, `Delete ${p.nom}`)));
       return li;
     });
-    return [groupe(L('D’origine (verrouillés)', 'Built-in (locked)'), el('ul', { className: 'profils' }, ...origine)),
+    // les stylos du plateau, chacun avec « Tester ce stylo » (P10) et « Régler ce stylo » (3.2) ; le test ou le réglage ouvert
+    // s'affiche sous son stylo
+    const lesStylos = stylos.map((s, i) => {
+      const tester = boutonTexte('trace', L('Tester ce stylo', 'Test this pen'), async () => {
+        if (!(essai?.stylo === s.id && essai.plateau === plateauId)) { // le test de ce stylo, s'il est ouvert, reste tel quel
+          if (!(await abandonner())) return;
+          reglageComplet = null;
+          essai = { stylo: s.id, plateau: plateauId, test: null, bande: bandeSuivante };
+        }
+        afficherPages();
+        montrerTest();
+      }, L(`Tester le stylo ${i + 1} : ${s.nom}`, `Test pen ${i + 1}: ${s.nom}`));
+      const regler = boutonTexte('reglages', L('Régler ce stylo', 'Set up this pen'), () => reglerStylo(s), L(`Régler le stylo ${i + 1} : ${s.nom}`, `Set up pen ${i + 1}: ${s.nom}`));
+      return el('li', { className: 'profil' }, pastille(s.couleur), el('span', {}, el('b', { textContent: `${i + 1}. ${s.nom}` }),
+        el('span', { className: 'muet petit', textContent: `${typeStylo(s)} · ${resume(Object.fromEntries(['pression', 'vitesse', 'largeur'].map((k) => [k, cible(reglage('stylo', k), s).lire()])))}` })),
+        tester, regler, ...(essai?.stylo === s.id && essai.plateau === plateauId ? [blocTest(s)] : reglageComplet?.stylo === s.id && reglageComplet.plateau === plateauId ? [blocReglage(s)] : []));
+    });
+    return [groupe(L('Les stylos de ce plateau', 'The pens of this plate'), el('ul', { className: 'profils', id: 'styloTrousseStylos' }, ...lesStylos)),
+      groupe(L('D’origine (verrouillés)', 'Built-in (locked)'), el('ul', { className: 'profils' }, ...origine)),
       groupe(L('Mes profils', 'My profiles'), ...(miens.length ? [el('ul', { className: 'profils', id: 'styloMesProfils' }, ...miens)]
         : [el('p', { className: 'muet', textContent: L('Aucun pour l’instant : « Enregistrer sous… » sur un stylo en crée un.', 'None yet: “Save as…” on a pen creates one.') })]))];
+  }
+
+  /* ---------- Tester un stylo (P10) : une feuille de 6 essais numérotés ; le plus beau donne la valeur ---------- */
+  // [id du test (StyloGeo.TESTS), le réglage qu'il change [genre, id], son nom, sa ligne d'explication, ce que dit le message,
+  // le mot du nom du fichier (« Test largeur Noir » ; sans accent : la clé de l'imprimante n'en veut pas), la question s'il en
+  // a une à lui] ; l'image : l'icône « test-<id> »
+  const QUESTION = ['Quel numéro est le plus beau ?', 'Which number looks best?'], PLUS_RAPIDE = ['Quel est le plus rapide encore beau ?', 'Which is the fastest that still looks good?'];
+  const TESTS = [
+    ['largeur', ['stylo', 'largeur'], ['Pointe', 'Tip'], ['Remplir sans trou ni pâté.', 'Fill with no gap and no blot.'], ['Largeur de la pointe', 'Tip width'], ['largeur', 'width']],
+    ['appui', ['stylo', 'appui'], ['Appui', 'Pressure'], ['Appuyer plus ou moins fort.', 'Press more or less.'], ['Appui', 'Press depth'], ['appui', 'pressure']],
+    ['vitesse', ['stylo', 'vitesse'], ['Vitesse', 'Speed'], ['Des traits de plus en plus rapides.', 'Lines faster and faster.'], ['Vitesse de tracé', 'Drawing speed'], ['vitesse', 'speed'], PLUS_RAPIDE],
+    ['acceleration', ['stylo', 'acceleration'], ['Accélération', 'Acceleration'], ['Des zigzags de plus en plus brusques.', 'Zigzags more and more abrupt.'], ['Accélération', 'Acceleration'], ['acceleration', 'acceleration'], PLUS_RAPIDE],
+    ['courbe', ['stylo', 'courbe'], ['Ronds', 'Circles'], ['Des spirales, plus ou moins ralenties.', 'Spirals, slowed down more or less.'], ['Accélération dans les courbes', 'Acceleration in curves'], ['ronds', 'circles'], PLUS_RAPIDE],
+    ['attente', ['stylo', 'attente'], ['Attente', 'Wait'], ['Laisser couler l’encre, sans pâté.', 'Let the ink flow, with no blot.'], ['Attente à la pose', 'Wait on touch-down'], ['attente', 'wait']],
+    ['levee', ['stylo', 'levee'], ['Levée', 'Lift'], ['Rien ne doit traîner entre les petits traits.', 'Nothing should drag between the short lines.'], ['Levée', 'Lift'], ['levee', 'lift'],
+      ['Quel est le plus bas encore propre ?', 'Which is the lowest that is still clean?']],
+    ['ecriture', ['texte', 'hauteur'], ['Écriture', 'Writing'], ['La taille des lettres.', 'The size of the letters.'], ['Hauteur des lettres des prochains textes', 'Letter height of the next texts'], ['ecriture', 'writing']],
+  ];
+  // l'essai en cours : { stylo (id), test (id, ou null : le choix), bande, valeurs (celles du fichier envoyé), envoye } ;
+  // la bande suivante : la feuille se remplit de haut en bas
+  let essai = null, bandeSuivante = 0;
+  const lancerTest = bouton(L('Tracer maintenant', 'Draw now'), null); // montré par envoyer() si le test n'a pas pu partir tout de suite
+  lancerTest.hidden = true;
+  // la question d'un essai rapide : le mode silencieux le plafonne, les derniers numéros se ressembleraient (S3)
+  const silencieux = (test) => (G.RAPIDES.includes(test) ? [el('p', { className: 'muet', textContent: L('En mode silencieux, l’imprimante plafonne à 160 mm/s et 2 500 mm/s² : faites ces essais en mode normal.',
+    'In stealth mode, the printer caps at 160 mm/s and 2,500 mm/s²: run these tests in normal mode.') })] : []);
+  // l'étendue des six essais (« De 25 mm/s à 150 mm/s. ») ; les ronds finissent par « ne ralentit jamais » (N6)
+  const etendue = (d, v) => (d.id === 'courbe' && v[5] === 0
+    ? L(`De ${valeurDe(d, v[0])} à ${valeurDe(d, v[4])}, puis « ne ralentit jamais ».`, `From ${valeurDe(d, v[0])} to ${valeurDe(d, v[4])}, then “never slows down”.`)
+    : L(`De ${valeurDe(d, v[0])} à ${valeurDe(d, v[5])}.`, `From ${valeurDe(d, v[0])} to ${valeurDe(d, v[5])}.`));
+  // une courbe de 0 ne ralentit jamais dans les ronds (StyloTemps) : dit en mots
+  const valeurDe = (d, v) => (d.id === 'courbe' && v === 0 ? L('ne ralentit jamais', 'never slows down') : `${nombreLu(v)} ${UNITES[d.unite] || d.unite}`);
+  // « Quel numéro… ? » : six gros boutons, chacun son numéro et sa valeur ; la valeur actuelle est marquée
+  // un clic = une réponse (C7) : le 2e clic d'un double-clic tomberait sur la question suivante, au même endroit
+  const numerosDe = (d, valeurs, actuelle, choisir) => el('div', { className: 'numeros' }, ...valeurs.map((v, i) => {
+    const b = el('button', { type: 'button', className: 'numero', onclick: (e) => {
+      if (e.detail > 1 || b.disabled) return;
+      for (const x of b.parentElement.children) x.disabled = true;
+      choisir(v);
+    } }, el('b', { textContent: String(i + 1) }), el('span', { textContent: valeurDe(d, v) }),
+      ...(Math.abs(v - actuelle) < 1e-9 ? [el('span', { className: 'actuel', textContent: L('actuel', 'current') })] : []));
+    b.setAttribute('aria-label', `${i + 1}${deux}${valeurDe(d, v)}` + (Math.abs(v - actuelle) < 1e-9 ? L(', actuel', ', current') : ''));
+    return b;
+  }));
+  const boutonTester = (s) => $(`#styloTrousseStylos > li:nth-child(${stylos.indexOf(s) + 1}) > .bouton`);
+  // après chaque étape : le test entier en vue, son titre pris par le clavier
+  const montrerTest = () => { const h = $('#styloTestTitre'); h.focus({ preventScroll: true }); h.parentElement.scrollIntoView({ block: 'nearest' }); };
+  // la feuille de test d'un stylo : { valeurs, bandes, r } ; r : le fichier, avec le tracé et les marges de ce plateau
+  function feuilleDe(s, t) {
+    const e = entreeDe(plateauCourant()), d = reglage(...t[1]);
+    const f = G.feuilleTest(t[0], cible(d, s).lire(), { bande: essai.bande, zone: G.zoneDe(e.marges), acceleration: cible(reglage('stylo', 'acceleration'), s).lire() });
+    // trait minimal 0 : avec une pointe large, le réglage du plateau effaçait des essais et des numéros, voire toute la feuille (S2)
+    return { ...f, r: G.fichier({ orientation: 'portrait', genere_par: e.genere_par, stylos: [{ ...e.stylos.find((x) => x.id === s.id), traits: f.traits }], reglages: { ...e.reglages, traitMinimal: 0 }, marges: e.marges }) };
+  }
+  function blocTest(s) {
+    const t = TESTS.find((x) => x[0] === essai.test), titre = (texte) => el('h4', { id: 'styloTestTitre', tabIndex: -1, textContent: texte });
+    const fermer = bouton(L('Fermer', 'Close'), async () => { if (!(await abandonner())) return; essai = null; afficherPages(); boutonTester(s).focus(); });
+    const changer = (f) => () => { f(); afficherPages(); montrerTest(); };
+    const autre = boutonTexte('retour', L('Autre test', 'Another test'), async () => {
+      if (!(await abandonner())) return;
+      essai = { stylo: s.id, plateau: plateauId, test: null, bande: bandeSuivante };
+      afficherPages();
+      montrerTest();
+    });
+    // 1. le choix du test : une image, un nom, une ligne
+    if (!t) {
+      return el('div', { className: 'test-stylo' }, titre(L('Quel test ?', 'Which test?')),
+        el('div', { className: 'tests' }, ...TESTS.map(([id, , nom, ligne]) => el('button', { type: 'button', className: 'test-carte', onclick: changer(() => { essai.test = id; }) },
+          icone('test-' + id), el('b', { textContent: L(...nom) }), el('span', { className: 'muet petit', textContent: L(...ligne) })))),
+        el('div', { className: 'ligne' }, fermer));
+    }
+    const d = reglage(...t[1]);
+    // 3. envoyée : « Quel numéro est le plus beau ? », six gros boutons ; la valeur actuelle est marquée
+    if (essai.envoye) {
+      return el('div', { className: 'test-stylo' }, titre(L(...(t[6] || QUESTION))),
+        ...silencieux(t[0]), numerosDe(d, essai.valeurs, cible(d, s).lire(), (v) => appliquerTest(s, t, v)), el('div', { className: 'ligne' }, autre, fermer, lancerTest));
+    }
+    // 2. la feuille : son image, sa bande, Envoyer ; un essai rapide seulement dans les bandes du haut (B1)
+    const permises = G.bandesPermises(t[0], G.zoneDe(margesFeuille)), rapide = G.RAPIDES.includes(t[0]);
+    if (!permises.length) return el('div', { className: 'test-stylo' }, titre(`${L(...t[2])}${deux}${L('6 essais', '6 tries')}`), el('p', { className: 'message ko', textContent: tropHaut() }), el('div', { className: 'ligne' }, autre, fermer));
+    if (!permises.includes(essai.bande)) essai.bande = permises[0];
+    const f = feuilleDe(s, t), c = el('canvas', { width: 110, height: 156 }), envoi = boutonTexte('envoyer', L('Envoyer', 'Send'), () => envoyerTest(s, t, f, envoi));
+    envoi.classList.add('principal');
+    c.setAttribute('aria-hidden', 'true');
+    requestAnimationFrame(() => vignette(c, f.r, 'portrait'));
+    const bandes = el('div', { className: 'bandes' }, ...Array.from({ length: f.bandes }, (_, k) => {
+      const b = el('button', { type: 'button', className: 'bouton', onclick: () => { essai.bande = k; afficherPages(); $('.bandes [aria-pressed="true"]').focus(); } });
+      b.innerHTML = `<svg viewBox="0 0 15 21" aria-hidden="true"><rect x="0.5" y="0.5" width="14" height="20" rx="1.5" fill="none" stroke="currentColor"/><rect x="2.5" y="${2 + k * 16 / f.bandes}" width="10" height="${16 / f.bandes}" fill="currentColor"/></svg>`;
+      b.setAttribute('aria-pressed', String(k === essai.bande));
+      b.setAttribute('aria-label', L(`Bande ${k + 1} sur ${f.bandes}`, `Band ${k + 1} of ${f.bandes}`));
+      b.disabled = !permises.includes(k);
+      return b;
+    }));
+    bandes.setAttribute('role', 'group');
+    bandes.setAttribute('aria-label', L('Où sur la feuille ?', 'Where on the sheet?'));
+    return el('div', { className: 'test-stylo' }, titre(`${L(...t[2])}${deux}${L('6 essais', '6 tries')}`),
+      el('div', { className: 'test-feuille' }, c, el('div', {},
+        el('p', { className: 'muet', textContent: etendue(d, f.valeurs) }),
+        el('p', { className: 'champ-titre', textContent: L('Où sur la feuille ?', 'Where on the sheet?') }), bandes,
+        ...(rapide ? [el('p', { className: 'muet', textContent: L(`Vitesse et accélération : seulement en haut de la feuille, à ${G.Y_RAPIDE} mm au moins du bas, loin de la vitre.`,
+          `Speed and acceleration: only at the top of the sheet, at least ${G.Y_RAPIDE} mm from the bottom, away from the glass.`) })] : []),
+        el('div', { className: 'ligne' }, envoi, autre, fermer))));
+  }
+  // une marge du haut qui ne laisse aucune bande entière à y ≥ 85 mm pour les essais rapides : la raison, et quoi faire
+  const tropHaut = () => L(`Marge du haut trop grande : les essais de vitesse et d’accélération restent à ${G.Y_RAPIDE} mm au moins du bas de la feuille, loin de la vitre. Prenez une marge du haut de ${G.FEUILLE.h - G.Y_RAPIDE - G.BANDE} mm au plus (Feuille › Marges).`,
+    `Top margin too large: speed and acceleration tests stay at least ${G.Y_RAPIDE} mm from the bottom of the sheet, away from the glass. Use a top margin of ${G.FEUILLE.h - G.Y_RAPIDE - G.BANDE} mm at most (Sheet › Margins).`);
+  // par le chemin d'envoi des plateaux ; arrivée sur l'imprimante (lancée, ou pas encore) : la question
+  // une feuille sans rien à tracer ne part pas : la raison, sans planter la fenêtre d'envoi (S2)
+  const feuilleVide = (m) => dire(m, L('Feuille vide : rien à tracer avec ces réglages.', 'Empty sheet: nothing to draw with these settings.'), 'ko');
+  async function envoyerTest(s, t, f, b) {
+    const ici = essai, m = msgR();
+    if (!f.r) return feuilleVide(m);
+    const envoi = await envoyerListe([{ p: { orientation: 'portrait' }, r: f.r, nom: `Test ${L(...t[5])} ${s.nom}` }], false,
+      { m, b, lancer: lancerTest, titre: L('Envoyer la feuille de test', 'Send the test sheet'), rapide: G.RAPIDES.includes(t[0]) });
+    if (!envoi || essai !== ici || !(m.className.includes('ok') || !lancerTest.hidden)) return;
+    Object.assign(essai, { envoye: true, valeurs: f.valeurs });
+    bandeSuivante = (essai.bande + 1) % f.bandes;
+    afficherPages();
+    montrerTest();
+  }
+  // le numéro choisi : sa valeur dans le réglage, comme un changement du champ ; « Annuler » la défait et rend la question
+  function appliquerTest(s, t, v) {
+    const d = reglage(...t[1]), c = cible(d, s), ici = essai;
+    noter();
+    c.ecrire(v);
+    essai = null;
+    afficherReglages();
+    c.apres();
+    direAvecAnnuler(msgR(), `${L(...t[4])}${d.genre === 'stylo' ? ` (${s.nom})` : ''}${deux}${valeurDe(d, v)}.`, () => { annuler(); essai = ici; afficherPages(); });
+    boutonTester(s).focus();
+  }
+
+  /* ---------- Régler un stylo (3.2) : tous ses réglages qu'on juge sur le papier, feuille après feuille, une question par bande ---------- */
+  // { stylo (id), reponses ({ test: valeur }), envoye, tests (ceux de la feuille envoyée : { test, actuelle, valeurs }), q (la
+  // question posée : le rang de son test dans la feuille) }. La feuille à tracer : la première qui a un test sans réponse
+  // (G.feuillesReglage, pour la zone du plateau) ; la 2e est tracée avec les réponses de la 1re. La force du calage (pression) dépend du type choisi, sans test.
+  let reglageComplet = null;
+  const testDe = (id) => TESTS.find((x) => x[0] === id);
+  const minuscule = (t) => t[0].toLocaleLowerCase(locale) + t.slice(1);
+  const boutonRegler = (s) => $(`#styloTrousseStylos > li:nth-child(${stylos.indexOf(s) + 1}) > .bouton[data-icone="reglages"]`);
+  // le réglage de ce stylo, s'il est en cours, reprend là où il en était ; sinon un nouveau, après avoir demandé s'il faut
+  // abandonner celui qui est en cours (C6)
+  async function reglerStylo(s) {
+    if (!(reglageComplet?.stylo === s.id && reglageComplet.plateau === plateauId)) {
+      if (!(await abandonner())) return;
+      essai = null;
+      reglageComplet = { stylo: s.id, plateau: plateauId, reponses: {}, envoye: false, tests: null, q: 0 };
+    }
+    ouvrirPages('trousse');
+    montrerTest();
+  }
+
+  /* ---------- Un test ou un réglage en cours (C6) : jamais perdu sans le demander, gardé pour la prochaine ouverture ---------- */
+  // gardé à chaque affichage des pages (chaque étape y passe) ; relu au lancement et après un changement de langue
+  const CLE_ESSAI = 'pf-stylo-essai';
+  let essaiRepris = false; // rien n'est écrit avant la reprise du lancement (les premiers affichages l'effaceraient)
+  const garderEssai = () => { if (essaiRepris) memoire.ecrire(CLE_ESSAI, essai || reglageComplet ? JSON.stringify({ projet: projet.id, essai, reglage: reglageComplet }) : ''); };
+  // un autre projet (ouvert, nouveau, fermé sans l'enregistrer) : le test en cours était à l'ancien, il s'en va (N1)
+  const oublierEssai = () => { essai = null; reglageComplet = null; garderEssai(); };
+  // le stylo d'un test en cours, sur son plateau
+  const styloDuTest = (x) => { const p = x && plateaux.find((q) => q.id === x.plateau); return p && (p.id === plateauId ? stylos : p.stylos).find((y) => y.id === x.stylo); };
+  // ce qu'on perdrait : une feuille déjà tracée, ou des réponses données (null : rien)
+  function enCours() {
+    const rc = reglageComplet, n = rc ? Object.keys(rc.reponses).length : 0, nom = cite((styloDuTest(rc || essai) || { nom: '?' }).nom);
+    if (rc && (rc.envoye || n)) return L(`Le réglage de ${nom} a déjà ${n} réponse${n > 1 ? 's' : ''}${rc.envoye ? ', et une feuille tracée attend les suivantes' : ''}.`,
+      `The setup of ${nom} already has ${n} answer${n > 1 ? 's' : ''}${rc.envoye ? ', and a drawn sheet is waiting for the next ones' : ''}.`);
+    if (essai?.envoye) return L(`La feuille de test de ${nom} est tracée et attend votre réponse.`, `The test sheet of ${nom} is drawn and waiting for your answer.`);
+    return null;
+  }
+  // avant d'en commencer un autre : vrai si rien ne se perd, ou si l'on accepte de l'abandonner
+  async function abandonner() {
+    const texte = enCours();
+    if (!texte) return true;
+    return (await question(L('Abandonner le test en cours ?', 'Abandon the test in progress?'), texte,
+      [['oui', L('Abandonner', 'Abandon')], ['non', L('Garder', 'Keep'), true]], 'non')) === 'oui';
+  }
+  // une sauvegarde relue (localStorage) : seulement de ce projet, bien formée, d'un stylo et d'un plateau qui existent encore ;
+  // chaque valeur ramenée dans les bornes de son test, celles des champs (N3 : une mémoire abîmée ne met pas 10⁹ mm/s au stylo)
+  function essaiRelu(e) {
+    if (e?.projet !== projet.id) return null;
+    const id = (t) => TESTS.some((x) => x[0] === t), six = (l) => Array.isArray(l) && l.length === 6 && l.every(Number.isFinite);
+    const base = (x) => x && typeof x === 'object' && Number.isFinite(x.stylo) && Number.isFinite(x.plateau) && styloDuTest(x);
+    const borne = (t, v) => { const [a, b] = G.TESTS[t].bornes; return Math.min(b, Math.max(a, v)); };
+    if (base(e?.essai)) {
+      const x = e.essai;
+      if (!((x.test == null || id(x.test)) && Number.isInteger(x.bande) && (!x.envoye || six(x.valeurs)))) return null;
+      return { essai: { ...x, ...(x.envoye && { valeurs: x.valeurs.map((v) => borne(x.test, v)) }) } };
+    }
+    if (!base(e?.reglage)) return null;
+    const x = e.reglage, rep = x.reponses && typeof x.reponses === 'object' && !Array.isArray(x.reponses) ? Object.entries(x.reponses) : null;
+    const ok = rep && rep.every(([k, v]) => id(k) && Number.isFinite(v)) && (!x.envoye || (Array.isArray(x.tests) && x.tests.length > 0
+      && x.tests.every((t) => t && id(t.test) && six(t.valeurs)) && Number.isInteger(x.q) && x.q >= 0 && x.q < x.tests.length));
+    if (!ok) return null;
+    return { reglage: { ...x, reponses: Object.fromEntries(rep.map(([k, v]) => [k, borne(k, v)])),
+      ...(x.envoye && { tests: x.tests.map((t) => ({ ...t, valeurs: t.valeurs.map((v) => borne(t.test, v)), actuelle: Number.isFinite(t.actuelle) ? borne(t.test, t.actuelle) : null })) }) } };
+  }
+  // au lancement : repris ; après un changement de langue fait dans Ma trousse, la page rouverte dessus ; sinon une ligne dit
+  // où il attend
+  function reprendreEssai(recharge) {
+    essaiRepris = true;
+    let e = null;
+    try { e = essaiRelu(JSON.parse(memoire.lire(CLE_ESSAI) || 'null')); } catch { e = null; }
+    if (!e) return garderEssai();
+    [essai, reglageComplet] = [e.essai || null, e.reglage || null];
+    const x = essai || reglageComplet, s = styloDuTest(x);
+    if (recharge === 'trousse' && x.plateau === plateauId) { ouvrirPages('trousse'); montrerTest(); return; }
+    dire($('#msgReglages'), L(`${reglageComplet ? 'Le réglage' : 'Le test'} de ${cite(s.nom)} attend vos réponses : Tous les réglages › Ma trousse.`,
+      `The ${reglageComplet ? 'setup' : 'test'} of ${cite(s.nom)} is waiting for your answers: All settings › My pen case.`), 'ok');
+  }
+  // une marge du haut qui ne laisse aucune bande entière à y ≥ 85 mm : le réglage se fait sans vitesse ni accélération (N5)
+  const sansRapides = () => !G.bandesPermises('vitesse', G.zoneDe(margesFeuille)).length;
+  const feuillesDe = () => { const z = G.zoneDe(margesFeuille); return G.feuillesReglage(Math.floor((z.y1 - z.y0) / G.BANDE), sansRapides() ? G.RAPIDES : []); };
+  // la feuille à tracer : { n (son rang), N (combien), tests, r (le fichier) } ; le stylo y a les réponses déjà données
+  function feuilleReglageDe(s) {
+    const rc = reglageComplet, feuilles = feuillesDe(), n = feuilles.findIndex((f) => f.some((t) => !(t in rc.reponses))), e = entreeDe(plateauCourant());
+    if (n < 0) return null; // toutes les réponses sont là (un réglage relu) : plus rien à tracer
+    const reponses = Object.entries(rc.reponses).map(([k, v]) => [testDe(k)[1], v]), pen = { ...e.stylos.find((x) => x.id === s.id) };
+    for (const [[genre, id], v] of reponses) if (genre === 'stylo') pen[id] = v;
+    const actuelles = Object.fromEntries(TESTS.map((t) => [t[0], rc.reponses[t[0]] ?? cible(reglage(...t[1]), s).lire()]));
+    const f = G.feuilleReglage(feuilles[n], actuelles, { zone: G.zoneDe(e.marges), acceleration: pen.acceleration });
+    return { ...f, n, N: feuilles.length, r: G.fichier({ orientation: 'portrait', genere_par: e.genere_par, stylos: [{ ...pen, traits: f.traits }], reglages: { ...e.reglages, traitMinimal: 0 }, marges: e.marges }) };
+  }
+  function blocReglage(s) {
+    const rc = reglageComplet, titre = (texte) => el('h4', { id: 'styloTestTitre', tabIndex: -1, textContent: texte });
+    const quitter = bouton(L('Annuler', 'Cancel'), () => { reglageComplet = null; afficherPages(); boutonRegler(s).focus(); });
+    // « Arrêter là » : les réponses déjà données vont dans le stylo (seulement s'il y en a)
+    const arreter = bouton(L('Arrêter là', 'Stop here'), () => finirReglage(s));
+    arreter.hidden = !Object.keys(rc.reponses).length;
+    if (rc.envoye) { // « Appui : quel numéro est le plus beau ? », la bande dite pour la trouver sur la feuille
+      const x = rc.tests[rc.q], t = testDe(x.test), d = reglage(...t[1]);
+      return el('div', { className: 'test-stylo reglage' }, titre(`${L(...t[2])}${deux}${minuscule(L(...(t[6] || QUESTION)))}`),
+        el('p', { className: 'muet', textContent: L(`Bande ${rc.q + 1} sur ${rc.tests.length}, depuis le haut de la feuille.`, `Band ${rc.q + 1} of ${rc.tests.length}, from the top of the sheet.`) }),
+        ...silencieux(x.test), numerosDe(d, x.valeurs, x.actuelle, (v) => repondre(s, v)), el('div', { className: 'ligne' }, arreter, quitter, lancerTest));
+    }
+    // la feuille : son image, ses bandes dans l'ordre, Envoyer ; un essai rapide qui ne tient pas en haut : la raison (B1)
+    let f;
+    // l'erreur elle-même, et « Marge du haut trop grande » seulement pour un essai rapide refusé en bas (N4)
+    try { f = feuilleReglageDe(s); } catch (e) {
+      return el('div', { className: 'test-stylo reglage' }, titre(L(`Régler ${s.nom}`, `Set up ${s.nom}`)),
+        el('p', { className: 'message ko', textContent: /^essai rapide sous y/.test(e?.message) ? tropHaut() : String(e?.message || e) }), el('div', { className: 'ligne' }, arreter, quitter));
+    }
+    if (!f) {
+      return el('div', { className: 'test-stylo reglage' }, titre(L(`Régler ${s.nom}`, `Set up ${s.nom}`)),
+        el('p', { className: 'muet', textContent: L('Toutes les réponses sont données : « Arrêter là » les met dans le stylo.', 'All the answers are given: “Stop here” puts them in the pen.') }), el('div', { className: 'ligne' }, arreter, quitter));
+    }
+    const c = el('canvas', { width: 110, height: 156 }), envoi = boutonTexte('envoyer', L('Envoyer', 'Send'), () => envoyerReglage(s, f, envoi));
+    envoi.classList.add('principal');
+    c.setAttribute('aria-hidden', 'true');
+    requestAnimationFrame(() => vignette(c, f.r, 'portrait'));
+    const liste = el('ol', { className: 'reglage-bandes' }, ...f.tests.map((x) => el('li', {}, icone('test-' + x.test), L(...testDe(x.test)[2]))));
+    liste.setAttribute('aria-label', L('Les bandes, depuis le haut', 'The bands, from the top'));
+    return el('div', { className: 'test-stylo reglage' }, titre(L(`Régler ${s.nom} : feuille ${f.n + 1} sur ${f.N}`, `Set up ${s.nom}: sheet ${f.n + 1} of ${f.N}`)),
+      el('div', { className: 'test-feuille' }, c, el('div', {}, liste,
+        el('p', { className: 'muet', textContent: f.n ? L('Tracée avec vos réponses de la feuille d’avant.', 'Drawn with your answers from the previous sheet.')
+          : L(`La force du calage dépend du type de stylo choisi : ${nombreLu(cible(reglage('stylo', 'pression'), s).lire())} g, sans test.`, `The calibration force depends on the chosen pen type: ${nombreLu(cible(reglage('stylo', 'pression'), s).lire())} g, with no test.`) }),
+        ...(sansRapides() ? [el('p', { className: 'muet', id: 'styloReglageSansRapides', textContent: L(`Vitesse et accélération ne sont pas essayées : avec cette marge du haut, aucune bande n’est à ${G.Y_RAPIDE} mm au moins du bas de la feuille. Une marge du haut de ${G.FEUILLE.h - G.Y_RAPIDE - G.BANDE} mm au plus les permet.`,
+          `Speed and acceleration are not tried: with this top margin, no band is at least ${G.Y_RAPIDE} mm from the bottom of the sheet. A top margin of ${G.FEUILLE.h - G.Y_RAPIDE - G.BANDE} mm at most allows them.`) })] : []),
+        el('p', { className: 'muet', textContent: L('Après le tracé : une question par bande.', 'After drawing: one question per band.') }),
+        el('div', { className: 'ligne' }, envoi, arreter, quitter))));
+  }
+  // par le chemin d'envoi des plateaux, comme une feuille de test ; arrivée sur l'imprimante : les questions de ses bandes
+  async function envoyerReglage(s, f, b) {
+    const ici = reglageComplet, m = msgR();
+    if (!f.r) return feuilleVide(m);
+    const envoi = await envoyerListe([{ p: { orientation: 'portrait' }, r: f.r, nom: `${L('Reglage', 'Setup')} ${f.n + 1} ${s.nom}` }], false,
+      { m, b, lancer: lancerTest, titre: L(`Envoyer la feuille de réglage ${f.n + 1} sur ${f.N}`, `Send the setup sheet ${f.n + 1} of ${f.N}`), rapide: f.tests.some((x) => G.RAPIDES.includes(x.test)) });
+    if (!envoi || reglageComplet !== ici || !(m.className.includes('ok') || !lancerTest.hidden)) return;
+    Object.assign(ici, { envoye: true, tests: f.tests, q: 0 });
+    afficherPages();
+    montrerTest();
+  }
+  // un numéro choisi : gardé ; la question suivante, la feuille suivante, ou la fin
+  function repondre(s, v) {
+    const rc = reglageComplet;
+    rc.reponses[rc.tests[rc.q].test] = v;
+    if (++rc.q < rc.tests.length) { afficherPages(); montrerTest(); return; }
+    Object.assign(rc, { envoye: false, tests: null, q: 0 });
+    if (feuillesDe().some((f) => f.some((t) => !(t in rc.reponses)))) { afficherPages(); montrerTest(); return; }
+    finirReglage(s);
+  }
+  // La fin (ou « Arrêter là ») : les réponses dans le stylo (l'écriture : la hauteur des prochains textes), puis son profil
+  // dans « Mes profils » : le profil à soi qu'il porte (un nouveau réglage le met à jour), sinon un nouveau, sous son nom.
+  // « Annuler » défait tout, profil compris.
+  function finirReglage(s) {
+    const rc = reglageComplet, reponses = Object.entries(rc.reponses);
+    reglageComplet = null;
+    if (!reponses.length) { afficherPages(); return; }
+    noter();
+    for (const [test, v] of reponses) cible(reglage(...testDe(test)[1]), s).ecrire(v);
+    const nom = (s.nom.trim() || L(`Stylo ${stylos.indexOf(s) + 1}`, `Pen ${stylos.indexOf(s) + 1}`)).slice(0, 40);
+    const valeurs = { ...valeursPropres(s), vitesse: s.vitesse / G.ALLURES[trace.allure].tracé };
+    // le profil à soi que porte le stylo (par son id, N2) : mis à jour ; sans lui, un nouveau, sous son nom
+    let p = profilStylo(s);
+    const misAJour = !!p;
+    if (p) Object.assign(p, { type: s.profil, valeurs });
+    else {
+      // un nom déjà pris par un autre profil : « Noir 2 », « Noir 3 »… (C8 : deux « Noir » se confondraient dans la liste Type)
+      let libre = nom;
+      for (let k = 2; profils.stylo.some((x) => x.nom === libre); k++) libre = `${nom.slice(0, 39 - String(k).length)} ${k}`;
+      p = { id: 's' + Date.now().toString(36) + (++suivant), nom: libre, type: s.profil, valeurs };
+      profils.stylo.push(p);
+      s.perso = p.id;
+    }
+    garderProfils();
+    afficherReglages();
+    ed.dessiner();
+    calculer();
+    sauver();
+    const n = reponses.length;
+    const total = Math.max(n, feuillesDe().flat().length); // 6 sans les essais rapides (N5)
+    direAvecAnnuler(msgR(), L(`${s.nom} est réglé : ${n} réglage${n > 1 ? 's' : ''} sur ${total}. Profil ${cite(p.nom)} ${misAJour ? 'mis à jour' : 'enregistré'} dans Mes profils.`,
+      `${s.nom} is set up: ${n} setting${n > 1 ? 's' : ''} out of ${total}. Profile ${cite(p.nom)} ${misAJour ? 'updated' : 'saved'} in My profiles.`));
+    boutonRegler(s)?.focus();
   }
   function contenuPage(page, s) {
     if (page === 'vitesses') {
@@ -2079,11 +2492,16 @@
       return [groupe(L('Sens', 'Orientation'), sens, el('p', { className: 'aide muet', textContent: L('A5, toujours posée en hauteur sur la base. « Paysage » tourne le dessin.', 'A5, always laid upright on the base. “Landscape” turns the drawing.') })),
         ...groupes(page, s)];
     }
-    if (page === 'limites') return [groupe(L('Fixées par l’imprimante', 'Set by the printer'), el('p', { className: 'aide muet', textContent: L('Elles ne se changent pas.', 'They cannot be changed.') }), limites())];
+    if (page === 'limites') {
+      return [groupe(L('Fixées par l’imprimante', 'Set by the printer'), el('p', { className: 'aide muet', textContent: L('Elles ne se changent pas.', 'They cannot be changed.') }), limites(),
+        el('p', { className: 'aide muet', id: 'styloLimitesFirmware', textContent: L(`Au-dessus de 150 mm/s, il faut le firmware ${G.FIRMWARE_RAPIDE} ou plus récent. En mode silencieux, l’imprimante plafonne à 160 mm/s et 2 500 mm/s².`,
+          `Above 150 mm/s, you need firmware ${G.FIRMWARE_RAPIDE} or newer. In stealth mode, the printer caps at 160 mm/s and 2,500 mm/s².`) }))];
+    }
     if (page === 'trousse') return trousse();
     return groupes(page, s);
   }
   function afficherPages() {
+    garderEssai(); // un test ou un réglage en cours (C6) : chaque étape passe par ici
     if (!pagesVues()) return;
     temoins.pages = [];
     if (pageVide(pageOuverte)) pageOuverte = 'vitesses';
@@ -2336,7 +2754,9 @@
   }
   // La fenêtre d'envoi (plan atelier A2, demande 3) : pour chaque plateau, son image, les stylos à préparer dans l'ordre
   // du tracé (pastille, nom, type), la durée, le nom du fichier ; puis l'imprimante. Rend { lancer }, ou null (Annuler).
-  function fenetreEnvoi(liste, tous, hote) {
+  // titre : celui d'une feuille de test (P10), sinon « Envoyer ce plateau » ou « Envoyer n plateaux »
+  // avertir : une ligne de plus, en tête (C9 : un firmware qui plafonne les essais rapides)
+  function fenetreEnvoi(liste, tous, hote, titre, avertir) {
     const d = $('#styloEnvoi'), toiles = [];
     const infos = (...paires) => el('dl', { className: 'envoi-infos' }, ...paires.flatMap(([a, b]) => [el('dt', { textContent: a }), el('dd', { textContent: b })]));
     const blocs = liste.map(({ p, r, nom }, k) => {
@@ -2351,10 +2771,10 @@
           infos([L('Durée', 'Time'), seance(r, k === 0).join(' ')], [L('Fichier', 'File'), nomSurCle(nom)])));
     });
     const total = liste.reduce((a, x, k) => a + StyloTemps.estimer(x.r.plan, { premier: k === 0, calage: 'capteur' }).total, 0);
-    $('#styloEnvoiTitre').textContent = tous ? L(`Envoyer ${liste.length} plateaux`, `Send ${liste.length} plates`) : L('Envoyer ce plateau', 'Send this plate');
+    $('#styloEnvoiTitre').textContent = titre || (tous ? L(`Envoyer ${liste.length} plateaux`, `Send ${liste.length} plates`) : L('Envoyer ce plateau', 'Send this plate'));
     // les plateaux vides ne partent pas : dit, pour qu'on ne les cherche pas sur la clé
     const vides = tous ? plateaux.filter((p) => !liste.some((x) => x.p === p)).map(nomPlateau) : [];
-    $('#styloEnvoiCorps').replaceChildren(el('div', { className: 'envoi-liste' }, ...blocs),
+    $('#styloEnvoiCorps').replaceChildren(...(avertir ? [el('p', { className: 'alerte', id: 'styloEnvoiFirmware', textContent: avertir })] : []), el('div', { className: 'envoi-liste' }, ...blocs),
       el('p', { className: 'muet petit', textContent: CALAGE }),
       infos(...(tous ? [[L('Durée totale', 'Total time'), `≈ ${StyloTemps.duree(total)}`]] : []), ...(vides.length ? [[L('Vide, pas envoyé', 'Empty, not sent'), vides.join(', ')]] : []),
         [L('Imprimante', 'Printer'), hote || L('l’imprimante reliée', 'the linked printer')]));
@@ -2378,34 +2798,74 @@
     $('#styloEncore').hidden = false;
     $('#styloSuivant').hidden = suite == null;
   }
-  // Envoyer ce plateau, ou tous : chacun dans son fichier sur la clé de l'imprimante ; le premier part en dernier, lancé si
-  // on le demande (un tracé lancé avant la fin des envois les ralentirait)
-  async function envoyerPlateaux(tous) {
-    const m = $('#msgStylo'), b = $('#styloEnvoyer');
-    const liste = (await traces(tous ? plateaux : [plateauCourant()])).map((x) => ({ ...x, nom: nomEnvoi(x.p) }));
-    if (!liste.length) return dire(m, RIEN, 'ko');
+  // Des tracés [{ p, r, nom }] par la fenêtre d'envoi, chacun dans son fichier sur la clé de l'imprimante ; le premier part
+  // en dernier, lancé si on le demande (un tracé lancé avant la fin des envois les ralentirait). m, b, lancer : le message,
+  // le bouton, « Tracer maintenant ». Rend l'envoi du premier, ou null s'il n'est pas parti (m dit s'il est arrivé).
+  // rapide : une feuille d'essai de vitesse ou d'accélération ; un firmware sans T187 (ou qu'on ne connaît pas) la plafonne
+  // à 150 mm/s : dit en une ligne, jamais bloqué (C9)
+  async function envoyerListe(liste, tous, { m, b, lancer, titre, rapide }) {
     const v = await imprimantePrete(m, b);
-    if (!v) return;
-    const choix = await fenetreEnvoi(liste, tous, v.hostname);
-    if (!choix) return;
+    if (!v) return null;
+    const fw = v.firmware || '?', sans = rapide && G.firmwareRapide(v.firmware);
+    const avertir = !rapide || sans === true ? '' : sans === false
+      ? L(`Ce firmware (${fw}) plafonne à 150 mm/s : les essais plus rapides n’iront pas plus vite. Il faut ${G.FIRMWARE_RAPIDE} ou plus récent.`,
+        `This firmware (${fw}) caps at 150 mm/s: the faster tries will not go faster. You need ${G.FIRMWARE_RAPIDE} or newer.`)
+      : L(`Firmware ${fw} : s’il est plus ancien que ${G.FIRMWARE_RAPIDE}, il plafonne à 150 mm/s.`, `Firmware ${fw}: if it is older than ${G.FIRMWARE_RAPIDE}, it caps at 150 mm/s.`);
+    const choix = await fenetreEnvoi(liste, tous, v.hostname, titre, avertir);
+    if (!choix) return null;
     const [premier, ...autres] = liste;
     for (const [k, x] of autres.entries()) {
       dire(m, L(`Envoi du plateau ${k + 2} sur ${liste.length}…`, `Sending plate ${k + 2} of ${liste.length}…`));
       b.disabled = true;
       try { await invoke('stylo_envoyer', { nom: x.nom, texte: x.r.texte, imprimer: false }); }
-      catch (e) { return dire(m, String(e), 'ko'); }
+      catch (e) { dire(m, String(e), 'ko'); return null; }
       finally { b.disabled = false; }
     }
     const envoi = { nom: premier.nom, texte: premier.r.texte, imprimer: choix.lancer };
-    await envoyer(b, m, $('#styloLancer'), 'stylo_envoyer', envoi, choix.lancer);
-    if (!m.className.includes('ok')) return;
+    await envoyer(b, m, lancer, 'stylo_envoyer', envoi, choix.lancer);
+    if (!m.className.includes('ok')) return envoi;
     if (autres.length) m.textContent = L(`${liste.length} plateaux sont sur l’imprimante. `, `${liste.length} plates are on the printer. `) + m.textContent;
     // version d'essai (compilée hors tag, sans numéro) : envoyée, avec un avertissement
     if (v.essai) m.textContent = L('Version d’essai du firmware : le mode stylo peut manquer. ', 'Test version of the firmware: pen mode may be missing. ') + m.textContent;
-    apresEnvoi(envoi, premier.p);
+    return envoi;
+  }
+  // Envoyer ce plateau, ou tous
+  async function envoyerPlateaux(tous) {
+    const m = $('#msgStylo');
+    const liste = (await traces(tous ? plateaux : [plateauCourant()])).map((x) => ({ ...x, nom: nomEnvoi(x.p) }));
+    if (!liste.length) return dire(m, RIEN, 'ko');
+    const envoi = await envoyerListe(liste, tous, { m, b: $('#styloEnvoyer'), lancer: $('#styloLancer') });
+    if (envoi && m.className.includes('ok')) apresEnvoi(envoi, liste[0].p);
+    else if (!tous && m.className.includes('ko')) proposerConnect(m, envoyerParConnect);
   }
   $('#styloEnvoyerPlateau').onclick = () => envoyerPlateaux(false);
   $('#styloEnvoyerTous').onclick = () => envoyerPlateaux(true);
+
+  /* ---------- « Envoyer par Prusa Connect » (§4.7) : depuis un autre réseau ; c'est Prusa qui chiffre l'envoi ----------
+     Le fichier du plateau est enregistré (Téléchargements, montré dans le Finder ou l'Explorateur ; sur Android, là où
+     le dialogue « Enregistrer » le met), puis Prusa Connect s'ouvre : on y choisit l'imprimante et ce fichier. */
+  async function envoyerParConnect() {
+    const m = $('#msgStylo');
+    await recalculer();
+    if (!resultat) return dire(m, RIEN, 'ko');
+    let ou;
+    try {
+      if (android) {
+        const propose = `stylo-${nomEnvoi(plateauCourant(), '—')}.gcode`, chemin = await ouEnregistrer(propose, { name: 'G-code', extensions: ['gcode'] });
+        if (!chemin) return;
+        await invoke('stylo_enregistrer', { chemin, texte: resultat.texte });
+        ou = L(`${cite(propose)} est enregistré là où vous l’avez choisi.`, `${cite(propose)} is saved where you chose.`);
+      } else {
+        const chemin = await invoke('stylo_connect', { nom: nomEnvoi(plateauCourant()), texte: resultat.texte });
+        ou = L(`${cite(nomDe(chemin))} est dans Téléchargements, montré à l’instant.`, `${cite(nomDe(chemin))} is in Downloads, shown just now.`);
+      }
+    } catch (e) { return dire(m, String(e), 'ko'); }
+    await T.opener.openUrl(CONNECT).catch(() => {});
+    dire(m, L('Prusa Connect s’ouvre dans le navigateur.', 'Prusa Connect opens in the browser.'), 'ok');
+    await question(L('Envoyer par Prusa Connect', 'Send through Prusa Connect'), [`1. ${ou}`, `2. ${CONNECT_ETAPE}`, CONNECT_CHIFFRE].join('\n'),
+      [['ok', L('Compris', 'Got it'), true]], 'ok');
+  }
+  $('#styloEnvoyerConnect').onclick = envoyerParConnect;
   $('#styloEncore').onclick = () => { if (dernier) envoyer($('#styloEncore'), $('#msgStylo'), $('#styloLancer'), 'stylo_envoyer', dernier, true); };
   $('#styloSuivant').onclick = async () => {
     const p = plateaux.find((x) => x.id === suite), m = $('#msgStylo');
@@ -2422,17 +2882,19 @@
     const m = $('#msgStylo');
     await recalculer();
     if (!resultat) return dire(m, RIEN, 'ko');
-    const chemin = await T.dialog.save({ defaultPath: `stylo-${nomEnvoi(plateauCourant(), '—')}.gcode`, filters: [{ name: 'G-code', extensions: ['gcode'] }] });
+    const propose = `stylo-${nomEnvoi(plateauCourant(), '—')}.gcode`, chemin = await ouEnregistrer(propose, { name: 'G-code', extensions: ['gcode'] });
     if (!chemin) return;
     try {
       await invoke('stylo_enregistrer', { chemin, texte: resultat.texte });
-      dire(m, L(`${cite(nomDe(chemin))} est enregistré. Mettez-le sur la clé USB de l’imprimante, puis lancez-le depuis Imprimer.`,
-        `${cite(nomDe(chemin))} is saved. Put it on the printer’s USB drive, then start it from Print.`), 'ok');
+      const nom = nomEnregistre(chemin, propose);
+      dire(m, L(`${cite(nom)} est enregistré. Mettez-le sur la clé USB de l’imprimante, puis lancez-le depuis Imprimer.`,
+        `${cite(nom)} is saved. Put it on the printer’s USB drive, then start it from Print.`), 'ok');
     } catch (e) { dire(m, String(e), 'ko'); }
   }
   async function exporterTous() {
     const m = $('#msgStylo'), liste = await traces(plateaux);
     if (!liste.length) return dire(m, RIEN, 'ko');
+    if (android) return exporterUnParUn(m, liste);
     const dossier = await T.dialog.open({ directory: true, multiple: false, title: L('Dossier où enregistrer les plateaux', 'Folder to save the plates in') });
     if (!dossier) return;
     const sep = dossier.includes('\\') && !dossier.includes('/') ? '\\' : '/', base = dossier.replace(/[\\/]+$/, '');
@@ -2442,6 +2904,17 @@
       dire(m, L(`${n > 1 ? `${n} fichiers enregistrés` : '1 fichier enregistré'} dans ${cite(nomDe(base))}. Mettez-les sur la clé USB de l’imprimante.`,
         `${n > 1 ? `${n} files` : '1 file'} saved in ${cite(nomDe(base))}. Put them on the printer’s USB drive.`), 'ok');
     } catch (e) { dire(m, String(e), 'ko'); }
+  }
+  // Android : pas de choix de dossier ; le dialogue « Enregistrer » pour chaque plateau, jusqu'à ce qu'on renonce
+  async function exporterUnParUn(m, liste) {
+    let n = 0;
+    for (const { p, r } of liste) {
+      const chemin = await ouEnregistrer(`${nomEnvoi(p, '—')}.gcode`, { name: 'G-code', extensions: ['gcode'] });
+      if (!chemin) break;
+      try { await invoke('stylo_enregistrer', { chemin, texte: r.texte }); n++; } catch (e) { return dire(m, String(e), 'ko'); }
+    }
+    if (n) dire(m, L(`${n > 1 ? `${n} fichiers enregistrés` : '1 fichier enregistré'} sur ${liste.length}. Mettez-les sur la clé USB de l’imprimante.`,
+      `${n > 1 ? `${n} files` : '1 file'} saved out of ${liste.length}. Put them on the printer’s USB drive.`), 'ok');
   }
   $('#styloExporterCe').onclick = exporterPlateau;
   $('#styloMenuExporter').onclick = exporterPlateau;
@@ -2460,6 +2933,7 @@
   // Un projet vérifié (G.lireProjet) devient l'état de l'onglet ; ses images sont décodées puis converties. Les valeurs
   // sont reprises telles quelles : il se rouvre à l'identique, même si un profil a changé ou n'est plus là.
   function charger(p) {
+    oublierEssai();
     margesFeuille = G.marges(p.marges);
     defautsObjets = p.defauts;
     // seulement des contenus bien formés : un SVG en texte, une image en data:image (son fichier d'origine aussi, s'il y est)
@@ -2498,7 +2972,7 @@
     $('#styloTrajets').checked = r.trajets !== false;
     $('#styloImageDessous').checked = !!r.dessous;
     if (r.vitesse) $('#styloVitesse').value = r.vitesse;
-    projet = { nom: String(etat.nom || ''), chemin: typeof etat.chemin === 'string' ? etat.chemin : null, modifie: !!etat.modifie };
+    projet = { nom: String(etat.nom || ''), chemin: typeof etat.chemin === 'string' ? etat.chemin : null, modifie: !!etat.modifie, id: typeof etat.id === 'string' ? etat.id : idProjet() };
   }
 
   /* ---------- Sauvegarde dans le dossier de l'application (stylo.rs), comme les « backup_projects » de PrusaSlicer ---------- */
@@ -2507,10 +2981,12 @@
   function sauver() { clearTimeout(minuteur); minuteur = setTimeout(ecrireSauvegarde, 3000); }
   function ecrireSauvegarde() {
     clearTimeout(minuteur);
-    return invoke('stylo_sauvegarde_ecrire', { texte: texteProjet(true), etat: { nom: projet.nom, chemin: projet.chemin, modifie: projet.modifie } })
+    return invoke('stylo_sauvegarde_ecrire', { texte: texteProjet(true), etat: { nom: projet.nom, chemin: projet.chemin, modifie: projet.modifie, id: projet.id } })
       .catch((e) => dire($('#msgDessin'), String(e), 'ko'));
   }
-  globalThis.avantRechargement = () => { sessionStorage.setItem('pf-stylo-recharge', '1'); return ecrireSauvegarde(); };
+  globalThis.avantRechargement = () => { sessionStorage.setItem('pf-stylo-recharge', pagesVues() && pageOuverte === 'trousse' ? 'trousse' : '1'); return ecrireSauvegarde(); };
+  // Android, Retour sans rien d'ouvert : l'application se ferme ; au lancement suivant, « Reprendre le projet ? »
+  globalThis.avantFermeture = ecrireSauvegarde;
   // 0.1.16 et avant : le projet était gardé dans la page (« pf-stylo-projet », chaque image à part dans « pf-stylo-c-… ») ;
   // repris une fois dans la sauvegarde, puis effacé (localStorage ne garde plus que les petites préférences)
   const CLE_PROJET = 'pf-stylo-projet', PREFIXE = 'pf-stylo-c-';
@@ -2529,17 +3005,18 @@
 
   /* ---------- Une question : « Enregistrer / Ne pas enregistrer / Annuler », « Reprendre ? » ---------- */
   // boutons : [[valeur, texte, principal]] ; echap : la valeur rendue par Échap (sans elle, Échap ne fait rien)
-  function question(titre, texte, boutons, echap) {
+  function question(titre, texte, boutons, echap, champ) {
     const d = $('#styloQuestion');
     if (d.open) return Promise.resolve(null);
     $('#styloQuestionTitre').textContent = titre;
     $('#styloQuestionTexte').textContent = texte;
+    if (champ) { $('#styloQuestionTexte').append(champ); champ.onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); d.querySelector('.principal')?.click(); } }; }
     return new Promise((ok) => {
       const fin = (v) => { d.close(); ok(v); };
       $('#styloQuestionBoutons').replaceChildren(...boutons.map(([v, t, principal]) => el('button', { type: 'button', className: 'bouton' + (principal ? ' principal' : ''), textContent: t, onclick: () => fin(v) })));
       d.oncancel = (e) => { e.preventDefault(); if (echap !== undefined) fin(echap); };
       d.showModal();
-      d.querySelector('.principal')?.focus();
+      (champ || d.querySelector('.principal'))?.focus();
     });
   }
   // Avant de perdre des changements (Nouveau, Ouvrir, fermeture de la fenêtre) : vrai si l'on peut continuer
@@ -2557,11 +3034,12 @@
   async function enregistrerProjet(sous) {
     const m = $('#msgDessin');
     const chemin = !sous && projet.chemin ? projet.chemin
+      : android ? await cheminDansAppli(projet.nom || nomFichier())
       : await T.dialog.save({ defaultPath: `${projet.nom || nomFichier()}.pfstylo`, filters: [{ name: L('Projet de tracé', 'Drawing project'), extensions: ['pfstylo'] }] });
     if (!chemin) return false;
     try {
       const ecrit = (await invoke('stylo_projet_enregistrer', { chemin, texte: texteProjet(false, nomDe(chemin).replace(/\.pfstylo$/i, '')) })) || chemin;
-      projet = { nom: nomDe(ecrit).replace(/\.pfstylo$/i, ''), chemin: ecrit, modifie: false };
+      projet = { ...projet, nom: nomDe(ecrit).replace(/\.pfstylo$/i, ''), chemin: ecrit, modifie: false };
       marquer(false);
       ajouterRecent(ecrit);
       await ecrireSauvegarde();
@@ -2569,6 +3047,31 @@
       return true;
     } catch (e) { dire(m, String(e), 'ko'); return false; }
   }
+  // Android : les projets sont gardés dans l'application (« Mes projets ») ; leur nom est demandé ici, pas de dossier
+  async function cheminDansAppli(defaut) {
+    const { dossier, projets } = await invoke('stylo_projets');
+    const champ = el('input', { type: 'text', value: defaut, maxLength: 60, autocomplete: 'off' });
+    champ.setAttribute('aria-label', L('Nom du projet', 'Project name'));
+    const r = await question(L('Enregistrer le projet', 'Save the project'), L('Il est gardé dans PrintForge, dans « Mes projets » (menu du projet).', 'It is kept in PrintForge, in “My projects” (project menu).'),
+      [['oui', L('Enregistrer', 'Save'), true], [null, L('Annuler', 'Cancel')]], null, champ);
+    const nom = champ.value.trim().replace(/[\\/:*?"<>|]/g, '_');
+    if (r !== 'oui' || !nom) return null;
+    const chemin = `${dossier}/${nom}.pfstylo`;
+    if (chemin !== projet.chemin && projets.includes(chemin) && !(await T.dialog.ask(L(`Un projet ${cite(nom)} existe déjà. Le remplacer ?`, `A project ${cite(nom)} already exists. Replace it?`),
+      { title: 'OneDrop PrintForge', kind: 'warning', okLabel: L('Remplacer', 'Replace'), cancelLabel: L('Annuler', 'Cancel') }))) return null;
+    return chemin;
+  }
+  // Android : une copie du projet hors de l'application (Téléchargements, Drive…), pour un autre appareil
+  async function exporterProjet() {
+    const propose = `${nomProjet()}.pfstylo`, chemin = await ouEnregistrer(propose, { name: L('Projet de tracé', 'Drawing project'), extensions: ['pfstylo'] });
+    if (!chemin) return;
+    try {
+      await invoke('stylo_projet_enregistrer', { chemin, texte: texteProjet(false) });
+      dire($('#msgDessin'), L(`${cite(nomEnregistre(chemin, propose))} est exporté.`, `${cite(nomEnregistre(chemin, propose))} is exported.`), 'ok');
+    } catch (e) { dire($('#msgDessin'), String(e), 'ko'); }
+  }
+  $('#styloProjetExporter').onclick = exporterProjet;
+  $('#styloProjetExporter').hidden = !android; // sur ordinateur, « Enregistrer sous… » choisit déjà l'endroit
   $('#styloProjetEnregistrer').onclick = () => enregistrerProjet(false);
   $('#styloProjetEnregistrerSous').onclick = () => enregistrerProjet(true);
   // Nouveau : un plateau vide, un stylo noir, le tracé d'origine ; « Annuler » rend le projet d'avant
@@ -2591,7 +3094,8 @@
     defautsObjets = {};
     plateaux = [{ id: nouvelId(), nom: '', orientation, stylos, trace, objets, attribution: {} }];
     plateauId = plateaux[0].id;
-    projet = { nom: '', chemin: null, modifie: false };
+    projet = { nom: '', chemin: null, modifie: false, id: idProjet() };
+    oublierEssai();
     marquer(false);
     toutAfficher();
     direAvecAnnuler($('#msgDessin'), L('Nouveau projet.', 'New project.'), () => { annuler(); projet = avantProjet; marquer(projet.modifie); });
@@ -2599,6 +3103,7 @@
   $('#styloProjetNouveau').onclick = nouveauProjet;
   // Ouvrir : par le dialogue du système (le chemin est gardé : « Enregistrer » y réécrit, il entre dans les récents)
   async function ouvrirProjet() {
+    if (android) { const f = await choisirFichier(); if (f) await ouvrirFichier(f); return; } // venu d'ailleurs : « Enregistrer » le gardera dans l'application
     const chemin = await T.dialog.open({ multiple: false, directory: false, filters: [{ name: L('Projet de tracé', 'Drawing project'), extensions: ['pfstylo'] }] });
     if (chemin) await ouvrirChemin(chemin);
   }
@@ -2622,7 +3127,7 @@
     }
     noter();
     charger(p);
-    projet = { nom: nom.replace(/\.pfstylo$/i, ''), chemin, modifie: false };
+    projet = { nom: nom.replace(/\.pfstylo$/i, ''), chemin, modifie: false, id: idProjet() };
     marquer(false);
     if (chemin) ajouterRecent(chemin);
     assurerFormes();
@@ -2637,14 +3142,14 @@
   }
   const ajouterRecent = (chemin) => memoire.ecrire(CLE_RECENTS, JSON.stringify([chemin, ...lireRecents().filter((c) => c !== chemin)].slice(0, 10)));
   async function afficherRecents() {
-    const liste = lireRecents(), dossier = (c) => c.slice(0, Math.max(c.lastIndexOf('/'), c.lastIndexOf('\\')));
+    const liste = android ? ((await invoke('stylo_projets').catch(() => null))?.projets || []) : lireRecents(), dossier = (c) => c.slice(0, Math.max(c.lastIndexOf('/'), c.lastIndexOf('\\')));
     const boutons = liste.map((c) => {
       const b = el('button', { type: 'button', title: c, onclick: () => ouvrirChemin(c) }, icone('projet'), el('span', { textContent: nomDe(c).replace(/\.pfstylo$/i, '') }),
         el('span', { className: 'chemin', textContent: dossier(c) }));
       b.setAttribute('role', 'menuitem');
       return b;
     });
-    $('#styloRecents').replaceChildren(...(liste.length ? [el('div', { className: 'titre', textContent: L('Récents', 'Recent') }), ...boutons] : []));
+    $('#styloRecents').replaceChildren(...(liste.length ? [el('div', { className: 'titre', textContent: android ? L('Mes projets', 'My projects') : L('Récents', 'Recent') }), ...boutons] : []));
     let existe = [];
     try { existe = (await invoke('stylo_fichiers_existent', { chemins: liste })) || []; } catch { /* laissés tels quels */ }
     boutons.forEach((b, i) => { if (existe[i] === false) { b.disabled = true; b.title = L(`Introuvable : ${liste[i]}`, `Not found: ${liste[i]}`); } });
@@ -2663,10 +3168,13 @@
     if (!f || !/\.pfstylo$/i.test(f.name)) return;
     e.preventDefault();
     $('#styloPlan').classList.remove('survol');
+    ouvrirFichier(f);
+  });
+  async function ouvrirFichier(f) {
     if (vueStylo.hidden) ouvrir('stylo');
     if (f.size > 60e6) return dire($('#msgDessin'), L('Projet trop gros : 60 Mo au plus.', 'Project too big: 60 MB at most.'), 'ko');
     if (await garderChangements()) ouvrirTexte(await f.text(), f.name, null);
-  });
+  }
   // la fenêtre se ferme (ou l'application quitte) avec des changements : stylo.rs l'a retenue, la page demande. Elle dit
   // tout de suite qu'elle pose la question (sinon, au bout de 3 s, stylo.rs ferme quand même), puis « Annuler » s'il le faut.
   async function fermer() {
@@ -2678,7 +3186,7 @@
       return;
     }
     clearTimeout(minuteur);
-    if (projet.modifie) await invoke('stylo_sauvegarde_effacer').catch(() => {}); // « Ne pas enregistrer » : rien à reprendre
+    if (projet.modifie) { await invoke('stylo_sauvegarde_effacer').catch(() => {}); oublierEssai(); } // « Ne pas enregistrer » : rien à reprendre, test en cours compris
     await invoke('stylo_fermer');
   }
 
@@ -2709,6 +3217,7 @@
       toutAfficher();
     }
     if (ancien) { await ecrireSauvegarde(); oublierAncien(); }
+    reprendreEssai(recharge);
     T.event?.listen('stylo:ouvrir', ouvrirConfies);
     T.event?.listen('stylo:fermeture', fermer);
     await ouvrirConfies();

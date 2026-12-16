@@ -16,6 +16,46 @@ const cite = (t) => L(`« ${t} »`, `“${t}”`);
 const accordCle = (question) => T.dialog.ask(question,
   { title: 'OneDrop PrintForge', kind: 'warning', okLabel: L('Écrire sur la clé', 'Write to the drive'), cancelLabel: L('Annuler', 'Cancel') });
 const RIEN_ECRIT = L('Rien n’a été écrit sur la clé.', 'Nothing was written to the drive.');
+// Android (téléphone, tablette, pliant) : pas de clé USB ni de câble vers le MMU (des lignes .android-seul le disent, à
+// la place de ce qui est .ordinateur-seul), des fichiers choisis dans la page
+const android = /Android/i.test(navigator.userAgent);
+document.documentElement.classList.toggle('android', android);
+// wry (la WebView d'Android) plante sur un « accept » fait d'extensions qu'Android ne connaît pas (.od3t, .stl, .3mf) :
+// ces champs y prennent tout fichier, la page vérifie ce qu'elle reçoit
+if (android) for (const i of document.querySelectorAll('input[type=file]')) if (!/image\//.test(i.accept)) i.removeAttribute('accept');
+/* ---------- Fichiers sur Android ---------- */
+// Un fichier choisi dans la page (le sélecteur du système ne rendrait qu'une adresse content:// sans son nom) ; null si
+// l'on renonce (« cancel » : WebView 113 et plus ; sinon la promesse reste en attente, sans rien bloquer)
+function choisirFichier() {
+  return new Promise((ok) => {
+    const i = Object.assign(document.createElement('input'), { type: 'file' });
+    i.onchange = () => ok(i.files[0] || null);
+    i.addEventListener('cancel', () => ok(null));
+    i.click();
+  });
+}
+// … copié par morceaux de 1 Mo dans le cache de l'application (lib.rs, fichier_recu), où les commandes le lisent comme
+// un fichier de l'ordinateur : son chemin. En base64, que le navigateur fait lui-même (readAsDataURL) : sur Android, des
+// octets passeraient en tableau JSON de nombres
+const base64 = (morceau) => new Promise((ok, ko) => {
+  const r = new FileReader();
+  r.onload = () => ok(String(r.result).slice(String(r.result).indexOf(',') + 1));
+  r.onerror = () => ko(r.error);
+  r.readAsDataURL(morceau);
+});
+async function recevoirFichier(f) {
+  const MORCEAU = 1 << 20;
+  let chemin = null;
+  for (let debut = 0; chemin === null || debut < f.size; debut += MORCEAU)
+    chemin = await invoke('fichier_recu', { nom: f.name, debut, octets: await base64(f.slice(debut, debut + MORCEAU)) });
+  return chemin;
+}
+// L'endroit où enregistrer un fichier, ou null : le dialogue du système. Android y crée un fichier content:// (que les
+// commandes écrivent par lib.rs, ecrire_adresse) ; il ne connaît ni .gcode ni .od3t : le type octet-stream garde le nom
+const ouEnregistrer = (defaut, filtre) => T.dialog.save({ defaultPath: defaut,
+  filters: [android ? { name: filtre.name, extensions: ['application/octet-stream'] } : filtre] });
+// le nom à montrer d'un fichier enregistré : celui du chemin ; sur Android, l'adresse content:// n'en a pas, c'est celui proposé
+const nomEnregistre = (chemin, propose) => (android ? propose : nomDe(chemin));
 if (anglais) {
   document.documentElement.lang = 'en';
   for (const e of document.querySelectorAll('[data-en]')) e.innerHTML = e.dataset.en;
@@ -30,6 +70,10 @@ $('#langue').onclick = async () => {
 };
 
 function dire(e, texte, genre = '') { e.textContent = texte; e.className = 'message ' + genre; }
+// les opérations qu'une sortie couperait (installation du firmware, envoi d'un fichier ou d'un thème, flash du MMU) :
+// tant qu'il y en a une, la touche Retour d'Android ne ferme pas PrintForge
+let operations = 0;
+async function pendant(promesse) { operations++; try { return await promesse; } finally { operations--; } }
 const visible = (vue) => !document.hidden && !$('#' + vue).hidden;
 const nomDe = (chemin) => String(chemin).split(/[\\/]/).pop();
 function duree(s) {
@@ -51,6 +95,14 @@ function ouvrir(vue) {
   if (vue === 'firmware' && Date.now() - versionsLues > 5 * 60e3) actualiserVersions();
 }
 for (const b of document.querySelectorAll('[data-vue]')) b.onclick = () => ouvrir(b.dataset.vue);
+// Cmd/Ctrl + 1 à 5 : les onglets dans l'ordre (des touches du ClickDeck les envoient). La place de la touche et non son
+// caractère : sur un clavier AZERTY, le 1 donne « & », et Maj peut venir avec.
+document.addEventListener('keydown', (e) => {
+  const n = /^(?:Digit|Numpad)([1-5])$/.exec(e.code)?.[1];
+  if (!n || !(e.metaKey || e.ctrlKey) || e.altKey || document.querySelector('dialog[open]')) return;
+  e.preventDefault();
+  ouvrir(VUES[n - 1]);
+});
 
 for (const b of document.querySelectorAll('[data-lien]'))
   b.onclick = async () => {
@@ -125,7 +177,9 @@ $('#chercher').onclick = async (ev) => {
     const { imprimantes: liste, ordinateur } = await invoke('imprimantes_chercher');
     // les réseaux de l'ordinateur (192.168.1.x) : l'utilisateur les compare à l'adresse affichée par l'imprimante
     const reseaux = ordinateur.map((ip) => ip.replace(/\.\d+$/, '.x')).join(L(' et ', ' and '));
-    const verifier = L(' Vérifiez aussi que PrusaLink est activé sur l’imprimante (Réglages › Réseau › PrusaLink) et, sur Mac, que OneDrop PrintForge est autorisé dans Réglages Système › Confidentialité et sécurité › Réseau local.',
+    const verifier = android ? L(' Vérifiez aussi que PrusaLink est activé sur l’imprimante (Réglages › Réseau › PrusaLink) et que ce téléphone est sur le Wi-Fi de la maison, pas sur le réseau mobile.',
+      ' Also check that PrusaLink is enabled on the printer (Settings › Network › PrusaLink) and that this phone is on the home Wi-Fi, not on mobile data.')
+      : L(' Vérifiez aussi que PrusaLink est activé sur l’imprimante (Réglages › Réseau › PrusaLink) et, sur Mac, que OneDrop PrintForge est autorisé dans Réglages Système › Confidentialité et sécurité › Réseau local.',
       ' Also check that PrusaLink is enabled on the printer (Settings › Network › PrusaLink) and, on Mac, that OneDrop PrintForge is allowed in System Settings › Privacy & Security › Local Network.');
     dire(m, liste.length ? L('Choisissez votre imprimante, puis saisissez son mot de passe.', 'Choose your printer, then enter its code or password.')
       : !reseaux ? L('Aucune imprimante trouvée : cet ordinateur n’est relié à aucun réseau local (Wi-Fi ou câble).', 'No printer found: this computer is not connected to any local network (Wi-Fi or cable).')
@@ -261,7 +315,7 @@ async function copier(cle) {
 // Une clé branchée pendant que la vue est affichée est préparée tout de suite ; une clé déjà là attend le bouton.
 let connues = null;
 async function surveiller() {
-  if (!visible('firmware')) { connues = null; return; }
+  if (android || !visible('firmware')) { connues = null; return; }
   if (occupe) return;
   let cles;
   try { cles = await invoke('firmware_cles'); } catch { return; }
@@ -286,7 +340,7 @@ $('#reseau').onclick = async (ev) => {
   if (!oui) return;
   ev.target.disabled = true; dire(m, L(`Envoi de ${v.version} à l’imprimante, puis installation : jusqu’à quelques minutes…`, `Sending ${v.version} to the printer, then installing: up to a few minutes…`));
   try {
-    const r = await invoke('firmware_reseau', { version: v });
+    const r = await pendant(invoke('firmware_reseau', { version: v }));
     dire(m, L(`Installé : l’imprimante a maintenant le firmware ${r.firmware}.`, `Installed: the printer now has firmware ${r.firmware}.`), 'ok');
   } catch (e) { dire(m, String(e), 'ko'); }
   finally { ev.target.disabled = false; }
@@ -300,7 +354,7 @@ const ETATS_MMU = anglais
     chargeur: 'MMU3 relié, dans son mode de mise à jour.', plusieurs: 'Plusieurs MMU sont reliés : n’en gardez qu’un.' };
 let flashMmu = false;
 async function surveillerMmu() {
-  if (!visible('firmware') || flashMmu) return;
+  if (android || !visible('firmware') || flashMmu) return;
   let etat;
   try { etat = await invoke('mmu_detecter'); } catch { return; }
   $('#mmu').textContent = ETATS_MMU[etat];
@@ -321,7 +375,7 @@ $('#flasherMmu').onclick = async (ev) => {
     if (p.total) barre.value = p.fait / p.total;
   });
   try {
-    const r = await invoke('mmu_flasher', { version: v });
+    const r = await pendant(invoke('mmu_flasher', { version: v }));
     dire(m, anglais
       ? `${v.version} is installed and read back without error${r.redemarre ? ', and the MMU restarted' : ''}. Unplug the USB cable. If the printer shows an MMU error, restart it: it will read its version again (Info › Version Info).`
       : `${v.version} est installé et relu sans erreur${r.redemarre ? ', et le MMU a redémarré' : ''}. Débranchez le câble USB. Si l’imprimante affiche une erreur du MMU, redémarrez-la : elle relira sa version (Info › Infos Version).`, 'ok');
@@ -330,8 +384,17 @@ $('#flasherMmu').onclick = async (ev) => {
 };
 
 /* ---------- Envoyer ---------- */
-async function choisir(nom, extensions, etiquette, bouton) {
-  const chemin = await T.dialog.open({ multiple: false, directory: false, filters: [{ name: nom, extensions }] });
+async function choisir(nom, extensions, etiquette, bouton, m) {
+  let chemin = null;
+  if (!android) chemin = await T.dialog.open({ multiple: false, directory: false, filters: [{ name: nom, extensions }] });
+  else {
+    const f = await choisirFichier();
+    if (f && !extensions.some((x) => f.name.toLowerCase().endsWith('.' + x))) dire(m, L(`Choisissez un fichier ${nom} (.${extensions.join(', .')}).`, `Choose a ${nom} file (.${extensions.join(', .')}).`), 'ko');
+    else if (f) {
+      dire(m, L(`Lecture de ${cite(f.name)}…`, `Reading ${cite(f.name)}…`));
+      try { chemin = await recevoirFichier(f); } catch (e) { dire(m, String(e), 'ko'); }
+    }
+  }
   if (chemin) { etiquette.textContent = nomDe(chemin); bouton.disabled = false; }
   return chemin;
 }
@@ -348,7 +411,7 @@ async function envoyer(bouton, m, boutonLancer, commande, args, lancerAussitot) 
   bouton.disabled = true; boutonLancer.hidden = true;
   dire(m, L('Envoi à l’imprimante…', 'Sending to the printer…'));
   try {
-    const r = await invoke(commande, args);
+    const r = await pendant(invoke(commande, args));
     const fichier = cite(r.nom) + (r.notes ? ` (${r.notes} notes, ${duree(r.duree)})` : '');
     if (r.lance) dire(m, fichier + L(' est sur l’imprimante : c’est parti.', ' is on the printer: here it goes.'), 'ok');
     else if (lancerAussitot) dire(m, fichier + L(' est sur l’imprimante, mais elle ne peut pas le lancer maintenant (impression en cours, ou action attendue sur son écran).',
@@ -361,16 +424,43 @@ async function envoyer(bouton, m, boutonLancer, commande, args, lancerAussitot) 
 
 let gcode = null, midi = null;
 $('#choisirGcode').onclick = async () => {
-  const c = await choisir('G-code', ['gcode', 'bgcode'], $('#nomGcode'), $('#envoyerGcode'));
+  const c = await choisir('G-code', ['gcode', 'bgcode'], $('#nomGcode'), $('#envoyerGcode'), $('#msgGcode'));
   if (c) { gcode = c; $('#lancerGcode').hidden = true; dire($('#msgGcode'), ''); }
 };
-$('#envoyerGcode').onclick = (ev) => envoyer(ev.target, $('#msgGcode'), $('#lancerGcode'), 'envoyer_fichier', { chemin: gcode }, true);
+$('#envoyerGcode').onclick = async (ev) => {
+  await envoyer(ev.target, $('#msgGcode'), $('#lancerGcode'), 'envoyer_fichier', { chemin: gcode }, true);
+  proposerConnect($('#msgGcode'), gcodeParConnect);
+};
+
+/* ---------- « Envoyer par Prusa Connect » (§4.7) : quand l'imprimante est sur un autre réseau ; c'est Prusa qui chiffre ----------
+   Pour le Stylo (stylo.js), son fichier est d'abord enregistré ; ici, le G-code choisi est déjà un fichier : il est
+   montré (ordinateur), puis Prusa Connect s'ouvre, où l'on choisit l'imprimante et ce fichier. */
+const CONNECT = 'https://connect.prusa3d.com';
+const CONNECT_ETAPE = L('Dans Prusa Connect, qui vient de s’ouvrir, choisissez votre imprimante, ajoutez-y ce fichier, puis lancez-le.',
+  'In Prusa Connect, which just opened, choose your printer, add this file to it, then start it.');
+const CONNECT_CHIFFRE = L('C’est Prusa qui chiffre l’envoi : il faut un compte Prusa, et l’imprimante reliée à Prusa Connect (sur l’imprimante : Réglages › Réseau › Prusa Connect).',
+  'Prusa encrypts the transfer: you need a Prusa account, and the printer linked to Prusa Connect (on the printer: Settings › Network › Prusa Connect).');
+// à côté d'un message qui dit que l'imprimante ne répond pas (autre réseau, éteinte) : le bouton « Envoyer par Prusa Connect »
+function proposerConnect(m, action) {
+  if (!/ne répond|not answering|no longer answers|Reliez d’abord|Link your printer/.test(m.textContent)) return;
+  m.append(' ', Object.assign(document.createElement('button'), { type: 'button', className: 'bouton message-action',
+    textContent: L('Envoyer par Prusa Connect', 'Send through Prusa Connect'), onclick: action }));
+}
+async function gcodeParConnect() {
+  const nom = cite(nomDe(gcode));
+  if (!android) await T.opener.revealItemInDir(gcode).catch(() => {});
+  await T.opener.openUrl(CONNECT).catch(() => {});
+  dire($('#msgGcode'), [L('Prusa Connect s’ouvre dans le navigateur.', 'Prusa Connect opens in the browser.'),
+    android ? L(`1. Gardez ${nom} sous la main : c’est le fichier que vous venez de choisir.`, `1. Keep ${nom} at hand: it is the file you just chose.`)
+      : L(`1. ${nom} est montré dans le Finder ou l’Explorateur.`, `1. ${nom} is shown in the Finder or Explorer.`),
+    `2. ${CONNECT_ETAPE}`, CONNECT_CHIFFRE].join('\n'), 'ok');
+}
 
 // 100 était l'ancienne valeur par défaut, en micro-pas : 6,25 pas complets donnent la même note, en 16 fois plus grand
 $('#pas').value = (memoire.lire('pf-pas') === '100' ? null : memoire.lire('pf-pas')) || 6.25;
 $('#pas').onchange = () => memoire.ecrire('pf-pas', $('#pas').value);
 $('#choisirMidi').onclick = async () => {
-  const c = await choisir('MIDI', ['mid', 'midi'], $('#nomMidi'), $('#envoyerMidi'));
+  const c = await choisir('MIDI', ['mid', 'midi'], $('#nomMidi'), $('#envoyerMidi'), $('#msgMidi'));
   if (c) { midi = c; $('#lancerMidi').hidden = true; $('#cleMidi').disabled = false; dire($('#msgMidi'), ''); }
 };
 // Sans réseau : le G-code de musique sur une clé USB de cet ordinateur, la première que l'imprimante pourra lire.
@@ -444,6 +534,10 @@ $('#majInstaller').onclick = async (ev) => {
     barre.value = 100;
     if (r.mode === 'redemarrage') return dire(m, L('La mise à jour est téléchargée et vérifiée : OneDrop PrintForge se ferme et se rouvre dans la nouvelle version.',
       'The update is downloaded and verified: OneDrop PrintForge closes and reopens in the new version.'), 'ok');
+    // Android : le navigateur télécharge l'APK ; Android l'installe par-dessus cette version
+    if (r.mode === 'navigateur') { barre.hidden = true; ev.target.disabled = false;
+      return dire(m, L(`Le navigateur télécharge ${r.nom}. Ouvrez-le quand il est arrivé (notification, ou Téléchargements), puis touchez « Mettre à jour ». Android peut d’abord demander d’autoriser les installations venant du navigateur.`,
+        `The browser is downloading ${r.nom}. Open it when it has arrived (notification, or Downloads), then tap “Update”. Android may first ask you to allow installs from the browser.`), 'ok'); }
     const raison = r.raison ? r.raison + ' ' : '';
     if (/\.AppImage$/i.test(r.chemin)) dire(m, raison + nomDe(r.chemin) + L(' est téléchargé et vérifié, dans Téléchargements : lancez-le, et gardez-le à la place de cette version.',
       ' is downloaded and verified, in Downloads: start it, and keep it instead of this version.'), 'ok');
@@ -451,6 +545,41 @@ $('#majInstaller').onclick = async (ev) => {
       ' is downloaded and verified, and is opening. On Mac, drag OneDrop PrintForge into Applications to replace this version; on Windows, follow the installer; on Linux, install the package with the software tool that opens.'), 'ok');
   } catch (e) { dire(m, String(e), 'ko'); barre.hidden = true; ev.target.disabled = false; }
 };
+
+/* ---------- Android : la touche Retour ---------- */
+// Elle ferme ce qui est ouvert, une seule chose par appui : une fenêtre, un menu, un tiroir, les pages de réglages,
+// l'éditeur de thème (comme « Fermer sans enregistrer »). Pendant une opération (envoi, installation), elle ne fait que
+// le dire. Sinon, la sauvegarde du Stylo est écrite, puis l'application se ferme (lib.rs, quitter). Écoutée dès le
+// lancement et tout le temps : aucun appui n'arrive avant l'écoute, et rien n'est surveillé entre deux appuis.
+const menuOuvert = () => document.querySelector('[aria-haspopup="menu"][aria-expanded="true"]');
+function fermerOuvert() {
+  const d = document.querySelector('dialog[open]');
+  if (d) {
+    const e = new Event('cancel', { cancelable: true }); // comme Échap : la fenêtre répond « Annuler »
+    d.dispatchEvent(e);
+    if (!e.defaultPrevented) d.close();
+  } else if (menuOuvert()) StyloAtelier.fermerMenus();
+  else if (globalThis.StyloAtelier?.tiroirOuvert()) StyloAtelier.tiroir(null);
+  else if (!$('#stylo').hidden && !$('#styloPages').hidden) $('#styloPagesFermer').click();
+  else if (!$('#editeur').hidden) $('#edFermer').click();
+}
+const quelqueChoseOuvert = () => !!(document.querySelector('dialog[open]') || menuOuvert() || globalThis.StyloAtelier?.tiroirOuvert()
+  || (!$('#stylo').hidden && !$('#styloPages').hidden) || !$('#editeur').hidden);
+// un avis court, au-dessus des onglets, qui s'efface de lui-même
+let avisMinuteur = 0;
+function avisRetour(texte) {
+  const a = $('#avisRetour');
+  a.textContent = texte;
+  a.hidden = false;
+  clearTimeout(avisMinuteur);
+  avisMinuteur = setTimeout(() => { a.hidden = true; }, 3500);
+}
+if (android && T.app.onBackButtonPress) T.app.onBackButtonPress(async () => {
+  if (quelqueChoseOuvert()) return fermerOuvert();
+  if (operations) return avisRetour(L('Attendez la fin de l’envoi : PrintForge reste ouvert.', 'Wait until the transfer ends: PrintForge stays open.'));
+  await globalThis.avantFermeture?.();
+  invoke('quitter').catch(() => {});
+}).catch(() => {});
 
 /* ---------- Démarrage ---------- */
 T.app.getVersion().then((v) => { versionApp = v; $('#versionApp').textContent = ` · ${v}`; }).catch(() => {});

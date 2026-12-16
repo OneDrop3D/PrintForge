@@ -1,0 +1,50 @@
+HEADER | button[tab] | onglet-imprimante | Imprimante | 
+HEADER | button[tab] | onglet-firmware | Firmware | 
+HEADER | button[tab] | onglet-envoyer | Envoyer | 
+HEADER | button[tab] | onglet-themes | Thèmes | 
+HEADER | button[tab] | onglet-stylo | Stylo | 
+HEADER | button | majVerifier | Mises à jour · 0.1.20 | 
+HEADER | button | langue | EN | 
+carte / Nouveau thème | input:text | edNom | Nom (affiché sur l’imprimante) | 
+carte / Nouveau thème | select:select-one | edCategorie | Catégorie | Mes thèmes
+carte / Aperçu en taille réelle | canvas[img] | apercu | Aperçu de l’écran de l’imprimante | 
+carte / Aperçu en taille réelle | input:radio |  | Accueil | [x]
+carte / Aperçu en taille réelle | input:radio |  | Démarrage | [ ]
+carte / Aperçu en taille réelle | input:checkbox | voirZones | Montrer les zones calmes | [ ]
+carte / Image de fond | button |  | Choisir une image… | 
+carte / Image de fond | input:range | zoomFond | Zoom | 100
+carte / Image de démarrage (facultatif) | button |  | Choisir une image… | 
+carte / Image de démarrage (facultatif) | input:range | zoomDemarrage | Zoom | 100
+carte / Couleurs | input:color | c-accent | Accent (boutons principaux, onglet actif) | #fa6831
+carte / Couleurs | input:color | c-page_top | Fond, en haut | #16171b
+carte / Couleurs | input:color | c-page_bottom | Fond, en bas | #060708
+carte / Couleurs | input:color | c-surface | Cartes et boutons | #292b2f
+carte / Couleurs | input:color | c-tab_bar | Barre d’onglets | #090a0b
+carte / Couleurs | input:checkbox | edLed | Couleur des LED (sinon l’accent) | [ ]
+carte / Couleurs | input:color | c-led | #fa6831 | #fa6831
+carte / Sons | select:select-one |  | Mélodie : Démarrage | Son d’origine
+carte / Sons | button |  | Écouter | 
+carte / Sons | button |  | Notes… | 
+carte / Sons | select:select-one |  | Mélodie : Confirmation | Son d’origine
+carte / Sons | button |  | Écouter | 
+carte / Sons | button |  | Notes… | 
+carte / Sons | select:select-one |  | Mélodie : Retour | Son d’origine
+carte / Sons | button |  | Écouter | 
+carte / Sons | button |  | Notes… | 
+carte / Sons | select:select-one |  | Mélodie : Erreur | Son d’origine
+carte / Sons | button |  | Écouter | 
+carte / Sons | button |  | Notes… | 
+carte / Sons | select:select-one |  | Mélodie : Alerte | Son d’origine
+carte / Sons | button |  | Écouter | 
+carte / Sons | button |  | Notes… | 
+carte / Sons | select:select-one |  | Mélodie : Impression terminée | Son d’origine
+carte / Sons | button |  | Écouter | 
+carte / Sons | button |  | Notes… | 
+carte / Sons | select:select-one |  | Mélodie : Calibration réussie | Son d’origine
+carte / Sons | button |  | Écouter | 
+carte / Sons | button |  | Notes… | 
+carte / Sons | select:select-one |  | Mélodie : Toucher l’écran | Son d’origine
+carte / Sons | button |  | Écouter | 
+carte / Sons | button |  | Notes… | 
+carte | button | edEnregistrer | Enregistrer | 
+carte | button | edFermer | Fermer sans enregistrer | 

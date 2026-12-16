@@ -426,6 +426,200 @@ essai('traitsVus : objets cachés sautés, gomme appliquée, d’un remplissage 
   assert.equal(O.region(P.traits, [60, 85]).raison, 'ouverte');
 });
 
+/* ---------- Feuille de test d'un stylo (P10, StyloGeo.feuilleTest : le pointe s'y remplit avec StyloOutils.remplir) ---------- */
+essai('Feuille de test : 6 valeurs autour de l’actuelle, dans les bornes de G.BORNES, croissantes ; l’appui jamais plus de 0,1 mm au-dessus du sien (ni de 0,1 mm contre la borne basse) ; la vitesse de la moitié au triple de la sienne ; l’accélération de 1 000 à 10 000', () => {
+  assert.deepEqual(G.valeursTest('largeur', 0.5), [0.3, 0.4, 0.5, 0.6, 0.7, 0.8]);
+  assert.deepEqual(G.valeursTest('appui', 0.1), [-0.05, 0, 0.05, 0.1, 0.15, 0.2]);
+  assert.deepEqual(G.valeursTest('vitesse', 50), [25, 50, 75, 100, 125, 150]);
+  assert.deepEqual(G.valeursTest('vitesse', 40), [20, 40, 60, 80, 100, 120]);
+  assert.deepEqual(G.valeursTest('ecriture', 10), [4, 6, 8, 10, 12, 14]);
+  for (const a of [500, 1500, 99999]) assert.deepEqual(G.valeursTest('acceleration', a), [1000, 1600, 2500, 4000, 6300, 10000]);
+  // les ronds : du plus ralenti au moins ralenti, et en 6e « ne ralentit jamais » (0, C5)
+  for (const c of [0, 300, 5000]) assert.deepEqual(G.valeursTest('courbe', c), [100, 200, 400, 800, 1600, 0]);
+  for (const k of ['largeur', 'appui', 'vitesse', 'acceleration']) assert.deepEqual(G.TESTS[k].bornes, G.BORNES[k]);
+  assert.ok(G.TESTS.acceleration.valeurs.every((v) => v >= G.BORNES.acceleration[0] && v <= G.BORNES.acceleration[1]));
+  // contre une borne, l'actuelle va vers le bord ; hors bornes, ramenée dedans
+  assert.deepEqual(G.valeursTest('vitesse', 350), [5, 74, 143, 212, 281, 350]);
+  assert.deepEqual(G.valeursTest('appui', -0.2), [-0.2, -0.15, -0.1, -0.05, 0, 0.05]);
+  assert.deepEqual(G.valeursTest('largeur', 99), G.valeursTest('largeur', 5));
+  // toutes les valeurs d'un champ (au pas de son arrondi, et entre deux) : 6 distinctes, l'actuelle arrondie dedans
+  const grilles = { largeur: [0.005, 0.1, 5], appui: [0.005, -0.2, 0.5], vitesse: [0.5, 5, 350], ecriture: [0.25, 2, 14] };
+  for (const [t, [u, a, b]] of Object.entries(grilles)) {
+    for (let x = a; x <= b + 1e-9; x += u) {
+      const v = Math.round(x * 1000) / 1000, s = G.valeursTest(t, v), w = Math.round(v * G.TESTS[t].arrondi) / G.TESTS[t].arrondi;
+      assert.ok(s.length === 6 && s.every((y, i) => y >= a - 1e-9 && y <= b + 1e-9 && (!i || y > s[i - 1])), `${t} ${v} : ${s}`);
+      assert.ok(s.some((y) => Math.abs(y - w) < 1e-9), `${t} ${v} : ${w} absent de ${s}`);
+      if (t === 'appui') assert.ok(s[5] <= Math.max(w + 0.1, 0.1) + 1e-9, `appui ${v} : ${s}`);
+    }
+  }
+});
+
+essai('Feuille de test : 6 essais numérotés de 1 à 6 dans une bande de 40 mm (vitesse : l’un sous l’autre, sur toute la largeur), un seul réglage change, un seul M2021', () => {
+  const Z = G.ZONE, STYLO = { nom: 'Noir', couleur: '000000', profil: 'feutre_fin', ...G.PROFILS.feutre_fin }; // appui 0,1 (Z 99,90), 50 mm/s (F3000)
+  // le décalage qui pose le motif m sur le trait t (mêmes points), ou null ; où est le numéro n (8 mm de haut) dans la feuille
+  const decalage = (t, m) => {
+    const d = [t.points[0][0] - m.points[0][0], t.points[0][1] - m.points[0][1]];
+    return t.points.length === m.points.length && t.points.every((p, k) => Math.hypot(p[0] - m.points[k][0] - d[0], p[1] - m.points[k][1] - d[1]) < 1e-6) ? d : null;
+  };
+  const numero = (traits, n, h = 8) => {
+    const m = G.formeTexte(String(n), { hauteur: h }).traits;
+    for (const t of traits) {
+      const d = decalage(t, m[0]);
+      if (d && m.every((q) => traits.some((u) => { const e = decalage(u, q); return e && Math.hypot(e[0] - d[0], e[1] - d[1]) < 1e-6; }))) return d;
+    }
+    return null;
+  };
+  const ESSAI = ['appui', 'vitesse', 'acceleration', 'courbe', 'attente', 'levee'];
+  for (const [test, actuelle] of [['largeur', 0.5], ['appui', 0.1], ['vitesse', 50], ['acceleration', 1500], ['courbe', 300], ['attente', 50], ['levee', 2], ['ecriture', 10]]) {
+    const h = test === 'vitesse' ? 4.5 : 8; // la vitesse : six lignes de 6 mm, numérotées plus petit
+    // un essai rapide : seulement dans les bandes entières à y ≥ 85 mm (B1), les deux du haut dans la zone d'origine
+    if (G.RAPIDES.includes(test)) for (const bande of [2, 3, 9]) assert.throws(() => G.feuilleTest(test, actuelle, { bande }), /essai rapide sous y = 85 mm/, `${test}, bande ${bande}`);
+    for (const bande of G.RAPIDES.includes(test) ? [0, 1] : [0, 2, 3, 9]) {
+      const f = G.feuilleTest(test, actuelle, { bande }), k = Math.min(bande, 3), b = G.boite(f.traits), quoi = `${test}, bande ${bande}`;
+      assert.equal(f.bandes, 4, 'la zone d’origine : 4 bandes');
+      assert.deepEqual(f.valeurs, G.valeursTest(test, actuelle, test === 'vitesse' ? Math.sqrt(1500 * (Z.x1 - Z.x0 - 9 - G.CROISIERE)) : Infinity));
+      assert.ok(b.x0 >= Z.x0 && b.x1 <= Z.x1 && b.y1 <= Z.y1 - k * G.BANDE && b.y0 >= Z.y1 - (k + 1) * G.BANDE, `${quoi} : hors de sa bande ${JSON.stringify(b)}`);
+      // les numéros : de gauche à droite sur une rangée ; l'écriture en deux rangées (1 à 3 en haut) ; la vitesse de haut en
+      // bas, sur une colonne à gauche
+      const places = [1, 2, 3, 4, 5, 6].map((n) => numero(f.traits, n, h));
+      assert.ok(places.every(Boolean), `${quoi} : numéros ${places}`);
+      if (test === 'vitesse') places.forEach((p, i) => assert.ok(Math.abs(p[0] - places[0][0]) < 1e-6 && (!i || p[1] < places[i - 1][1]), `${quoi} : colonne ${JSON.stringify(places)}`));
+      const rangees = test === 'ecriture' ? [places.slice(0, 3), places.slice(3)] : test === 'vitesse' ? [] : [places];
+      for (const r of rangees) r.forEach((p, i) => assert.ok(Math.abs(p[1] - r[0][1]) < 1e-6 && (!i || p[0] > r[i - 1][0]), `${quoi} : rangée ${JSON.stringify(r)}`));
+      if (test === 'ecriture') assert.ok(places[3][1] < places[0][1], 'les grands mots en bas');
+      if (bande) continue;
+      // un seul réglage change : un appui, une vitesse ou une accélération posé sur les traits de chaque essai (et sur eux
+      // seuls) ; une pointe : le même carré, rempli plus ou moins serré (longueur × largeur à peu près la même) ; une
+      // écriture : le mot à sa hauteur. Le zigzag porte aussi courbe 0 (pas de ralenti, C4), la même pour tous
+      const cle = ESSAI.includes(test) ? test : null, marques = f.traits.filter((t) => ESSAI.some((x) => t[x] != null));
+      assert.deepEqual([...new Set(marques.flatMap((t) => ESSAI.filter((x) => t[x] != null)))], cle ? [cle, ...(test === 'acceleration' ? ['courbe'] : [])] : []);
+      if (test === 'acceleration') assert.ok(marques.every((t) => t.courbe === 0), 'zigzags sans ralenti');
+      if (cle) assert.deepEqual([...new Set(marques.map((t) => t[cle]))], f.valeurs);
+      const cw = (Z.x1 - Z.x0) / (test === 'ecriture' ? 3 : 6), essais = f.valeurs.map(() => []);
+      const chiffres = new Set(places.flatMap((d, i) => f.traits.filter((t) => G.formeTexte(String(i + 1), { hauteur: h }).traits.some((q) => { const e = decalage(t, q); return e && Math.hypot(e[0] - d[0], e[1] - d[1]) < 1e-6; }))));
+      for (const t of f.traits) if (!chiffres.has(t)) {
+        const x = (G.boite([t]).x0 + G.boite([t]).x1) / 2, y = G.boite([t]).y1, col = Math.floor((x - Z.x0) / cw);
+        // vitesse : l'essai sur la ligne de son numéro
+        essais[test === 'vitesse' ? places.findIndex((p) => Math.abs(p[1] - y) < 1e-6) : test === 'ecriture' && y < places[3][1] + 8 ? col + 3 : col].push(t);
+      }
+      assert.ok(essais.every((e) => e.length) && [...chiffres].every((t) => ESSAI.every((x) => t[x] == null)), 'les numéros : les réglages du stylo');
+      if (cle) essais.forEach((e, i) => assert.ok(e.every((t) => t[cle] === f.valeurs[i]), `essai ${i + 1} : tous ses traits à ${f.valeurs[i]}`));
+      if (test === 'largeur') {
+        const encre = essais.map((e) => e.reduce((a, t) => a + t.points.slice(1).reduce((s, p, i) => s + Math.hypot(p[0] - t.points[i][0], p[1] - t.points[i][1]), 0), 0));
+        encre.forEach((l, i) => assert.ok(i === 0 || l < encre[i - 1], `de moins en moins d’encre : ${encre}`));
+        const n = encre.map((l, i) => l * f.valeurs[i]);
+        assert.ok(Math.max(...n) / Math.min(...n) < 1.15, `longueur × largeur : ${n}`);
+        const cotes = essais.map((e) => { const q = G.boite(e); return [q.x1 - q.x0, q.y1 - q.y0]; });
+        cotes.forEach(([l, h], i) => assert.ok(Math.abs(l - 14 + f.valeurs[i] - 0.2) < 0.05 && Math.abs(h - l) < 1e-6, `carré ${i + 1} : ${l} × ${h}`));
+      }
+      if (test === 'ecriture') essais.forEach((e, i) => { const q = G.boite(e); assert.ok(Math.abs(q.y1 - q.y0 - f.valeurs[i]) < 0.01, `mot ${i + 1} : ${q.y1 - q.y0} mm`); });
+      if (test === 'vitesse') essais.forEach((e, i) => assert.ok(e.length === 1 && G.boite(e).x1 === Z.x1 && G.boite(e).x1 - G.boite(e).x0 > 120, `essai ${i + 1} : un trait jusqu’au bord de la zone`));
+      if (test === 'acceleration') essais.forEach((e, i) => assert.ok(e.length === 1 && e[0].points.length === 9, `essai ${i + 1} : un zigzag`));
+      // le fichier : un seul stylo, un seul M2021 ; l'appui de chaque essai en Z, sa vitesse en F, son accélération en M204
+      // (les numéros : ceux du stylo)
+      const g = G.fichier({ vignettes: false, stylos: [{ ...STYLO, traits: f.traits }] }).texte;
+      assert.equal(g.match(/^M2021 /gm).length, 1);
+      const poses = [...new Set([...g.matchAll(/^G1 Z(\d+\.\d+)/gm)].map((m) => m[1]).filter((z) => z < 101))].sort();
+      const vitesses = [...new Set([...g.matchAll(/^G1 X\S+ Y\S+ F(\d+)$/gm)].map((m) => Number(m[1])))].sort((a, c) => a - c);
+      const accelerations = [...new Set([...g.matchAll(/^M204 P(\d+) T\1$/gm)].map((m) => Number(m[1])))].sort((a, c) => a - c);
+      assert.deepEqual(poses, test === 'appui' ? f.valeurs.map((v) => (100 - v).toFixed(2)).sort() : ['99.90']);
+      // (sans StyloTemps, ici : pas de ronds ralentis ; tests/temps.mjs les vérifie)
+      assert.deepEqual(vitesses, test === 'vitesse' ? f.valeurs.map((v) => v * 60) : [3000]);
+      assert.deepEqual(accelerations, test === 'acceleration' ? [...f.valeurs, 1500].sort((a, c) => a - c) : [1500]);
+      // l'attente (G4) et la levée (Z après le trait) d'un essai : les siennes, une fois par petit trait
+      const attentes = [...g.matchAll(/^G4 P(\d+)$/gm)].map((m) => Number(m[1])), levees = [...new Set([...g.matchAll(/^G1 Z(\d+\.\d+)/gm)].map((m) => Number(m[1])).filter((z) => z >= 101))].sort((a, c) => a - c);
+      assert.deepEqual([...new Set(attentes)].sort((a, c) => a - c), test === 'attente' ? f.valeurs.filter(Boolean) : []);
+      if (test === 'attente') assert.equal(attentes.length, 3 * 5, 'trois petits traits par essai (le 1er sans attente)');
+      assert.deepEqual(levees, test === 'levee' ? [...new Set([...f.valeurs, 2])].map((v) => 100 + v).sort((a, c) => a - c) : [102]);
+      assert.equal((g.match(/^M204 P(?!1500 )/gm) || []).length, test === 'acceleration' ? 6 : 0, 'un M204 par zigzag, aucun ailleurs');
+      assert.doesNotMatch(g, /^M20[13] /m, `${quoi} : ni M203 ni M201 (M2020 les règle, T187d)`);
+      assert.ok(g.endsWith(test === 'vitesse' || test === 'acceleration' ? '\nM2022 H1\n' : '\nM2022\n'), `${quoi} : M2022 H1 pour un essai rapide (T187f)`);
+    }
+  }
+  // une marge du haut de 100 mm : moins de bandes, jamais une bande hors de la zone
+  const petite = G.zoneDe({ bords: 6, haut: 100 }), f = G.feuilleTest('appui', 0.1, { bande: 5, zone: petite }), b = G.boite(f.traits);
+  assert.equal(f.bandes, Math.floor((petite.y1 - petite.y0) / G.BANDE));
+  assert.ok(b.y0 >= petite.y0 && b.y1 <= petite.y1);
+  // des marges des bords plus larges : rien hors de la zone ; le plus grand mot de l'écriture tient à droite de son numéro
+  for (const bords of [15, 40]) {
+    const zone = G.zoneDe({ bords, haut: 40 });
+    for (const [test, actuelle] of [['largeur', 0.5], ['appui', 0.1], ['vitesse', 50], ['acceleration', 1500], ['courbe', 300], ['attente', 50], ['levee', 2], ['ecriture', 14]]) {
+      const e = G.feuilleTest(test, actuelle, { zone }), q = G.boite(e.traits);
+      assert.ok(q.x0 >= zone.x0 - 1e-6 && q.x1 <= zone.x1 + 1e-6, `${test}, marges de ${bords} mm : X ${q.x0} → ${q.x1}`);
+      if (test === 'ecriture') assert.ok(e.valeurs[5] * G.formeTexte('abc', { hauteur: 1 }).l <= (zone.x1 - zone.x0) / 3 - 9.5 && e.valeurs[5] < 14, `marges de ${bords} mm : ${e.valeurs}`);
+    }
+  }
+});
+
+essai('Réglage complet (3.2) : deux feuilles de 4 bandes (vitesse, appui, pointe, levée ; accélération, ronds, attente, écriture), l’essai rapide dans la bande du haut, plus de feuilles si la zone a moins de bandes ; tout dans la zone et dans les limites de la machine', () => {
+  assert.deepEqual(G.feuillesReglage(4), [['vitesse', 'appui', 'largeur', 'levee'], ['acceleration', 'courbe', 'attente', 'ecriture']]);
+  assert.deepEqual(G.feuillesReglage(9), G.feuillesReglage(4));
+  assert.deepEqual(G.feuillesReglage(2), [['vitesse', 'appui'], ['largeur', 'levee'], ['acceleration', 'courbe'], ['attente', 'ecriture']]);
+  assert.deepEqual(G.feuillesReglage(1).length, 8);
+  // sans les essais rapides (aucune bande assez haute, N5) : les six autres
+  assert.deepEqual(G.feuillesReglage(4, G.RAPIDES), [['appui', 'largeur', 'levee'], ['courbe', 'attente', 'ecriture']]);
+  assert.deepEqual(G.feuillesReglage(2, G.RAPIDES), [['appui', 'largeur'], ['levee'], ['courbe', 'attente'], ['ecriture']]);
+  // un essai rapide est toujours le 1er de sa feuille : la bande du haut
+  for (const n of [1, 2, 3, 4]) for (const f of G.feuillesReglage(n)) f.forEach((t, k) => assert.ok(!G.RAPIDES.includes(t) || k === 0, `${n} bandes : ${f}`));
+  const actuelles = { appui: 0.1, largeur: 0.5, vitesse: 50, acceleration: 1500, courbe: 0, attente: 0, levee: 2, ecriture: 10 };
+  // une marge du haut de plus de 85 mm : pas de bande entière à y ≥ 85 mm, le réglage est refusé
+  assert.throws(() => G.feuilleReglage(G.feuillesReglage(2)[0], actuelles, { zone: G.zoneDe({ haut: 86 }) }), /essai rapide sous y = 85 mm/);
+  for (const marges of [{}, { bords: 20, haut: 85 }]) {
+    const zone = G.zoneDe(marges), bandes = Math.floor((zone.y1 - zone.y0) / G.BANDE);
+    for (const tests of G.feuillesReglage(bandes)) {
+      const f = G.feuilleReglage(tests, actuelles, { zone }), quoi = `${tests} (${JSON.stringify(marges)})`;
+      assert.deepEqual(f.tests.map((x) => x.test), tests);
+      f.tests.forEach((x, k) => {
+        assert.deepEqual(x.valeurs, G.feuilleTest(x.test, actuelles[x.test], { bande: k, zone }).valeurs, quoi);
+        assert.equal(x.actuelle, actuelles[x.test]);
+      });
+      // une bande par test, du haut vers le bas, sans se toucher
+      const boites = f.tests.map((x, k) => G.boite(G.feuilleTest(x.test, actuelles[x.test], { bande: k, zone }).traits));
+      boites.forEach((b, k) => assert.ok(b.x0 >= zone.x0 - 1e-9 && b.x1 <= zone.x1 + 1e-9 && b.y1 <= zone.y1 - k * G.BANDE && b.y0 >= zone.y1 - (k + 1) * G.BANDE, `${quoi}, bande ${k + 1} : ${JSON.stringify(b)}`));
+      // le fichier : un M2021, tout dans la zone et dans les limites (Z 99,4 → 114 ; X/Y 350 mm/s ; Z 20 mm/s ; M204 500 → 10 000)
+      const g = G.fichier({ vignettes: false, marges, stylos: [{ nom: 'Noir', couleur: '000000', profil: 'feutre_fin', ...G.PROFILS.feutre_fin, traits: f.traits }] }).texte;
+      assert.equal(g.match(/^M2021 /gm).length, 1);
+      for (const l of g.split('\n')) {
+        const xy = /^G[01] X(\S+) Y(\S+)/.exec(l), z = /^G1 Z(\S+) F(\d+)$/.exec(l), fxy = /^G[01] X.* F(\d+)$/.exec(l), a = /^M204 P(\d+) T(\d+)$/.exec(l);
+        if (xy) assert.ok(xy[1] >= zone.x0 && xy[1] <= zone.x1 && xy[2] >= zone.y0 && xy[2] <= zone.y1, `${quoi} : ${l}`);
+        if (z) assert.ok(z[1] >= 99.4 && z[1] <= 114 && Number(z[2]) <= 1200, `${quoi} : ${l}`);
+        if (fxy) assert.ok(Number(fxy[1]) <= 21000, `${quoi} : ${l}`);
+        if (a) assert.ok(a[1] === a[2] && a[1] >= 500 && a[1] <= 10000, `${quoi} : ${l}`);
+      }
+    }
+  }
+  // jamais deux tests dans une même bande
+  assert.throws(() => G.feuilleReglage(['appui', 'largeur', 'vitesse'], actuelles, { zone: G.zoneDe({ haut: 100 }) }), /3 tests pour 2 bandes/);
+});
+
+essai('Essais rapides (B1, contrat T187e) : jamais un trait de vitesse ou d’accélération sous y = 85 mm, quelles que soient les marges ; une bande trop basse est refusée', () => {
+  const actuelles = { appui: 0.1, largeur: 0.5, vitesse: 350, acceleration: 1500, courbe: 0, attente: 0, levee: 2, ecriture: 10 };
+  let essais = 0;
+  for (let haut = 30; haut <= 100; haut += 5) {
+    for (const bords of [5, 6, 20, 40]) {
+      const zone = G.zoneDe({ bords, haut }), bandes = Math.floor((zone.y1 - zone.y0) / G.BANDE);
+      for (const test of G.RAPIDES) {
+        const permises = G.bandesPermises(test, zone);
+        assert.deepEqual(permises, Array.from({ length: bandes }, (_, k) => k).filter((k) => zone.y1 - (k + 1) * G.BANDE >= 85), `${test}, marges ${bords}/${haut}`);
+        for (let k = 0; k < bandes; k++) {
+          if (!permises.includes(k)) { assert.throws(() => G.feuilleTest(test, actuelles[test], { bande: k, zone }), /essai rapide/); continue; }
+          const traits = G.feuilleTest(test, actuelles[test], { bande: k, zone }).traits;
+          assert.ok(G.boite(traits).y0 >= 85, `${test}, marges ${bords}/${haut}, bande ${k + 1} : y ${G.boite(traits).y0}`);
+          essais++;
+        }
+      }
+      // le réglage complet : sa feuille avec un essai rapide, ou le refus
+      for (const tests of G.feuillesReglage(bandes)) {
+        if (!G.RAPIDES.includes(tests[0])) continue;
+        if (!G.bandesPermises(tests[0], zone).includes(0)) { assert.throws(() => G.feuilleReglage(tests, actuelles, { zone }), /essai rapide/); continue; }
+        const f = G.feuilleReglage(tests, actuelles, { zone }), rapides = f.traits.filter((t) => t.vitesse != null || t.acceleration != null);
+        assert.ok(rapides.length === 6 && rapides.every((t) => t.points.every((p) => p[1] >= 85)), `${tests}, marges ${bords}/${haut}`);
+      }
+    }
+  }
+  assert.ok(essais > 50, `${essais} feuilles d’essai rapide`);
+});
+
 /* ---------- Une zone de couleur dans une image ---------- */
 essai('regionImage : la zone de couleur voisine autour du clic (un disque rouge cerclé de bleu sur du blanc)', () => {
   const w = 400, h = 300, rgba = new Uint8ClampedArray(4 * w * h);

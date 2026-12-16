@@ -1,0 +1,81 @@
+Maquette PrintForge en Liquid Glass — licences du code repris
+
+Les composants de src/components/liquid-glass/ sont copiés tels quels du kit Liquid Glass UI
+(https://github.com/bilalgursen/liquid-glass, commit ce60ac1 du 12/12/2026), sous la licence MIT
+ci-dessous. Ce kit crédite lui-même du code d'autres auteurs : leurs mentions suivent. Viennent
+ensuite les bibliothèques incluses dans dist/ par la construction.
+
+========================================================================================
+Liquid Glass UI
+========================================================================================
+
+MIT License
+
+Copyright (c) 2026 Bilal Abdullah Gürşen
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+========================================================================================
+Code crédité par le kit
+========================================================================================
+
+1. Distortion Waves 0.1.0, by Jakub Antalik (libraries.dev/waves,
+   github.com/Jakubantalik/Libraries.dev, packages/distortion-waves) — taken whole into
+   glass-wave-model.ts and glass-wave-renderer.ts, which keep this notice:
+
+   MIT License. Copyright (c) 2026 Jakub Antalik.
+   Permission is hereby granted, free of charge, to any person obtaining a copy of this software and
+   associated documentation files (the "Software"), to deal in the Software without restriction,
+   including without limitation the rights to use, copy, modify, merge, publish, distribute,
+   sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is
+   furnished to do so, subject to the following conditions: The above copyright notice and this
+   permission notice shall be included in all copies or substantial portions of the Software.
+   THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT
+   NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
+   NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM,
+   DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+   OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+2. glimm (glimm.dev), by Noman Ijaz, MIT — effects ported into glass-gather.ts (GlimmScope),
+   glass-sweep.ts (the "Upgrade to Pro" demo) and glass-action-button.tsx (the "Publish" demo),
+   as described in the comments of those files.
+
+3. Glisse (github.com/0kzh/glisse), MIT — the "bezel" bend of glass-layer.tsx and the dark tint,
+   frost and saturation of glass-card.tsx follow Glisse's glass, as described in those files.
+
+========================================================================================
+Bibliothèques incluses dans dist/ (assets/*.js)
+========================================================================================
+
+- React 19.2.8 and React DOM 19.2.8, scheduler 0.27.0 — MIT License,
+  Copyright (c) Meta Platforms, Inc. and affiliates.
+- @ui-sdk/core and @ui-sdk/react 0.1.0-beta.13 (github.com/vercel-labs/ui) — Apache License,
+  Version 2.0 (http://www.apache.org/licenses/LICENSE-2.0), the behaviour the kit's components
+  take (buttons, menus, dialogs, select, search, sliders, switches).
+
+========================================================================================
+Données de démonstration tirées de PrintForge (MIT, OneDrop3D)
+========================================================================================
+
+Les icônes des boutons (src/icones.tsx) viennent de ui/stylo-atelier.js de PrintForge. Les traits
+du texte de la carte, les aperçus du menu Police et des palettes (src/traits.json) sont produits
+par les modules de PrintForge (outils/traits.mjs) : polices au trait EMS Decorous Script, EMS Tech,
+Relief SingleLine (SIL Open Font License 1.1) et Hershey ; icônes de Tabler Icons (MIT, Paweł Kuna)
+et de Lucide (ISC, Lucide Contributors). Mentions complètes : ui/polices-LICENCE.txt,
+ui/polices-HERSHEY.txt et ui/icones-LICENCE.txt du dépôt PrintForge.

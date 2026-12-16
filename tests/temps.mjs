@@ -57,11 +57,22 @@ essai('Un trait coupé en 600 morceaux alignés dure autant qu’un seul : pas d
   proche(T.minuter(morceaux, VITESSES, 114), 120 / 50 + 50 / 1500, 1e-6);
 });
 
-essai('CoreXY : |vx| + |vy| ≤ 150 mm/s ; un trajet en diagonale va à 106 mm/s', () => {
-  proche(T.minuter([{ de: [0, 0], a: [100, 0], trace: false }], VITESSES, 114), trapeze(100, 150, 1500));
-  proche(T.minuter([{ de: [0, 0], a: [100, 100], trace: false }], VITESSES, 114), trapeze(Math.SQRT2 * 100, 150 / Math.SQRT2, 1500));
-  // le tracé à 50 mm/s n'est pas freiné en diagonale (35 + 35 < 150)
+essai('CoreXY : |vx| + |vy| ≤ 350 mm/s (la limite de la machine, plus un plafond du mode) ; un trajet à 300 mm/s va à 247 mm/s en diagonale', () => {
+  const vite = { ...VITESSES, trajet: 300 };
+  proche(T.minuter([{ de: [0, 0], a: [100, 0], trace: false }], vite, 114), trapeze(100, 300, 1500));
+  proche(T.minuter([{ de: [0, 0], a: [100, 100], trace: false }], vite, 114), trapeze(Math.SQRT2 * 100, 350 / Math.SQRT2, 1500));
+  // 150 mm/s en diagonale : plus freiné (106 + 106 < 350), comme le tracé à 50 mm/s
+  proche(T.minuter([{ de: [0, 0], a: [100, 100], trace: false }], VITESSES, 114), trapeze(Math.SQRT2 * 100, 150, 1500));
   proche(T.minuter([{ de: [0, 0], a: [100, 100], trace: true }], VITESSES, 114), trapeze(Math.SQRT2 * 100, 50, 1500));
+});
+
+essai('Accélération du stylo (M204) : celle du stylo au lieu de 1 500 ; bornée par axe cartésien (M201 X et Y, T187g) : 10 000 tenus aussi en diagonale ; Z garde la sienne', () => {
+  const v = { ...VITESSES, vitesse: 300 };
+  proche(T.minuter([{ de: [0, 0], a: [120, 0], trace: true }], { ...v, acceleration: 6000 }, 114), trapeze(120, 300, 6000));
+  proche(T.minuter([{ de: [0, 0], a: [120, 0], trace: true }], v, 114), trapeze(120, 300, 1500), 1e-12);
+  proche(T.minuter([{ de: [0, 0], a: [100, 100], trace: true }], { ...v, acceleration: 10000 }, 114), trapeze(Math.SQRT2 * 100, 247.48737341529164, 10000));
+  proche(T.minuter([{ de: [0, 0], a: [0, 0], z: 102.1 }], { ...v, acceleration: 10000 }, 100), trapeze(2.1, 20, 1000));
+  proche(T.minuter([{ de: [0, 0], a: [0, 0], z: 102.1 }], { ...v, acceleration: 500 }, 100), trapeze(2.1, 20, 500), 1e-12);
 });
 
 essai('Angle droit : la vitesse de passage est celle de la déviation de jonction (0,01 mm), √(a·δ·s/(1 − s)) avec s = sin 45°', () => {
@@ -170,7 +181,7 @@ essai('Fichier : la durée du tracé est réelle ; R d’avant chaque M2021 comp
   assert.equal(R(1), Math.ceil((plan.duree + e.parStylo[0].calage + e.parStylo[1].calage) / 60));
   assert.equal(R(2), Math.ceil((plan.stylos[1].duree + e.parStylo[1].calage) / 60));
   // juste après chaque M2021 : le même P, et le reste sans le calage qui vient d'être fait
-  const apres = (i) => /^M73 P(\d+) R(\d+)$/.exec(l[l.findIndex((x) => x.startsWith(`M2021 S${i}`)) + 1]);
+  const apres = (i) => /^M73 P(\d+) R(\d+)$/.exec(l[l.findIndex((x) => x.startsWith(`M2021 S${i}`)) + 2]); // + 1 : le M204 du stylo
   assert.deepEqual([apres(1)[1], Number(apres(1)[2])], ['0', Math.ceil((plan.duree + e.parStylo[1].calage) / 60)]);
   assert.deepEqual([apres(2)[1], Number(apres(2)[2])], ['74', Math.ceil(plan.stylos[1].duree / 60)]);
   assert.equal(l.at(-3), 'M73 P100 R0');
@@ -179,6 +190,98 @@ essai('Fichier : la durée du tracé est réelle ; R d’avant chaque M2021 comp
   const restes = [...tracer(traits).texte.matchAll(/^M73 P\d+ R(\d+)$/gm)].map((m) => Number(m[1]));
   restes.slice(1).forEach((r, i) => assert.ok(r <= restes[i], restes.join(' ')));
   assert.equal(restes.at(-1), 0);
+});
+
+essai('Feuille de test, vitesse (3.4) : chaque essai, un trait sur toute la largeur de la zone, atteint sa vitesse et la garde 40 mm au moins, à l’accélération du stylo', () => {
+  const longueur = (t) => t.points.slice(1).reduce((x, p, i) => x + Math.hypot(p[0] - t.points[i][0], p[1] - t.points[i][1]), 0);
+  for (const zone of [G.ZONE, G.zoneDe({ bords: 40, haut: 40 })]) {
+    for (const [actuelle, a] of [[50, 1500], [350, 1500], [200, 500], [350, 10000], [5, 1500]]) {
+      const f = G.feuilleTest('vitesse', actuelle, { zone, acceleration: a }), quoi = `${actuelle} mm/s, ${a} mm/s², zone de ${zone.x1 - zone.x0} mm`;
+      const essais = f.traits.filter((t) => t.vitesse != null);
+      assert.deepEqual(essais.map((t) => t.vitesse), f.valeurs, quoi);
+      assert.ok(f.valeurs.every((v, i) => !i || v > f.valeurs[i - 1]), quoi);
+      for (const t of essais) {
+        const v = t.vitesse, l = longueur(t), pas = { vitesse: v, trajet: 150, z: 20, acceleration: a };
+        assert.ok(t.points.every((p) => p[0] >= zone.x0 && p[0] <= zone.x1 + 1e-9 && p[1] === t.points[0][1]), `${quoi} : un trait droit dans la zone`);
+        // de l'arrêt à l'arrêt : v²/a pour prendre et perdre la vitesse, puis 40 mm (CROISIERE) à la garder
+        assert.ok(l - v * v / a >= G.CROISIERE - 1e-9, `${quoi} : ${v} mm/s sur ${l} mm`);
+        // le planificateur le confirme : visé 2 % moins vite, le trait dure plus longtemps (sans palier, il durerait autant)
+        const t1 = T.minuter([{ de: t.points[0], a: t.points.at(-1), trace: true }], pas, 114);
+        const t2 = T.minuter([{ de: t.points[0], a: t.points.at(-1), trace: true }], { ...pas, vitesse: 0.98 * v }, 114);
+        assert.ok(t2 > t1 + 1e-6, `${quoi} : ${v} mm/s pas atteints (${t1} s, ${t2} s)`);
+      }
+      // le plafond : ce qu'un trait de cette zone atteint et garde ; le 6e essai seul peut y être ramené
+      assert.ok(f.valeurs[5] <= Math.sqrt(a * (longueur(essais[0]) - G.CROISIERE)) + 1e-9, `${quoi} : ${f.valeurs}`);
+      // dans le fichier : chaque essai à sa vitesse (F), l'accélération du stylo juste après le M2021
+      const { texte } = G.fichier({ vignettes: false, stylos: [{ nom: 'x', couleur: '000000', profil: 'feutre_fin', acceleration: a, traits: f.traits }] });
+      assert.deepEqual([...texte.matchAll(/^M204 P(\d+) T(\d+)$/gm)].map((m) => [Number(m[1]), Number(m[2])]), [[a, a]], quoi);
+      assert.doesNotMatch(texte, /^M20[13] /m, `${quoi} : ni M203 ni M201 (M2020 les règle, T187d)`);
+      assert.ok(texte.endsWith('\nM2022 H1\n'), `${quoi} : M2022 H1 (T187f)`);
+      // F modal : un G1 qui ne le redit pas garde celui d'avant (F1200 de la pose vaut 20 mm/s)
+      let F = 0;
+      const fs = new Set();
+      for (const x of texte.split('\n')) { const m = /^G[01] .*F(\d+)$/.exec(x); if (m) F = Number(m[1]); if (/^G1 X/.test(x)) fs.add(F); }
+      for (const v of f.valeurs) assert.ok(fs.has(v * 60), `${quoi} : F${v * 60}`);
+    }
+  }
+  // avec un stylo plus lent à accélérer, la feuille essaie moins vite
+  assert.ok(G.feuilleTest('vitesse', 350, { acceleration: 500 }).valeurs[5] < G.feuilleTest('vitesse', 350, { acceleration: 1500 }).valeurs[5]);
+});
+
+essai('Feuille de test, accélération (3.4) : de 1 000 à 10 000 mm/s², un zigzag par essai à la vitesse du stylo, son M204 avant son tracé, celle du stylo ensuite', () => {
+  const f = G.feuilleTest('acceleration', 1500);
+  assert.deepEqual(f.valeurs, [1000, 1600, 2500, 4000, 6300, 10000]);
+  const zigzags = f.traits.filter((t) => t.acceleration != null);
+  assert.deepEqual(zigzags.map((t) => t.acceleration), f.valeurs);
+  for (const t of zigzags) {
+    const ys = t.points.map((p) => p[1]);
+    proche(Math.max(...ys) - Math.min(...ys), 9, 1e-9);
+    assert.equal(t.points.length, 9, 'huit segments, sept angles vifs');
+  }
+  const { texte, plan } = G.fichier({ vignettes: false, stylos: [{ nom: 'x', couleur: '000000', profil: 'feutre_fin', traits: f.traits }] });
+  // M204 : celle du stylo après le M2021, puis avant chaque zigzag la sienne, et celle du stylo pour les numéros
+  const l = texte.split('\n'), m204 = l.filter((x) => x.startsWith('M204 '));
+  assert.equal(m204[0], 'M204 P1500 T1500');
+  assert.deepEqual([...new Set(m204.map((x) => Number(/P(\d+)/.exec(x)[1])))].sort((a, b) => a - b), [1000, 1500, 1600, 2500, 4000, 6300, 10000]);
+  // chaque zigzag : son M204 juste après sa pose, avant ses 8 segments tracés, à la vitesse du stylo (50 mm/s, F3000) ; celle
+  // du stylo rendue juste après le dernier, avant la levée et le trajet (S1)
+  for (const v of f.valeurs) {
+    const i = l.indexOf(`M204 P${v} T${v}`);
+    assert.ok(/^G1 Z99\.90 F1200$/.test(l[i - 1]) && l.slice(i + 1, i + 9).every((x) => /^G1 X\S+ Y\S+( F3000)?$/.test(x)) && l[i + 9] === 'M204 P1500 T1500' && /^G1 Z102\.00/.test(l[i + 10]),
+      `zigzag à ${v} : ${l.slice(i - 1, i + 11).join(' | ')}`);
+  }
+  // à la vitesse du stylo, sans ralenti dans ses angles, même pour une bille (courbe 300 d'office, C4)
+  for (const [profil, vitesse] of [['bille', 150], ['pointe_fine', 40], ['feutre_fin', 300]]) {
+    const ms = G.fichier({ vignettes: false, stylos: [{ nom: 'x', couleur: '000000', profil, vitesse, traits: f.traits }] }).plan.stylos[0].mouvements;
+    ms.forEach((m, k) => { if (m.acceleration && f.valeurs.includes(m.acceleration)) assert.ok(ms.slice(k + 1, k + 9).every((x) => x.trace && x.vitesse == null), `${profil} : zigzag à ${m.acceleration} ralenti`); });
+  }
+  // le temps suit : un zigzag plus brusque dure moins longtemps
+  const duree = (v) => { const ms = plan.stylos[0].mouvements, k = ms.findIndex((m) => m.acceleration === v); let d = 0; for (let j = k + 1; ms[j] && ms[j].trace; j++) d += ms[j].duree; return d; };
+  f.valeurs.slice(1).forEach((v, i) => assert.ok(duree(v) < duree(f.valeurs[i]), `${duree(v)} s à ${v}, ${duree(f.valeurs[i])} s à ${f.valeurs[i]}`));
+});
+
+essai('Réglage complet (3.2), 2e feuille : ronds plus ou moins ralentis (courbe), attente à la pose (G4), levée (Z après chaque petit trait)', () => {
+  const STYLO = { nom: 'Noir', couleur: '000000', profil: 'feutre_fin', ...G.PROFILS.feutre_fin };
+  const plan = (traits) => G.fichier({ vignettes: false, stylos: [{ ...STYLO, traits }] });
+  // ronds : plus la courbe est petite, plus la spirale est ralentie (sa vitesse la plus basse, son temps)
+  const f = G.feuilleTest('courbe', 300), spirales = f.traits.filter((t) => t.courbe != null);
+  // le 6e : 0, « ne ralentit jamais » (C5), la spirale tracée sans ralenti, à la vitesse du stylo
+  assert.deepEqual(spirales.map((t) => t.courbe), [100, 200, 400, 800, 1600, 0]);
+  assert.ok(plan([spirales[5]]).plan.stylos[0].mouvements.filter((m) => m.trace).every((m) => m.vitesse == null), 'courbe 0 : jamais ralentie');
+  const minis = spirales.map((t) => Math.min(...plan([t]).plan.stylos[0].mouvements.filter((m) => m.trace).map((m) => m.vitesse ?? 50)));
+  minis.slice(1).forEach((v, i) => assert.ok(v >= minis[i], `vitesses les plus basses : ${minis}`));
+  assert.ok(minis[0] < minis[5], `${minis}`);
+  // une courbe hors bornes : celles de StyloTemps (0 → 5 000)
+  const rond = (courbe) => plan([{ ...spirales[0], courbe }]).texte;
+  assert.equal(rond(99999), rond(5000));
+  // attente : G4 P<ms> juste après chaque pose de l'essai, bornée 0 → 500 ; la levée : Z 100 + levée juste après le trait, bornée 1 → 10
+  const trait = (plus) => [{ points: [[20, 20], [20, 28]], ...plus }];
+  assert.match(plan(trait({ attente: 120 })).texte, /^G1 Z99\.90 F1200\nG4 P120\nG1 X20\.00 Y28\.00 F3000$/m);
+  assert.match(plan(trait({ attente: 9999 })).texte, /^G4 P500$/m);
+  assert.doesNotMatch(plan(trait({ attente: 0 })).texte, /^G4 /m);
+  assert.match(plan(trait({ levee: 1.5 })).texte, /^G1 X20\.00 Y28\.00 F3000\nG1 Z101\.50 F1200$/m);
+  assert.match(plan(trait({ levee: 0 })).texte, /^G1 Z101\.00 F1200$/m);
+  assert.match(plan(trait({ levee: 99 })).texte, /^G1 Z110\.00 F1200$/m);
 });
 
 essai('Les ronds, réglages : le schéma du §4 (avancé, deux langues), les valeurs d’origine de chaque type, bornées', () => {
@@ -243,7 +346,7 @@ essai('Durées lisibles : à la seconde sous une minute, à 10 s sous une heure,
 });
 
 /* ---------- La planche des ronds : chaque trait à sa vitesse réelle, sans et avec les réglages de la bille ---------- */
-if (process.env.PLANCHE) {
+if (process.env.PLANCHE && process.env.PLANCHE !== 'non') { // non : aucune planche, comme modele3d
   // vitesse : une teinte, du clair (lent) au foncé (rapide), par paliers de 5 mm/s (rampe séquentielle bleue)
   const RAMPE = ['84b9f3', '6aabf1', '519ced', '338ced', '257de0', '2370cd', '1757ac', '0e3d7e'].map((h) => [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16) / 255));
   const W = 1180, CASE = 380, lignes = [], dessins = [['Rond de 5 mm', [{ points: cercle(70, 80, 2.5), ferme: true }]], ['Rond de 50 mm', [{ points: cercle(70, 80, 25), ferme: true }]],

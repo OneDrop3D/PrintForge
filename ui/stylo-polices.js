@@ -10,7 +10,7 @@
      qui lit aussi « police » ; un id inconnu ou absent : la police d’origine (un texte d’avant ne change pas d’un octet).
    - apercu(id, chaine = son nom, { hauteur = 10 }) → chaîne SVG (traits en currentColor) : le nom d’une police écrit
      dans cette police, pour le menu. Demande StyloFormes (stylo-formes.js), chargé avec ce module.
-   - COURANTES : les familles de l’ordinateur que l’on cherche (Mac, Windows, Linux, lisibles pour les dys).
+   - COURANTES : les familles de l’ordinateur que l’on cherche (Mac, Windows, Linux, Android, lisibles pour les dys).
    - policesOrdinateur(liste = COURANTES) → [famille] : celles installées. PAGE SEULEMENT (mesure dans un canvas).
    - imageTexte(chaine, { famille, graisse = 'normal' | 'bold', italique, hauteur = 10, interligne = 1.6,
      alignement = 'gauche', pxParMm = 10 }) → { w, h, gris: Uint8Array (0 noir, 255 blanc), mmParPx } : le texte
@@ -65,6 +65,8 @@
     'Freestyle Script', 'French Script MT', 'Kristen ITC', 'Curlz MT', 'Jokerman', 'Chiller', 'Blackadder ITC', 'Vladimir Script',
     // Linux
     'DejaVu Sans', 'DejaVu Serif', 'Liberation Sans', 'Liberation Serif', 'Noto Sans', 'Noto Serif', 'Ubuntu', 'Cantarell',
+    // Android (Noto Sans et Noto Serif sont plus haut)
+    'Roboto', 'Roboto Condensed', 'Roboto Mono', 'Noto Sans Mono', 'Droid Sans Mono', 'Cutive Mono', 'Coming Soon', 'Dancing Script', 'Carrois Gothic SC', 'SamsungOne',
     // lisibles pour les dys
     'OpenDyslexic', 'Andika', 'Lexend', 'Atkinson Hyperlegible', 'Luciole',
   ];

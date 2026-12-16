@@ -38,9 +38,18 @@ pub fn stylo_envoyer(app: AppHandle, nom: String, texte: String, imprimer: bool)
     resultat_envoi(imprimante.deposer(&nom, texte.as_bytes(), texte.len() as u64, imprimer)?, &nom, imprimer)
 }
 
-/// Enregistre le fichier stylo à l’endroit choisi (extension .gcode ajoutée s’il le faut).
+/// Enregistre le fichier stylo à l’endroit choisi (extension .gcode ajoutée s’il le faut ; Android : l’adresse
+/// content:// du sélecteur du système, crate::ecrire_adresse).
 #[tauri::command(async)]
-pub fn stylo_enregistrer(chemin: String, texte: String) -> Result<(), String> {
+pub fn stylo_enregistrer(app: AppHandle, chemin: String, texte: String) -> Result<(), String> {
+    if verifier(&texte).is_ok() {
+        if let Some(r) = crate::ecrire_adresse(&app, &chemin, texte.as_bytes()) {
+            return r;
+        }
+    }
+    enregistrer_gcode(chemin, texte) // refuse ce qui n'est pas un fichier stylo
+}
+fn enregistrer_gcode(chemin: String, texte: String) -> Result<(), String> {
     verifier(&texte)?;
     let mut chemin = OsString::from(chemin);
     if !chemin.to_string_lossy().to_lowercase().ends_with(".gcode") {
@@ -49,19 +58,73 @@ pub fn stylo_enregistrer(chemin: String, texte: String) -> Result<(), String> {
     std::fs::write(&chemin, texte).map_err(|e| tr!("Enregistrement impossible : {e}", "Could not save: {e}"))
 }
 
+/// « Envoyer par Prusa Connect » (ordinateur) : le fichier stylo dans Téléchargements, sous un nom encore libre, montré
+/// dans le Finder ou l’Explorateur ; la page ouvre ensuite Prusa Connect. Rend son chemin.
+#[tauri::command(async)]
+pub fn stylo_connect(app: AppHandle, nom: String, texte: String) -> Result<String, String> {
+    verifier(&texte)?;
+    let chemin = creer_libre(&app.path().download_dir().map_err(|e| e.to_string())?, &nom_fichier(&nom)?, texte.as_bytes())
+        .map_err(|e| tr!("Enregistrement impossible dans Téléchargements : {e}", "Could not save to Downloads: {e}"))?;
+    let _ = tauri_plugin_opener::reveal_item_in_dir(&chemin);
+    Ok(chemin.to_string_lossy().into_owned())
+}
+/// Écrit `octets` dans « stylo-x.gcode », ou « stylo-x (2).gcode »… : le premier nom libre, pris d’un coup par le système
+/// (create_new : jamais un fichier de l’utilisateur remplacé, ni un lien suivi, même s’il apparaît entre-temps).
+fn creer_libre(dossier: &Path, nom: &str, octets: &[u8]) -> std::io::Result<PathBuf> {
+    use std::io::Write;
+    let (base, extension) = nom.rsplit_once('.').unwrap_or((nom, "gcode"));
+    for chemin in std::iter::once(dossier.join(nom)).chain((2..1000).map(|n| dossier.join(format!("{base} ({n}).{extension}")))) {
+        match std::fs::OpenOptions::new().write(true).create_new(true).open(&chemin) {
+            Ok(mut f) => return f.write_all(octets).map(|()| chemin),
+            Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => continue,
+            Err(e) => return Err(e),
+        }
+    }
+    Err(std::io::Error::other(tr!("trop de fichiers de ce nom", "too many files with this name")))
+}
+
 /// Un projet de l'onglet Stylo (.pfstylo, JSON écrit par la page) : enregistré à l'endroit choisi.
 /// Rend le chemin écrit (extension .pfstylo ajoutée s'il le faut) : la page le garde pour « Enregistrer » et les récents.
 #[tauri::command(async)]
-pub fn stylo_projet_enregistrer(chemin: String, texte: String) -> Result<String, String> {
-    if !est_projet(&texte) {
+pub fn stylo_projet_enregistrer(app: AppHandle, chemin: String, texte: String) -> Result<String, String> {
+    if est_projet(&texte) {
+        if let Some(r) = crate::ecrire_adresse(&app, &chemin, texte.as_bytes()) {
+            return r.map(|()| chemin); // Android : « Exporter le projet… »
+        }
+    }
+    enregistrer_projet(chemin, &texte) // refuse ce qui n'est pas un projet
+}
+fn enregistrer_projet(chemin: String, texte: &str) -> Result<String, String> {
+    if !est_projet(texte) {
         return Err(tr!("Ce n’est pas un projet de tracé au stylo.", "This is not a pen drawing project."));
     }
     let mut chemin = OsString::from(chemin);
     if !chemin.to_string_lossy().to_lowercase().ends_with(".pfstylo") {
         chemin.push(".pfstylo");
     }
-    ecrire_sur(Path::new(&chemin), &texte).map_err(|e| tr!("Enregistrement impossible : {e}", "Could not save: {e}"))?;
+    ecrire_sur(Path::new(&chemin), texte).map_err(|e| tr!("Enregistrement impossible : {e}", "Could not save: {e}"))?;
     Ok(chemin.to_string_lossy().into_owned())
+}
+
+/// Android : les projets enregistrés dans l’application (le système n’y donne pas de dossier où les ranger), du plus
+/// récent au plus ancien, et leur dossier : la page y enregistre et les montre dans « Mes projets ».
+#[tauri::command(async)]
+pub fn stylo_projets(app: AppHandle) -> Result<Value, String> {
+    let dossier = app.path().app_data_dir().map_err(|e| e.to_string())?.join("projets");
+    std::fs::create_dir_all(&dossier).map_err(|e| e.to_string())?;
+    Ok(json!({ "dossier": dossier, "projets": projets_dans(&dossier) }))
+}
+fn projets_dans(dossier: &Path) -> Vec<String> {
+    let mut liste: Vec<(std::time::SystemTime, PathBuf)> = std::fs::read_dir(dossier)
+        .into_iter()
+        .flatten()
+        .flatten()
+        .map(|e| e.path())
+        .filter(|p| est_pfstylo(p) && p.is_file())
+        .map(|p| (p.metadata().and_then(|m| m.modified()).unwrap_or(std::time::UNIX_EPOCH), p))
+        .collect();
+    liste.sort_by(|a, b| b.0.cmp(&a.0));
+    liste.into_iter().map(|(_, p)| p.to_string_lossy().into_owned()).collect()
 }
 
 /* ---------- Projets : relire, récents, sauvegarde, fermeture retenue, « Ouvrir avec » ---------- */
@@ -250,9 +313,11 @@ pub fn stylo_fermer(app: AppHandle) {
 /// de commande), gardés jusqu'à ce que la page les prenne (stylo_a_ouvrir), même si elle se charge encore.
 static A_OUVRIR: Mutex<Vec<String>> = Mutex::new(Vec::new());
 /// Seulement des fichiers .pfstylo qui existent : la ligne de commande porte aussi des options du système.
+#[cfg(desktop)]
 fn projets_parmi(chemins: impl IntoIterator<Item = PathBuf>) -> Vec<String> {
     chemins.into_iter().filter(|p| est_pfstylo(p) && p.is_file()).map(|p| p.to_string_lossy().into_owned()).collect()
 }
+#[cfg(desktop)]
 pub fn confier(app: &AppHandle, chemins: impl IntoIterator<Item = PathBuf>) {
     let liste = projets_parmi(chemins);
     if liste.is_empty() {
@@ -272,7 +337,10 @@ pub fn stylo_a_ouvrir() -> Vec<String> {
 
 #[cfg(test)]
 mod tests {
-    use super::{nom_fichier, stylo_enregistrer, stylo_projet_enregistrer, verifier};
+    use super::{enregistrer_gcode as stylo_enregistrer, enregistrer_projet, nom_fichier, verifier};
+    fn stylo_projet_enregistrer(chemin: String, texte: String) -> Result<String, String> {
+        enregistrer_projet(chemin, &texte)
+    }
 
     #[test]
     fn deuxieme_demande_de_fermeture_ferme_sans_attendre() {
@@ -337,6 +405,23 @@ mod tests {
     }
 
     #[test]
+    fn connect_ne_remplace_rien() {
+        let dossier = std::env::temp_dir().join(format!("printforge-connect-{}", std::process::id()));
+        std::fs::create_dir_all(&dossier).unwrap();
+        assert_eq!(super::creer_libre(&dossier, "stylo-a.gcode", b"G28").unwrap(), dossier.join("stylo-a.gcode"));
+        std::fs::write(dossier.join("stylo-a (2).gcode"), "x").unwrap();
+        // un lien (même cassé) n'est jamais suivi : il compte comme un nom pris
+        #[cfg(unix)]
+        std::os::unix::fs::symlink(dossier.join("ailleurs.gcode"), dossier.join("stylo-a (3).gcode")).unwrap();
+        let attendu = if cfg!(unix) { "stylo-a (4).gcode" } else { "stylo-a (3).gcode" };
+        assert_eq!(super::creer_libre(&dossier, "stylo-a.gcode", b"M84").unwrap(), dossier.join(attendu));
+        assert_eq!(std::fs::read(dossier.join("stylo-a.gcode")).unwrap(), b"G28", "le premier fichier n'est pas remplacé");
+        assert_eq!(std::fs::read(dossier.join(attendu)).unwrap(), b"M84");
+        assert!(!dossier.join("ailleurs.gcode").exists(), "rien d'écrit au bout du lien");
+        std::fs::remove_dir_all(&dossier).unwrap();
+    }
+
+    #[test]
     fn noms_et_entete() {
         assert_eq!(nom_fichier("Mon dessin (été)").unwrap(), "stylo-Mon_dessin___t__.gcode");
         assert!(nom_fichier("  ").is_err());
@@ -358,6 +443,12 @@ mod tests {
         assert_eq!(std::fs::read_to_string(dossier.join("feuille.pfstylo")).unwrap(), projet);
         assert!(stylo_projet_enregistrer(dossier.join("y").to_string_lossy().into(), "[]".into()).is_err());
         assert!(!dossier.join("x.gcode").exists());
+        // Android, « Mes projets » : seulement les .pfstylo, le plus récent d'abord
+        std::thread::sleep(std::time::Duration::from_millis(20));
+        stylo_projet_enregistrer(dossier.join("recent").to_string_lossy().into(), projet.into()).unwrap();
+        let liste = super::projets_dans(&dossier);
+        assert_eq!(liste.len(), 2, "{liste:?}");
+        assert!(liste[0].ends_with("recent.pfstylo") && liste[1].ends_with("feuille.pfstylo"), "{liste:?}");
         std::fs::remove_dir_all(&dossier).unwrap();
     }
 }

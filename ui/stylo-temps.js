@@ -4,10 +4,11 @@
    leur fichier et leur ligne ; ceux que le code ne donne pas sont marqués « supposé ».
 
    API (des secondes partout)
-   - StyloTemps.minuter(mouvements, { vitesse, trajet, z }, z0) → la durée du stylo. Réécrit la durée de chaque mouvement
-     d'un stylo de StyloGeo.fichier ({ de, a, trace, vitesse? } en X/Y, { z } en Z, { attente } en ms). vitesse, trajet,
-     z : les mm/s du fichier (tracé, stylo levé, pose) ; un segment ralenti porte la sienne ; z0 : le Z du fichier où
-     M2021 laisse la pointe.
+   - StyloTemps.minuter(mouvements, { vitesse, trajet, z, acceleration = 1500 }, z0) → la durée du stylo. Réécrit la durée
+     de chaque mouvement d'un stylo de StyloGeo.fichier ({ de, a, trace, vitesse? } en X/Y, { z } en Z, { attente } en ms).
+     vitesse, trajet, z : les mm/s du fichier (tracé, stylo levé, pose) ; un segment ralenti porte la sienne ; acceleration :
+     celle du M204 du stylo (mm/s²), qu'un mouvement { acceleration } change pour la suite ; z0 : le Z du fichier où M2021
+     laisse la pointe.
    - Les ronds (demande de l'utilisateur pour le stylo à bille, appliqués par StyloGeo.fichier) :
      · StyloTemps.REGLAGES : le schéma (plan §4) des trois réglages d'un stylo, page Stylos, niveau Avancé : courbe
        (mm/s²), coupeTours (°), coupeLongueur (mm) ; parType : la valeur d'origine d'un type de stylo, sinon defaut ;
@@ -34,8 +35,12 @@
   'use strict';
 
   /* ---------- Le planificateur de Marlin, en mode stylo ---------- */
-  const V_XY = 150, V_Z = 20, A_XY = 1500;   // plafonds posés à l'entrée du mode (stylo_od3d.cpp:581-585 ; stylo_math_od3d.hpp:82-84)
-  const A_Z = 1000;                          // M201 Z (Configuration_COREONE.h:530) ; X et Y à 10 000, jamais atteints à 1 500
+  // X et Y : les limites de la machine (M203 et M201, Configuration_COREONE.h:501-549), que le mode stylo ne plafonne plus
+  // depuis le firmware StyloGeo.FIRMWARE_RAPIDE (plan du 15/12, T187) ; Z : 20 mm/s, plafond du mode (vitesse_z, stylo_math_od3d.hpp). A_XY :
+  // l'accélération posée à l'entrée du mode (preparer, stylo_od3d.cpp), celle d'un stylo sans la sienne et celle des trajets
+  // du guide, qui gardent leur vitesse à eux, V_GUIDE (vitesse_xy, stylo_math_od3d.hpp)
+  const V_XY = 350, A_MAX_XY = 10000, V_Z = 20, A_XY = 1500, V_GUIDE = 150;
+  const A_Z = 1000;                          // M201 Z (Configuration_COREONE.h:530)
   const JD = 0.01;                           // déviation de jonction (Configuration_COREONE.h:563)
   const V_MIN = 0.05;                        // MINIMUM_PLANNER_SPEED (Configuration_COREONE_adv.h:290) : un demi-tour s'arrête
   const TAMPON = 31;                         // BLOCK_BUFFER_SIZE 32 (Configuration_COREONE_adv.h:540), dont une case vide
@@ -46,8 +51,11 @@
     if (pic <= v * v) return (2 * Math.sqrt(pic) - v0 - v1) / a;
     return (2 * v - v0 - v1) / a + (l - (2 * v * v - v0 * v0 - v1 * v1) / (2 * a)) / v;
   }
-  // CoreXY : |vx| + |vy| ne dépasse pas le plafond de X (planner.cpp:1491-1499) ; en diagonale, 150 / √2
-  const plafondXY = (ux, uy, v) => Math.min(v, V_XY / (Math.abs(ux) + Math.abs(uy)));
+  // CoreXY : la vitesse est bornée par moteur, |vx| + |vy| sous le M203 X (planner.cpp:1491-1499 : 247 mm/s à 45°) ;
+  // l'accélération par axe cartésien, M201 X et M201 Y (planner.cpp:1605-1626, contrat T187g : à 45°, jusqu'à √2 × M201,
+  // jamais atteint ici puisque le M204 du fichier ne dépasse pas 10 000)
+  const corexy = (ux, uy, x, max) => Math.min(x, max / (Math.abs(ux) + Math.abs(uy)));
+  const parAxe = (ux, uy, a, max) => Math.min(a, max / Math.max(Math.abs(ux), Math.abs(uy)));
   // acos approché de Marlin (planner.cpp:1737-1747) : l'angle dont tourne un segment court presque droit
   const angle = (t) => Math.PI / 2 - (0.032843707 + t * (-1.451838349 + t * (29.66153956 + t * (-131.1123477 + t * (262.8130562 + t * (-242.7199627 + t * 84.31466202))))));
   /** Vitesse² permise à la jonction du bloc p vers le bloc b (déviation de jonction, planner.cpp:1699-1759). */
@@ -61,11 +69,12 @@
     return Math.min(v2, b.v * b.v, p.v * p.v);
   }
 
-  function minuter(mouvements, { vitesse, trajet, z }, z0) {
+  function minuter(mouvements, { vitesse, trajet, z, acceleration = A_XY }, z0) {
     const r = (v) => Math.round(v * 100) / 100, blocs = []; // la machine lit les 2 décimales du fichier
-    let x, y, zc = r(z0), arret = true; // M2021 rend la main tête arrêtée
+    let x, y, zc = r(z0), arret = true, acc = acceleration; // M2021 rend la main tête arrêtée
     for (const m of mouvements) {
       m.duree = 0;
+      if (m.acceleration) { acc = m.acceleration; continue; } // un M204 (essai d'accélération) : pour les blocs d'après
       if (m.attente) { m.duree = m.attente / 1000; arret = true; continue; } // G4 attend la fin des mouvements
       let d;
       if (m.z != null) { d = [0, 0, r(m.z) - zc]; zc = r(m.z); }
@@ -73,7 +82,9 @@
       const l = Math.hypot(...d);
       if (l < 1e-6) continue; // rien à faire : Marlin n'en fait pas un bloc
       const u = d.map((c) => c / l), enZ = m.z != null;
-      blocs.push({ m, l, u, a: enZ ? A_Z : A_XY, v: enZ ? Math.min(z, V_Z) : plafondXY(u[0], u[1], m.trace ? m.vitesse || vitesse : trajet), arret });
+      // Z : l'accélération du M204 aussi, bornée par celle de Z
+      blocs.push({ m, l, u, a: enZ ? Math.min(A_Z, acc) : parAxe(u[0], u[1], acc, A_MAX_XY),
+        v: enZ ? Math.min(z, V_Z) : corexy(u[0], u[1], m.trace ? m.vitesse || vitesse : trajet, V_XY), arret });
       arret = false;
     }
     // vitesses² aux entrées : en arrière (pouvoir freiner, dans ce que le tampon voit), puis en avant (pouvoir accélérer)
@@ -192,7 +203,7 @@
   const MAJ_Y = MAJ_X.map((_, k) => 13.7 + 32.1 * k); // mesh_index_to_ypos (Configuration_COREONE_adv.h:434, Y_BED_SIZE 220)
 
   const enZ = (l) => trapeze(Math.abs(l), 0, 0, V_Z, A_Z);
-  const enXY = (dx, dy) => { const l = Math.hypot(dx, dy); return l && trapeze(l, 0, 0, plafondXY(dx / l, dy / l, V_XY), A_XY); };
+  const enXY = (dx, dy) => { const l = Math.hypot(dx, dy); return l && trapeze(l, 0, 0, corexy(dx / l, dy / l, V_GUIDE, V_XY), A_XY); };
   /** Un trajet du guide (aller, stylo_od3d.cpp:219-225) : Z d'abord s'il monte, puis X/Y, puis Z s'il descend ; attendu. */
   const aller = (de, a) => enZ(a[2] - de[2]) + enXY(a[0] - de[0], a[1] - de[1]) + LATENCE;
   // un mouvement surveillé vers la pointe, arrêt net au contact (stylo_od3d.cpp:373) : la voie se pose 30 ms (hpp:300),

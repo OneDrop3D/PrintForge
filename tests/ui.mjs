@@ -113,7 +113,9 @@ async function ouvrir(scenario, sombre = false) {
   // qui suivent un rechargement, n'est pas une erreur ; au premier chargement, il en reste une.
   let chargements = 0, dernier = 0;
   p.on('request', (r) => { if (r.isNavigationRequest() && r.frame() === p.mainFrame()) { chargements++; dernier = Date.now(); } });
-  const coupure = (t) => chargements > 1 && Date.now() - dernier < 3000 && /^Cannot load \S+\/stylo-[a-z]+\.js due to access control checks\.$/.test(t);
+  // (le serveur de fichiers coupé au milieu d'un chargement par le rechargement : « The network connection was lost »)
+  const coupure = (t) => chargements > 1 && Date.now() - dernier < 3000
+    && (/^Cannot load \S+\/stylo-[a-z0-9]+\.js due to access control checks\.$/.test(t) || t === 'Failed to load resource: The network connection was lost.'); // stylo-3d.js aussi
   p.on('pageerror', (e) => erreurs.push(String(e)));
   p.on('console', (m) => { if (m.type() === 'error' && !coupure(m.text())) erreurs.push(m.text()); });
   await p.addInitScript(pont, { ...BASE, ...scenario });
@@ -600,6 +602,17 @@ try {
   };
   // un rechargement, la sauvegarde écrite avant (comme au changement de langue)
   const recharger = async (p) => { await p.evaluate(() => avantRechargement()); await p.reload(); };
+  // une fenêtre ouverte et posée (son apparition finie) : sous une forte charge, un clic pendant l'apparition se perdait
+  const ouverte = async (p, sel) => { await p.waitForSelector(`${sel}[open]`); await p.locator(sel).evaluate((d) => Promise.all(d.getAnimations().map((a) => a.finished))); };
+  // « Tous les réglages… » jusqu'à ce que les pages soient ouvertes : un clic tombé pendant le changement de panneau (juste
+  // après « Terminé ») se perdait
+  const ouvrirLesReglages = async (p) => {
+    for (let n = 0; n < 3 && await p.locator('#styloPages').isHidden(); n++) {
+      await p.click('#styloToutRegler');
+      await p.waitForFunction(() => !document.querySelector('#styloPages').hidden, null, { timeout: 2000 }).catch(() => {});
+    }
+    assert.ok(await p.locator('#styloPages').isVisible(), 'les pages de réglages ouvertes');
+  };
   // l'atelier : la vue du centre (Préparer ou Aperçu), et les menus de la barre du haut
   const vue = async (p, nom) => { await p.click(`[data-vue-centre="${nom}"]`); await p.waitForTimeout(80); };
   const menu = async (p, ouvrir, choix) => { await p.click(ouvrir); await p.click(choix); };
@@ -846,7 +859,7 @@ try {
     assert.ok(await p.getByLabel('Pression (g) : stylo 1 (Noir)', { exact: true }).isVisible() && await p.getByLabel('Tracé (mm/s) : stylo 1 (Noir)', { exact: true }).isVisible());
     assert.equal(await p.getByLabel('Stylo levé (mm/s)', { exact: true }).count(), 0, 'pas dans le panneau');
     // « Tous les réglages… » : les pages, par-dessus la vue et le panneau ; au niveau Simple, seulement ses pages
-    await p.click('#styloToutRegler');
+    await ouvrirLesReglages(p);
     assert.ok(await p.locator('#styloPages').isVisible() && await p.locator('#styloPanneau').evaluate((e) => {
       const r = e.getBoundingClientRect(), q = document.querySelector('#styloPages').getBoundingClientRect();
       return q.left <= r.left && q.right >= r.right - 1;
@@ -858,7 +871,10 @@ try {
     await p.click('#styloNiveaux [data-niveau="expert"]');
     assert.deepEqual(await pages(), ['Vitesses', 'Chemin', 'Courbes', 'Images', 'Couleurs', 'Texte', 'Modèles 3D', 'Ma trousse', 'Pointe et pression', 'Vitesse', 'Levée et pose', 'Format', 'Marges', 'Limites de l’imprimante']);
     await aller('Limites de l’imprimante');
-    assert.match(await texte(p, '#styloLimites'), /Stylo levé\s+150 mm\/s au plus/);
+    assert.match(await texte(p, '#styloLimites'), /Stylo levé\s+350 mm\/s au plus\s+Tracé\s+350 mm\/s au plus\s+Accélération\s+10\s000 mm\/s² au plus/);
+    const fw = await p.evaluate(() => StyloGeo.FIRMWARE_RAPIDE);
+    assert.match(fw, /^od3d-\d+\.\d+\.\d+\.\d+$/);
+    assert.equal(await texte(p, '#styloLimitesFirmware'), `Au-dessus de 150 mm/s, il faut le firmware ${fw} ou plus récent. En mode silencieux, l’imprimante plafonne à 160 mm/s et 2 500 mm/s².`);
     await aller('Marges');
     assert.ok(await page.getByLabel('Marge du haut (mm)', { exact: true }).isVisible());
     // « montré seulement si » : sans raccord, pas de distance de raccord
@@ -885,8 +901,8 @@ try {
     // un plafond de l'imprimante : refusé, ramené à la borne, et dit
     await leve.fill('999');
     await leve.press('Tab');
-    assert.equal(await leve.inputValue(), '150');
-    assert.equal(await champDe('Stylo levé (mm/s)').locator('.message').innerText(), 'Stylo levé : 150 mm/s au plus, limite de l’imprimante.');
+    assert.equal(await leve.inputValue(), '350');
+    assert.equal(await champDe('Stylo levé (mm/s)').locator('.message').innerText(), 'Stylo levé : 350 mm/s au plus, limite de l’imprimante.');
     // les réglages d'un stylo : lequel, son type ; la pointe fine : 20 g
     await aller('Pointe et pression');
     assert.equal(await p.locator('#styloPagesStylo option:checked').textContent(), '1. Noir');
@@ -944,7 +960,7 @@ try {
     await p.waitForFunction(() => document.querySelectorAll('#styloBilan li').length === 3);
     assert.equal(await p.locator('#styloProfilTrace option:checked').textContent(), 'Lent');
     assert.equal(await p.locator('#styloFavoris').getByLabel('Stylo levé (mm/s)', { exact: true }).inputValue(), '100');
-    await p.click('#styloToutRegler');
+    await ouvrirLesReglages(p);
     assert.equal(await p.getAttribute('#styloNiveaux [data-niveau="expert"]', 'aria-pressed'), 'true', 'niveau gardé');
     await p.selectOption('#styloPageProfilTrace', 'normal');
     assert.equal(await leve.inputValue(), '150');
@@ -965,7 +981,7 @@ try {
     await p.fill('.nom-profil input', 'Mon feutre');
     await p.press('.nom-profil input', 'Enter');
     await aller('Ma trousse');
-    assert.equal(await page.locator('ul.profils').first().locator('li').count(), 6);
+    assert.equal(await page.locator('ul.profils').nth(1).locator('li').count(), 6, 'après les stylos du plateau (P10)');
     assert.match(await page.locator('#styloMesProfils li').first().innerText(), /^Mon feutre\s+Pointe fine · 20 g/);
     await page.getByRole('button', { name: 'Dupliquer Mon feutre' }).click();
     assert.deepEqual(await page.locator('#styloMesProfils li b').allTextContents(), ['Mon feutre', 'Mon feutre (copie)']);
@@ -985,6 +1001,597 @@ try {
     assert.equal(rouvert, g.replace('; reglage_profil_trace = Lent', '; reglage_profil_trace = normal'));
     assert.ok(await q.locator('#styloTrace .modifie').isVisible(), 'sans son profil : « modifié » par rapport à Normal');
     await q.context().close();
+  });
+
+  await essai('Ma trousse (P10) : tester un stylo — bouton, choix du test, feuille de 6 essais dans une bande, envoi, le numéro choisi dans le stylo, Annuler', async () => {
+    const p = await ouvrir({ imprimante_etat: STYLO_FW, stylo_envoyer: { nom: 'stylo-Test_appui_Noir.gcode', lance: true }, stylo_enregistrer: null, dialogue_enregistrer: '/Users/moi/test.gcode' });
+    const page = p.locator('#styloPage'), reglageDe = (g, nom) => (new RegExp(`^; reglage_${nom} = (.*)$`, 'm').exec(g) || [])[1];
+    const essaiEnvoye = async (n) => {
+      await page.locator('.test-stylo .bouton.principal').click();
+      await p.waitForSelector('#styloEnvoi[open]');
+      await p.click('#styloEnvoiConfirmer');
+      await attendreAppel(p, 'stylo_envoyer', n);
+      await p.waitForSelector('.numeros');
+      return (await appels(p, 'stylo_envoyer'))[n - 1];
+    };
+    await importerSvg(p);
+    await p.click('#styloFini');
+    await ouvrirLesReglages(p);
+    await p.locator('#styloPagesListe button', { hasText: 'Ma trousse' }).click();
+    // chaque stylo du plateau a son bouton ; il ouvre le choix du test, sous son stylo, le titre pris par le clavier
+    assert.deepEqual(await page.locator('#styloTrousseStylos > li b').allTextContents(), ['1. Noir', '2. Rouge']);
+    await page.getByRole('button', { name: 'Tester le stylo 1 : Noir' }).click();
+    assert.equal(await texte(p, '#styloTestTitre'), 'Quel test ?');
+    assert.equal(await p.evaluate(() => document.activeElement.id), 'styloTestTitre');
+    assert.equal(await page.locator('#styloTrousseStylos > li').first().locator('.test-stylo').count(), 1);
+    // huit tests : une image, un nom, une ligne
+    assert.deepEqual(await page.locator('.test-carte b').allTextContents(), ['Pointe', 'Appui', 'Vitesse', 'Accélération', 'Ronds', 'Attente', 'Levée', 'Écriture']);
+    assert.equal(await page.locator('.test-carte svg').count(), 8);
+    assert.equal(await page.locator('.test-carte', { hasText: 'Appui' }).locator('span').textContent(), 'Appuyer plus ou moins fort.');
+    // l'appui : 6 essais autour de celui du stylo (0,1 mm), dans la bande choisie (4 dans la zone d'origine)
+    await page.locator('.test-carte', { hasText: 'Appui' }).click();
+    assert.equal(await texte(p, '#styloTestTitre'), 'Appui : 6 essais');
+    assert.match(await texte(p, '.test-feuille'), /De .0,05 mm à 0,2 mm\./);
+    const bande = (k) => page.getByRole('button', { name: `Bande ${k} sur 4` });
+    assert.equal(await page.locator('.bandes .bouton').count(), 4);
+    assert.equal(await bande(1).getAttribute('aria-pressed'), 'true');
+    await bande(2).click();
+    assert.equal(await bande(2).getAttribute('aria-pressed'), 'true');
+    assert.equal(await p.evaluate(() => document.activeElement.getAttribute('aria-label')), 'Bande 2 sur 4');
+    // envoyée par la fenêtre d'envoi des plateaux : un seul stylo, « Test appui Noir »
+    await page.locator('.test-stylo .bouton.principal').click();
+    await p.waitForSelector('#styloEnvoi[open]');
+    assert.equal(await texte(p, '#styloEnvoiTitre'), 'Envoyer la feuille de test');
+    assert.equal(await p.locator('#styloEnvoiFirmware').count(), 0, 'un essai d’appui : pas de ligne sur la vitesse');
+    assert.deepEqual(await p.$$eval('#styloEnvoi .envoi-stylos li', (e) => e.map((x) => x.textContent)), ['1. NoirFeutre fin']);
+    assert.match(await texte(p, '#styloEnvoiCorps'), /Fichier\s+stylo-Test_appui_Noir\.gcode/);
+    await p.click('#styloEnvoiConfirmer');
+    await attendreAppel(p, 'stylo_envoyer');
+    const { nom, texte: g, imprimer } = (await appels(p, 'stylo_envoyer'))[0];
+    assert.deepEqual([nom, imprimer], ['Test appui Noir', true]);
+    assert.equal(g.match(/^M2021 /gm).length, 1);
+    assert.match(g, /^M2021 S1 P1 N"Noir" C"000000" Q80 X[\d.]+ Y[\d.]+$/m);
+    assert.deepEqual([...new Set([...g.matchAll(/^G1 Z(\S+)/gm)].map((m) => m[1]).filter((z) => z < 101))].sort(), ['100.00', '100.05', '99.80', '99.85', '99.90', '99.95']);
+    const z = await p.evaluate(() => StyloGeo.ZONE), [, by0, , by1] = boiteDe(g);
+    assert.ok(by1 <= z.y1 - 40 && by0 >= z.y1 - 80, `2e bande : Y ${by0} → ${by1}`);
+    // « Quel numéro est le plus beau ? » : six gros boutons, l'appui du stylo (le 4) marqué
+    await p.waitForSelector('.numeros');
+    assert.equal(await texte(p, '#styloTestTitre'), 'Quel numéro est le plus beau ?');
+    assert.equal(await texte(p, '#msgPages'), '« stylo-Test_appui_Noir.gcode » est sur l’imprimante : c’est parti.');
+    const numeros = page.locator('.numero');
+    assert.deepEqual(await numeros.locator('b').allTextContents(), ['1', '2', '3', '4', '5', '6']);
+    assert.deepEqual(await page.locator('.numero .actuel').evaluateAll((e) => e.map((x) => x.parentElement.querySelector('b').textContent)), ['4']);
+    assert.equal(await numeros.nth(5).getAttribute('aria-label'), '6 : 0,2 mm');
+    assert.equal(await numeros.nth(3).getAttribute('aria-label'), '4 : 0,1 mm, actuel', 'la valeur actuelle dite au lecteur d’écran (S6)');
+    // le 6 : 0,2 mm dans le stylo, dit avec « Annuler » ; le test se ferme
+    await numeros.nth(5).click();
+    assert.equal(await texte(p, '#msgPages'), 'Appui (Noir) : 0,2 mm. Annuler');
+    assert.equal(await page.locator('.test-stylo').count(), 0);
+    assert.equal(reglageDe(await gcodeEnregistre(p), 'stylo_1_appui_mm'), '0.20');
+    // « Annuler » : l'appui d'avant, et la question revient
+    await p.locator('#msgPages').getByText('Annuler').click();
+    assert.equal(reglageDe(await gcodeEnregistre(p), 'stylo_1_appui_mm'), '0.10');
+    assert.equal(await texte(p, '#styloTestTitre'), 'Quel numéro est le plus beau ?');
+    // « Autre test » alors que la feuille d'appui attend sa réponse : demandé d'abord (C6) ; « Garder » ne change rien
+    await page.getByRole('button', { name: 'Autre test' }).click();
+    assert.equal(await texte(p, '#styloQuestionTitre'), 'Abandonner le test en cours ?');
+    assert.match(await texte(p, '#styloQuestionTexte'), /^La feuille de test de «.Noir.» est tracée et attend votre réponse\.$/);
+    await p.locator('#styloQuestionBoutons').getByText('Garder').click();
+    assert.equal(await texte(p, '#styloTestTitre'), 'Quel numéro est le plus beau ?');
+    await page.getByRole('button', { name: 'Autre test' }).click();
+    await p.locator('#styloQuestionBoutons').getByText('Abandonner').click();
+    // l'écriture : la feuille suivante va d'office dans la bande d'après ; le numéro choisi donne la hauteur des lettres des
+    // prochains textes (page Texte), que le bouton Annuler de la barre défait aussi
+    await page.locator('.test-carte', { hasText: 'Écriture' }).click();
+    assert.equal(await bande(3).getAttribute('aria-pressed'), 'true');
+    assert.equal((await essaiEnvoye(2)).nom, 'Test ecriture Noir');
+    assert.deepEqual(await numeros.locator('span:not(.actuel)').allTextContents(), ['4 mm', '6 mm', '8 mm', '10 mm', '12 mm', '14 mm']);
+    await numeros.nth(1).click();
+    assert.equal(await texte(p, '#msgPages'), 'Hauteur des lettres des prochains textes : 6 mm. Annuler');
+    await p.locator('#styloPagesListe button', { hasText: 'Texte' }).click();
+    const hauteur = page.getByLabel('Hauteur des lettres (mm)', { exact: true });
+    assert.equal(await hauteur.inputValue(), '6');
+    await p.click('#styloAnnuler');
+    assert.equal(await hauteur.inputValue(), '10');
+    // la vitesse (3.4) : six traits sur toute la largeur, de la moitié au triple de celle du stylo ; la question : le plus rapide encore beau
+    await p.locator('#styloPagesListe button', { hasText: 'Ma trousse' }).click();
+    await page.getByRole('button', { name: 'Tester le stylo 1 : Noir' }).click();
+    await page.locator('.test-carte', { hasText: 'Vitesse' }).click();
+    assert.match(await texte(p, '.test-feuille'), /De 25 mm\/s à 150 mm\/s\./);
+    // un essai rapide : seulement les deux bandes du haut (y ≥ 85 mm, B1) ; la bande d'après (4) n'est pas proposée
+    assert.deepEqual(await page.locator('.bandes .bouton').evaluateAll((b) => b.map((x) => [x.disabled, x.getAttribute('aria-pressed')])),
+      [[false, 'true'], [false, 'false'], [true, 'false'], [true, 'false']]);
+    assert.match(await texte(p, '.test-feuille'), /seulement en haut de la feuille, à 85 mm au moins du bas/);
+    assert.equal((await essaiEnvoye(3)).nom, 'Test vitesse Noir');
+    assert.equal(await texte(p, '#styloTestTitre'), 'Quel est le plus rapide encore beau ?');
+    assert.match(await texte(p, '.test-stylo'), /En mode silencieux, l’imprimante plafonne à 160 mm\/s et 2 500 mm\/s² : faites ces essais en mode normal\./, 'S3');
+    assert.deepEqual(await numeros.locator('span:not(.actuel)').allTextContents(), ['25 mm/s', '50 mm/s', '75 mm/s', '100 mm/s', '125 mm/s', '150 mm/s']);
+    await page.getByRole('button', { name: 'Fermer' }).click(); // la feuille attend sa réponse : demandé d'abord (C6)
+    await p.locator('#styloQuestionBoutons').getByText('Abandonner').click();
+    // la pointe : son 2e stylo ; le test fermé, le clavier revient à son bouton
+    await p.locator('#styloPagesListe button', { hasText: 'Ma trousse' }).click();
+    await page.getByRole('button', { name: 'Tester le stylo 2 : Rouge' }).click();
+    await page.locator('.test-carte', { hasText: 'Pointe' }).click();
+    assert.match(await texte(p, '.test-feuille'), /De 0,3 mm à 0,8 mm\./);
+    await page.getByRole('button', { name: 'Fermer' }).click();
+    assert.equal(await page.locator('.test-stylo').count(), 0);
+    assert.equal(await p.evaluate(() => document.activeElement.getAttribute('aria-label')), 'Tester le stylo 2 : Rouge');
+    // les ronds : l'étendue finit par « ne ralentit jamais » (N6)
+    await page.getByRole('button', { name: 'Tester le stylo 2 : Rouge' }).click();
+    await page.locator('.test-carte', { hasText: 'Ronds' }).click();
+    assert.match(await texte(p, '.test-feuille'), /De 100 mm\/s² à 1.600 mm\/s², puis « ne ralentit jamais »\./);
+    await page.getByRole('button', { name: 'Fermer' }).click();
+    await p.context().close();
+  });
+
+  await essai('Ajouter un stylo (3.1) : « Quel stylo ? » — Feutre, Stylo bille (Bic), Autre (les autres types, Mes profils) ; nom et couleur remplis ; « Régler ce stylo maintenant ? » : Plus tard, Oui', async () => {
+    const p = await ouvrir({ imprimante_etat: STYLO_FW });
+    await p.click('#onglet-stylo');
+    // un profil à soi (« Enregistrer sous… » sur le stylo 1) : proposé sous « Autre »
+    await ouvrirLesReglages(p);
+    await p.locator('#styloPagesListe button', { hasText: 'Pointe et pression' }).click();
+    await p.locator('#styloPage .tete-famille .actions').getByText('Enregistrer sous…').click();
+    await p.fill('.nom-profil input', 'Mon feutre bleu');
+    await p.press('.nom-profil input', 'Enter');
+    await p.click('#styloPagesFermer');
+    const dlg = p.locator('#styloNouveau'), cartes = dlg.locator('#styloNouveauBases .test-carte');
+    const noms = () => p.$$eval('#styloListe input[type=text]', (e) => e.map((x) => x.value));
+    await p.click('#styloAjouter');
+    await ouverte(p, '#styloNouveau');
+    assert.ok(await dlg.isVisible());
+    assert.equal(await texte(p, '#styloNouveauTitre'), 'Quel stylo ?');
+    assert.deepEqual(await cartes.locator('b').allTextContents(), ['Feutre', 'Stylo bille (Bic)', 'Autre']);
+    assert.equal(await cartes.locator('svg').count(), 3, 'une image et un libellé');
+    assert.equal(await p.evaluate(() => document.activeElement.textContent.startsWith('Feutre')), true);
+    // nom et couleur : la première couleur libre ; le nom suit la couleur tant qu'on ne l'a pas changé
+    assert.deepEqual([await p.inputValue('#styloNouveauNom'), await p.inputValue('#styloNouveauCouleur')], ['Blanc', '#ffffff']);
+    await p.locator('#styloNouveauCouleur').evaluate((e) => { e.value = '#e53935'; e.dispatchEvent(new Event('input', { bubbles: true })); });
+    assert.equal(await p.inputValue('#styloNouveauNom'), 'Rouge');
+    // « Autre » : Feutre large, Marqueur, Crayon, Pointe fine, puis Mes profils
+    await cartes.filter({ hasText: 'Autre' }).click();
+    assert.equal(await cartes.filter({ hasText: 'Autre' }).getAttribute('aria-expanded'), 'true');
+    assert.deepEqual(await dlg.locator('#styloNouveauAutres').locator('button, p').allTextContents(), ['Feutre large', 'Marqueur', 'Crayon', 'Pointe fine', 'Mes profils', 'Mon feutre bleu']);
+    await capture(p, 'stylo-ajouter-clair-fr');
+    // Stylo bille (Bic) : ajouté, puis la question ; « Plus tard » : où le régler ensuite
+    await cartes.filter({ hasText: 'Stylo bille (Bic)' }).click();
+    assert.ok(await dlg.isHidden());
+    assert.equal(await texte(p, '#styloQuestionTitre'), 'Régler ce stylo maintenant ?');
+    assert.equal(await texte(p, '#styloQuestionTexte'), 'Rouge est ajouté. 2 feuilles de tests à tracer, puis une question par bande : le stylo prend vos réponses. La force du calage dépend du type de stylo choisi : 80 g.');
+    assert.deepEqual(await p.locator('#styloQuestionBoutons button').allTextContents(), ['Oui, tracer les feuilles de réglage', 'Plus tard']);
+    await p.locator('#styloQuestion').evaluate((d) => Promise.all(d.getAnimations().map((a) => a.finished))); // la fenêtre apparue, pour la capture
+    await capture(p, 'stylo-ajouter-question-clair-fr');
+    await ouverte(p, '#styloQuestion');
+    await p.locator('#styloQuestionBoutons').getByText('Plus tard').click();
+    assert.equal(await p.evaluate(() => document.activeElement.id), 'styloAjouter', 'le clavier revient à « Ajouter un stylo » (S6)');
+    assert.deepEqual(await noms(), ['Noir', 'Rouge']);
+    assert.equal(await p.locator('#styloListe .stylo').nth(1).locator('select').inputValue(), 'bille');
+    assert.equal(await p.locator('#styloListe .stylo').nth(1).locator('input[type=color]').inputValue(), '#e53935');
+    assert.equal(await texte(p, '#msgReglages'), 'Stylo « Rouge » ajouté. Pour le régler plus tard : Tous les réglages › Ma trousse › Régler ce stylo.');
+    // Annuler (barre du haut) : le stylo ajouté s'en va
+    await p.click('#styloAnnuler');
+    assert.deepEqual(await noms(), ['Noir']);
+    // un profil à soi, choisi sous « Autre » : ses valeurs ; Échap ferme sans rien ajouter
+    await p.click('#styloAjouter');
+    await ouverte(p, '#styloNouveau');
+    await p.keyboard.press('Escape');
+    assert.ok(await dlg.isHidden());
+    assert.deepEqual(await noms(), ['Noir']);
+    await p.click('#styloAjouter');
+    await ouverte(p, '#styloNouveau');
+    await cartes.filter({ hasText: 'Autre' }).click();
+    await dlg.getByRole('button', { name: 'Mon feutre bleu', exact: true }).click();
+    await ouverte(p, '#styloQuestion');
+    await p.locator('#styloQuestionBoutons').getByText('Plus tard').click();
+    assert.equal(await p.locator('#styloListe .stylo').nth(1).locator('select option:checked').textContent(), 'Mon feutre bleu');
+    await p.click('#styloAnnuler');
+    // « Oui » : les feuilles de réglage du nouveau stylo (3.2), dans Ma trousse
+    await p.click('#styloAjouter');
+    await ouverte(p, '#styloNouveau');
+    await cartes.filter({ hasText: 'Autre' }).click();
+    await dlg.getByRole('button', { name: 'Marqueur', exact: true }).click();
+    await ouverte(p, '#styloQuestion');
+    await p.locator('#styloQuestionBoutons').getByText('Oui, tracer les feuilles de réglage').click();
+    assert.ok(await p.locator('#styloPages').isVisible());
+    assert.equal(await texte(p, '#styloPageTitre'), 'Ma trousse');
+    assert.equal(await texte(p, '#styloTestTitre'), 'Régler Blanc : feuille 1 sur 2');
+    assert.equal(await p.locator('#styloTrousseStylos > li').nth(1).locator('.test-stylo').count(), 1, 'sous le nouveau stylo');
+    await p.context().close();
+  });
+
+  await essai('Régler un stylo (3.2) : deux feuilles de 4 bandes, une question par bande, la 2e feuille tracée avec les réponses de la 1re, « Arrêter là », le profil dans Mes profils, Annuler', async () => {
+    const p = await ouvrir({ imprimante_etat: STYLO_FW, stylo_envoyer: { nom: 'stylo-Reglage_1_Noir.gcode', lance: true }, stylo_enregistrer: null, dialogue_enregistrer: '/Users/moi/r.gcode' });
+    const page = p.locator('#styloPage'), reglageDe = (g, nom) => (new RegExp(`^; reglage_${nom} = (.*)$`, 'm').exec(g) || [])[1];
+    const choisirNumero = async (titre, n) => {
+      assert.equal(await texte(p, '#styloTestTitre'), titre);
+      await page.locator('.numero').nth(n - 1).click();
+    };
+    const envoyerFeuille = async (n) => {
+      await page.locator('.test-stylo .bouton.principal').click();
+      await p.waitForSelector('#styloEnvoi[open]');
+      assert.equal(await texte(p, '#styloEnvoiTitre'), `Envoyer la feuille de réglage ${n} sur 2`);
+      // un essai rapide sur un firmware .48 : une ligne, l'envoi reste permis (C9)
+      assert.equal(await texte(p, '#styloEnvoiFirmware'), 'Ce firmware (9.1.0+18000.OD3D.48) plafonne à 150 mm/s : les essais plus rapides n’iront pas plus vite. Il faut od3d-9.1.0.52 ou plus récent.');
+      await p.click('#styloEnvoiConfirmer');
+      await attendreAppel(p, 'stylo_envoyer', n);
+      await p.waitForSelector('.numeros');
+      return (await appels(p, 'stylo_envoyer'))[n - 1];
+    };
+    await importerSvg(p); // un dessin, pour l'export du fichier du plateau
+    await p.click('#styloFini');
+    await ouvrirLesReglages(p);
+    await p.locator('#styloPagesListe button', { hasText: 'Ma trousse' }).click();
+    // « Régler ce stylo », à côté de « Tester ce stylo » : la feuille 1, ses 4 bandes dans l'ordre, la pression de la base
+    await page.getByRole('button', { name: 'Régler le stylo 1 : Noir' }).click();
+    assert.equal(await texte(p, '#styloTestTitre'), 'Régler Noir : feuille 1 sur 2');
+    assert.equal(await p.evaluate(() => document.activeElement.id), 'styloTestTitre');
+    assert.deepEqual(await page.locator('.reglage-bandes li').allTextContents(), ['Vitesse', 'Appui', 'Pointe', 'Levée'], 'l’essai rapide dans la bande du haut (B1)');
+    assert.match(await texte(p, '.test-stylo'), /La force du calage dépend du type de stylo choisi : 80 g, sans test\./);
+    assert.ok(await page.getByRole('button', { name: 'Arrêter là' }).isHidden(), 'rien à garder encore');
+    await capture(p, 'stylo-reglage-feuille-clair-fr');
+    const un = await envoyerFeuille(1), g1 = un.texte, z = await p.evaluate(() => StyloGeo.ZONE);
+    assert.deepEqual([un.nom, un.imprimer], ['Reglage 1 Noir', true]);
+    assert.equal(g1.match(/^M2021 /gm).length, 1);
+    assert.match(g1, /^M2021 S1 P1 N"Noir" C"000000" Q80 X[\d.]+ Y[\d.]+\nM204 P1500 T1500\nM73 /m);
+    assert.doesNotMatch(g1, /^M20[13] /m, 'ni M203 ni M201 : M2020 les règle (T187d)');
+    assert.ok(g1.endsWith('\nM2022 H1\n'), 'des essais de vitesse et d’accélération : M2022 H1 (T187f)');
+    for (const [, x, y] of g1.matchAll(/^G[01] X(\S+) Y(\S+)/gm)) assert.ok(x >= z.x0 && x <= z.x1 && y >= z.y0 && y <= z.y1, `${x} ${y}`);
+    // les essais de la feuille 1 : 6 vitesses (de 25 à 150 mm/s), 6 appuis, 6 pointes, 6 levées (1 → 3,5 mm) ; pas d'essai
+    // d'accélération : il est sur la feuille 2, à la vitesse choisie ici
+    assert.deepEqual([...new Set([...g1.matchAll(/^G1 Z(\S+)/gm)].map((m) => m[1]).filter((v) => v < 101))].sort(), ['100.00', '100.05', '99.80', '99.85', '99.90', '99.95']);
+    assert.deepEqual([...new Set([...g1.matchAll(/^G1 Z(\S+)/gm)].map((m) => Number(m[1])).filter((v) => v >= 101))].sort((a, c) => a - c), [101, 101.5, 102, 102.5, 103, 103.5]);
+    assert.deepEqual([...new Set([...g1.matchAll(/^M204 P(\d+)/gm)].map((m) => Number(m[1])))], [1500]);
+    // une question par bande, dans l'ordre des bandes, la bande dite ; « Arrêter là » dès la première réponse
+    assert.equal(await texte(p, '.test-stylo .muet >> nth=0'), 'Bande 1 sur 4, depuis le haut de la feuille.');
+    assert.match(await texte(p, '.test-stylo'), /faites ces essais en mode normal/, 'la vitesse : une ligne sur le mode silencieux (S3)');
+    await capture(p, 'stylo-reglage-question-clair-fr');
+    assert.deepEqual(await page.locator('.numero span:not(.actuel)').allTextContents(), ['25 mm/s', '50 mm/s', '75 mm/s', '100 mm/s', '125 mm/s', '150 mm/s']);
+    await choisirNumero('Vitesse : quel est le plus rapide encore beau ?', 4);
+    assert.ok(await page.getByRole('button', { name: 'Arrêter là' }).isVisible());
+    // un double-clic = une seule réponse (C7) : la question d'après s'affiche, pas la suivante
+    assert.equal(await texte(p, '#styloTestTitre'), 'Appui : quel numéro est le plus beau ?');
+    await page.locator('.numero').nth(4).dblclick();
+    assert.equal(await texte(p, '#styloTestTitre'), 'Pointe : quel numéro est le plus beau ?');
+    assert.doesNotMatch(await texte(p, '.test-stylo'), /mode silencieux/, 'pas pour la pointe');
+    await choisirNumero('Pointe : quel numéro est le plus beau ?', 2);
+    await choisirNumero('Levée : quel est le plus bas encore propre ?', 4);
+    // la feuille 2, tracée avec les réponses : appui 0,15 mm (Z 99,85), 100 mm/s (F6000), levée 2,5 mm ; l'accélération en
+    // haut, ses zigzags à 100 mm/s
+    assert.equal(await texte(p, '#styloTestTitre'), 'Régler Noir : feuille 2 sur 2');
+    assert.deepEqual(await page.locator('.reglage-bandes li').allTextContents(), ['Accélération', 'Ronds', 'Attente', 'Écriture']);
+    assert.match(await texte(p, '.test-stylo'), /Tracée avec vos réponses de la feuille d’avant\./);
+    const deux = await envoyerFeuille(2), g2 = deux.texte;
+    assert.equal(deux.nom, 'Reglage 2 Noir');
+    assert.match(g2, /^M2021 S1 P1 N"Noir" C"000000" Q80 X[\d.]+ Y[\d.]+\nM204 P1500 T1500\nM73 /m);
+    assert.deepEqual([...new Set([...g2.matchAll(/^M204 P(\d+)/gm)].map((m) => Number(m[1])))].sort((a, c) => a - c), [1000, 1500, 1600, 2500, 4000, 6300, 10000]);
+    assert.ok(g2.endsWith('\nM2022 H1\n'), 'un essai d’accélération : M2022 H1');
+    assert.doesNotMatch(g2, /^M20[13] /m);
+    assert.deepEqual([...new Set([...g2.matchAll(/^G1 Z(\S+)/gm)].map((m) => m[1]).filter((v) => v < 101))], ['99.85']);
+    assert.match(g2, /^G1 Z102\.50 F1200$/m);
+    assert.match(g2, /^M204 P10000 T10000\nG1 X\S+ Y\S+ F6000$/m, 'le zigzag à 100 mm/s');
+    assert.deepEqual([...new Set([...g2.matchAll(/^G4 P(\d+)$/gm)].map((m) => Number(m[1])))].sort((a, c) => a - c), [25, 50, 100, 200, 400]);
+    await choisirNumero('Accélération : quel est le plus rapide encore beau ?', 5);
+    // les ronds : le 6e ne ralentit jamais (C5), celui du feutre, marqué « actuel »
+    assert.deepEqual((await page.locator('.numero span:not(.actuel)').allTextContents()).map((t) => t.replace(/\s/g, ' ')),
+      ['100 mm/s²', '200 mm/s²', '400 mm/s²', '800 mm/s²', '1 600 mm/s²', 'ne ralentit jamais']);
+    assert.deepEqual(await page.locator('.numero .actuel').evaluateAll((e) => e.map((x) => x.parentElement.querySelector('b').textContent)), ['6']);
+    await choisirNumero('Ronds : quel est le plus rapide encore beau ?', 3);
+    await choisirNumero('Attente : quel numéro est le plus beau ?', 2);
+    assert.equal(await texte(p, '.test-stylo .muet'), 'Bande 4 sur 4, depuis le haut de la feuille.');
+    assert.equal(await texte(p, '#styloTestTitre'), 'Écriture : quel numéro est le plus beau ?');
+    // « Arrêter là » : les 7 réponses dans le stylo, et son profil, sous son nom, dans Mes profils
+    await page.getByRole('button', { name: 'Arrêter là' }).click();
+    assert.equal(await texte(p, '#msgPages'), 'Noir est réglé : 7 réglages sur 8. Profil « Noir » enregistré dans Mes profils. Annuler');
+    assert.equal(await page.locator('.test-stylo').count(), 0);
+    assert.equal(await p.evaluate(() => document.activeElement.getAttribute('aria-label')), 'Régler le stylo 1 : Noir');
+    assert.deepEqual(await page.locator('#styloMesProfils li b').allTextContents(), ['Noir']);
+    await capture(p, 'stylo-reglage-fini-clair-fr');
+    const g = await gcodeEnregistre(p);
+    assert.deepEqual(['appui_mm', 'largeur_pointe_mm', 'vitesse_mm_s', 'acceleration_mm_s2', 'attente_ms', 'levee_mm', 'profil'].map((k) => reglageDe(g, 'stylo_1_' + k)), ['0.15', '0.40', '100', '6300', '25', '2.50', 'Noir']);
+    const profil = JSON.parse(await p.evaluate(() => localStorage.getItem('pf-stylo-profils'))).stylo[0];
+    assert.deepEqual([profil.nom, profil.type, profil.valeurs.courbe, profil.valeurs.acceleration, profil.valeurs.vitesse], ['Noir', 'feutre_fin', 400, 6300, 100]);
+    // Annuler de la barre du haut (Cmd+Z) : tout comme avant, profil compris (S5) ; Rétablir le remet ; l'Annuler du message aussi
+    await p.click('#styloAnnuler');
+    assert.equal(await page.locator('#styloMesProfils li').count(), 0);
+    await p.click('#styloRetablir');
+    assert.deepEqual(await page.locator('#styloMesProfils li b').allTextContents(), ['Noir']);
+    await p.locator('#msgPages').getByText('Annuler').click();
+    assert.equal(await page.locator('#styloMesProfils li').count(), 0);
+    assert.equal(JSON.parse(await p.evaluate(() => localStorage.getItem('pf-stylo-profils'))).stylo.length, 0, 'gardé sans lui');
+    const avant = await gcodeEnregistre(p);
+    assert.deepEqual(['appui_mm', 'vitesse_mm_s', 'acceleration_mm_s2', 'profil'].map((k) => reglageDe(avant, 'stylo_1_' + k)), ['0.10', '50', '1500', 'feutre_fin']);
+    // « Annuler » pendant le réglage : rien ne change
+    await page.getByRole('button', { name: 'Régler le stylo 1 : Noir' }).click();
+    await page.getByRole('button', { name: 'Annuler' }).click();
+    assert.equal(await page.locator('.test-stylo').count(), 0);
+    assert.equal(await gcodeEnregistre(p), avant);
+    await p.context().close();
+  });
+
+  await essai('Réglage en cours (C6) : jamais perdu sans le demander ; « Régler » le reprend ; gardé après un changement de langue et au lancement suivant', async () => {
+    const p = await ouvrir({ imprimante_etat: STYLO_FW, stylo_envoyer: { nom: 'stylo-Reglage_1_Noir.gcode', lance: true } });
+    const page = p.locator('#styloPage'), titre = () => texte(p, '#styloTestTitre');
+    await importerSvg(p);
+    await p.click('#styloFini');
+    await ouvrirLesReglages(p);
+    await p.locator('#styloPagesListe button', { hasText: 'Ma trousse' }).click();
+    await page.getByRole('button', { name: 'Régler le stylo 1 : Noir' }).click();
+    await page.locator('.test-stylo .bouton.principal').click();
+    await p.waitForSelector('#styloEnvoi[open]');
+    await p.click('#styloEnvoiConfirmer');
+    await p.waitForSelector('.numeros');
+    await page.locator('.numero').nth(3).click(); // Vitesse : 100 mm/s
+    await p.waitForFunction(() => document.querySelector('#styloTestTitre')?.textContent.startsWith('Appui'));
+    await page.locator('.numero').nth(4).click(); // Appui : 0,15 mm
+    await p.waitForFunction(() => document.querySelector('#styloTestTitre')?.textContent.startsWith('Pointe'));
+    // « Régler » sur le même stylo : repris là où il en était
+    await page.getByRole('button', { name: 'Régler le stylo 1 : Noir' }).click();
+    assert.equal(await titre(), 'Pointe : quel numéro est le plus beau ?');
+    // « Tester » un autre stylo : demandé d'abord ; « Garder » ne change rien
+    await page.getByRole('button', { name: 'Tester le stylo 2 : Rouge' }).click();
+    await p.waitForSelector('#styloQuestion[open]');
+    assert.equal(await texte(p, '#styloQuestionTitre'), 'Abandonner le test en cours ?');
+    assert.match(await texte(p, '#styloQuestionTexte'), /^Le réglage de «.Noir.» a déjà 2 réponses, et une feuille tracée attend les suivantes\.$/);
+    await p.locator('#styloQuestion').evaluate((d) => Promise.all(d.getAnimations().map((a) => a.finished))); // la fenêtre apparue, pour la capture
+    await capture(p, 'stylo-reglage-abandonner-clair-fr');
+    await p.locator('#styloQuestionBoutons').getByText('Garder').click();
+    assert.equal(await titre(), 'Pointe : quel numéro est le plus beau ?');
+    // un changement de langue : Ma trousse rouverte sur la même question, les réponses gardées
+    await p.click('#langue');
+    await p.waitForFunction(() => document.querySelector('#styloTestTitre')?.textContent === 'Tip: which number looks best?', null, { timeout: 15000 });
+    assert.ok(await page.getByRole('button', { name: 'Stop here' }).isVisible());
+    // le lancement suivant (sauvegarde écrite, sans changement de langue) : une ligne dit où il attend ; Ma trousse le montre
+    await p.evaluate(() => avantRechargement());
+    await p.evaluate(() => sessionStorage.removeItem('pf-stylo-recharge'));
+    await p.reload();
+    await p.locator('#styloQuestion').getByRole('button', { name: 'Resume', exact: true }).click();
+    await p.click('#onglet-stylo');
+    await p.waitForFunction(() => /The setup of “Noir” is waiting for your answers: All settings › My pen case\./.test(document.querySelector('#msgReglages')?.textContent || ''));
+    await ouvrirLesReglages(p);
+    await p.locator('#styloPagesListe button', { hasText: 'My pen case' }).click();
+    assert.equal(await titre(), 'Tip: which number looks best?');
+    // « Arrêter là » garde les 2 réponses ; ensuite, plus rien en cours
+    await page.getByRole('button', { name: 'Stop here' }).click();
+    assert.match(await texte(p, '#msgPages'), /^Noir is set up: 2 settings out of 8\./);
+    assert.equal(await p.evaluate(() => localStorage.getItem('pf-stylo-essai')), '');
+    await p.context().close();
+  });
+
+  await essai('Réglage en cours (N1) : il appartient à son projet — ouvrir un autre projet l’oublie, rien ne va dans le stylo de l’autre', async () => {
+    const B = JSON.stringify({ format: 'pfstylo', version: 2, nom: 'B', plateau: 2, suivant: 5, marges: {}, contenus: {},
+      plateaux: [{ id: 2, nom: '', orientation: 'portrait', objets: [], attribution: {}, stylos: [{ id: 1, nom: 'Bic bleu', couleur: '1E88E5', profil: 'bille', vitesse: 40 }] }] });
+    const p = await ouvrir({ imprimante_etat: STYLO_FW, stylo_envoyer: { nom: 'stylo-Reglage_1_Noir.gcode', lance: true }, dialogue_fichier: '/Users/moi/B.pfstylo', stylo_projet_lire: B });
+    const page = p.locator('#styloPage');
+    await importerSvg(p);
+    await p.click('#styloFini');
+    await ouvrirLesReglages(p);
+    await p.locator('#styloPagesListe button', { hasText: 'Ma trousse' }).click();
+    // projet A : le stylo 1 (Noir, plateau 2 : les numéros de tout projet neuf), une réponse
+    await page.getByRole('button', { name: 'Régler le stylo 1 : Noir' }).click();
+    await page.locator('.test-stylo .bouton.principal').click();
+    await ouverte(p, '#styloEnvoi');
+    await p.click('#styloEnvoiConfirmer');
+    await p.waitForSelector('.numeros');
+    await page.locator('.numero').nth(5).click(); // Vitesse : 150 mm/s
+    await p.waitForFunction(() => document.querySelector('#styloTestTitre')?.textContent.startsWith('Appui'));
+    assert.notEqual(await p.evaluate(() => localStorage.getItem('pf-stylo-essai')), '');
+    // Ouvrir B (sans enregistrer A) : son stylo 1 est un Bic bleu à 40 mm/s ; le réglage de A n'y est pas, rien ne lui est appliqué
+    await menu(p, '#styloMenuProjet', '#styloProjetOuvrir');
+    await ouverte(p, '#styloQuestion');
+    await p.locator('#styloQuestion').getByRole('button', { name: 'Ne pas enregistrer' }).click();
+    await p.waitForFunction(() => document.querySelector('#msgDessin').textContent.includes('est ouvert'));
+    assert.equal(await p.evaluate(() => localStorage.getItem('pf-stylo-essai')), '', 'oublié avec son projet');
+    if (await p.locator('#styloPages').isHidden()) await ouvrirLesReglages(p);
+    await p.locator('#styloPagesListe button', { hasText: 'Ma trousse' }).click();
+    assert.deepEqual(await page.locator('#styloTrousseStylos > li b').allTextContents(), ['1. Bic bleu']);
+    assert.equal(await page.locator('.test-stylo').count(), 0, 'pas de réglage sous le Bic');
+    assert.match(await page.locator('#styloTrousseStylos > li').first().innerText(), /40 mm\/s/);
+    // ni au lancement suivant
+    await recharger(p);
+    await p.click('#onglet-stylo');
+    assert.equal(await texte(p, '#msgReglages'), '');
+    await p.context().close();
+  });
+
+  await essai('Régler un stylo (N5) : une marge du haut de plus de 85 mm fait le réglage sans vitesse ni accélération, et le dit', async () => {
+    const p = await ouvrir({ imprimante_etat: STYLO_FW, stylo_envoyer: { nom: 'stylo-Reglage_1_Noir.gcode', lance: true } });
+    const page = p.locator('#styloPage');
+    await p.click('#onglet-stylo');
+    await ouvrirLesReglages(p);
+    await p.click('#styloNiveaux [data-niveau="expert"]');
+    await p.locator('#styloPagesListe button', { hasText: 'Marges' }).click();
+    await page.getByLabel('Marge du haut (mm)', { exact: true }).fill('90');
+    await p.locator('#styloPagesListe button', { hasText: 'Ma trousse' }).click();
+    await page.getByRole('button', { name: 'Régler le stylo 1 : Noir' }).click();
+    // 90 mm : 2 bandes, aucune assez haute ; les 6 autres tests en 4 feuilles
+    assert.equal(await texte(p, '#styloTestTitre'), 'Régler Noir : feuille 1 sur 4');
+    assert.deepEqual(await page.locator('.reglage-bandes li').allTextContents(), ['Appui', 'Pointe']);
+    assert.equal(await texte(p, '#styloReglageSansRapides'), 'Vitesse et accélération ne sont pas essayées : avec cette marge du haut, aucune bande n’est à 85 mm au moins du bas de la feuille. Une marge du haut de 85 mm au plus les permet.');
+    await page.locator('.test-stylo .bouton.principal').click();
+    await ouverte(p, '#styloEnvoi');
+    await p.click('#styloEnvoiConfirmer');
+    await attendreAppel(p, 'stylo_envoyer');
+    const g = (await appels(p, 'stylo_envoyer'))[0].texte;
+    assert.ok(g.endsWith('\nM2022\n') && !/^M204 P(?!1500 )/m.test(g), 'ni vitesse ni accélération essayées');
+    await p.waitForSelector('.numeros');
+    await page.locator('.numero').nth(2).click();
+    await page.getByRole('button', { name: 'Arrêter là' }).click();
+    assert.match(await texte(p, '#msgPages'), /^Noir est réglé : 1 réglage sur 6\./);
+    await p.context().close();
+  });
+
+  await essai('Réglage en cours (N4) : relu avec toutes ses réponses et rien à tracer, il le dit (pas « Marge du haut trop grande ») et « Arrêter là » les garde', async () => {
+    const p = await ouvrir({ imprimante_etat: STYLO_FW });
+    const page = p.locator('#styloPage');
+    await p.click('#onglet-stylo');
+    await ouvrirLesReglages(p);
+    await p.locator('#styloPagesListe button', { hasText: 'Ma trousse' }).click();
+    await page.getByRole('button', { name: 'Régler le stylo 1 : Noir' }).click();
+    await p.evaluate(() => {
+      const e = JSON.parse(localStorage.getItem('pf-stylo-essai'));
+      e.reglage.reponses = { vitesse: 75, appui: 0.15, largeur: 0.4, levee: 2.5, acceleration: 4000, courbe: 0, attente: 25, ecriture: 8 };
+      localStorage.setItem('pf-stylo-essai', JSON.stringify(e));
+    });
+    await recharger(p);
+    await p.waitForFunction(() => document.querySelector('#styloTestTitre')?.textContent === 'Régler Noir');
+    assert.equal(await texte(p, '.test-stylo .muet'), 'Toutes les réponses sont données : « Arrêter là » les met dans le stylo.');
+    assert.equal(await p.locator('.test-stylo .message.ko').count(), 0);
+    await page.getByRole('button', { name: 'Arrêter là' }).click();
+    assert.match(await texte(p, '#msgPages'), /^Noir est réglé : 8 réglages sur 8\./);
+    await p.context().close();
+  });
+
+  await essai('Réglage en cours (N3) : relu d’une mémoire abîmée, chaque valeur est ramenée dans les bornes de son test', async () => {
+    const p = await ouvrir({ imprimante_etat: STYLO_FW, stylo_envoyer: { nom: 'stylo-Reglage_1_Noir.gcode', lance: true }, stylo_enregistrer: null, dialogue_enregistrer: '/Users/moi/n3.gcode' });
+    const page = p.locator('#styloPage'), reglageDe = (g, nom) => (new RegExp(`^; reglage_${nom} = (.*)$`, 'm').exec(g) || [])[1];
+    await importerSvg(p);
+    await p.click('#styloFini');
+    await ouvrirLesReglages(p);
+    await p.locator('#styloPagesListe button', { hasText: 'Ma trousse' }).click();
+    await page.getByRole('button', { name: 'Régler le stylo 1 : Noir' }).click();
+    await page.locator('.test-stylo .bouton.principal').click();
+    await ouverte(p, '#styloEnvoi');
+    await p.click('#styloEnvoiConfirmer');
+    await p.waitForSelector('.numeros');
+    await page.locator('.numero').nth(3).click(); // Vitesse
+    await p.waitForFunction(() => document.querySelector('#styloTestTitre')?.textContent.startsWith('Appui'));
+    await page.locator('.numero').nth(4).click(); // Appui
+    await p.waitForFunction(() => document.querySelector('#styloTestTitre')?.textContent.startsWith('Pointe'));
+    // la mémoire abîmée : des réponses et des valeurs hors bornes
+    await p.evaluate(() => {
+      const e = JSON.parse(localStorage.getItem('pf-stylo-essai'));
+      Object.assign(e.reglage.reponses, { vitesse: 1e9, appui: -50 });
+      e.reglage.tests[2].valeurs = [-9, 0.4, 0.5, 0.6, 0.7, 99];
+      localStorage.setItem('pf-stylo-essai', JSON.stringify(e));
+    });
+    await recharger(p);
+    await p.waitForFunction(() => document.querySelector('#styloTestTitre')?.textContent.startsWith('Pointe'));
+    assert.deepEqual([await page.locator('.numero').first().getAttribute('aria-label'), await page.locator('.numero').last().getAttribute('aria-label')], ['1 : 0,1 mm', '6 : 5 mm']);
+    await page.getByRole('button', { name: 'Arrêter là' }).click();
+    const g = await gcodeEnregistre(p);
+    assert.deepEqual([reglageDe(g, 'stylo_1_vitesse_mm_s'), reglageDe(g, 'stylo_1_appui_mm')], ['350', '-0.20']);
+    assert.ok(JSON.parse(await p.evaluate(() => localStorage.getItem('pf-stylo-profils'))).stylo[0].valeurs.vitesse <= 350, 'le profil aussi');
+    await p.context().close();
+  });
+
+  await essai('Tester un stylo (S2) : une pointe large et un grand « trait minimal » n’effacent plus les essais ; la feuille part entière', async () => {
+    const p = await ouvrir({ imprimante_etat: STYLO_FW, stylo_envoyer: { nom: 'stylo-Test_appui_Noir.gcode', lance: true } });
+    const page = p.locator('#styloPage'), champ = (nom) => page.getByLabel(nom, { exact: true });
+    await importerSvg(p);
+    await p.click('#styloFini');
+    await ouvrirLesReglages(p);
+    await p.click('#styloNiveaux [data-niveau="expert"]');
+    // pointe de 5 mm et trait minimal de 5 pointes : 25 mm, plus long que tous les traits de l'essai d'appui
+    await p.locator('#styloPagesListe button', { hasText: 'Pointe et pression' }).click();
+    await champ('Largeur de la pointe (mm)').fill('5');
+    await p.locator('#styloPagesListe button', { hasText: 'Chemin' }).click();
+    await champ('Ne pas tracer les traits plus courts que (fois la pointe)').fill('5');
+    await p.locator('#styloPagesListe button', { hasText: 'Ma trousse' }).click();
+    await page.getByRole('button', { name: 'Tester le stylo 1 : Noir' }).click();
+    await page.locator('.test-carte', { hasText: 'Appui' }).click();
+    await page.locator('.test-stylo .bouton.principal').click();
+    await p.waitForSelector('#styloEnvoi[open]');
+    await p.click('#styloEnvoiConfirmer');
+    await attendreAppel(p, 'stylo_envoyer');
+    const g = (await appels(p, 'stylo_envoyer'))[0].texte;
+    assert.equal([...new Set([...g.matchAll(/^G1 Z(\S+)/gm)].map((m) => m[1]).filter((z) => z < 101))].length, 6, 'les six appuis');
+    await p.context().close();
+  });
+
+  await essai('Mes profils (C8) : un réglage dont le nom est déjà pris par un autre profil crée « Noir 2 », jamais deux « Noir »', async () => {
+    const p = await ouvrir({ imprimante_etat: STYLO_FW, stylo_envoyer: { nom: 'stylo-Reglage_1_Noir.gcode', lance: true } });
+    const page = p.locator('#styloPage');
+    await importerSvg(p);
+    await p.click('#styloFini');
+    await ouvrirLesReglages(p);
+    // le stylo 2 (Rouge) enregistré sous le nom « Noir »
+    await p.locator('#styloPagesListe button', { hasText: 'Pointe et pression' }).click();
+    await p.selectOption('#styloPagesStylo', '1');
+    await page.locator('.tete-famille .actions').getByText('Enregistrer sous…').click();
+    await p.fill('.nom-profil input', 'Noir');
+    await p.press('.nom-profil input', 'Enter');
+    // le stylo 1 (Noir) réglé : son profil s'appelle « Noir 2 »
+    await p.locator('#styloPagesListe button', { hasText: 'Ma trousse' }).click();
+    await page.getByRole('button', { name: 'Régler le stylo 1 : Noir' }).click();
+    await page.locator('.test-stylo .bouton.principal').click();
+    await p.waitForSelector('#styloEnvoi[open]');
+    await p.click('#styloEnvoiConfirmer');
+    await p.waitForSelector('.numeros');
+    await page.locator('.numero').nth(3).click();
+    await page.getByRole('button', { name: 'Arrêter là' }).click();
+    assert.match(await texte(p, '#msgPages'), /^Noir est réglé : 1 réglage sur 8\. Profil « Noir 2 » enregistré dans Mes profils\./, 'un seul réglage : au singulier');
+    assert.deepEqual(await page.locator('#styloMesProfils li b').allTextContents(), ['Noir', 'Noir 2']);
+    // le même stylo réglé encore : son profil (« Noir 2 », par l'id qu'il porte) est mis à jour, pas de « Noir 3 » (N2)
+    await page.getByRole('button', { name: 'Régler le stylo 1 : Noir' }).click();
+    await page.locator('.test-stylo .bouton.principal').click();
+    await ouverte(p, '#styloEnvoi');
+    await p.click('#styloEnvoiConfirmer');
+    await attendreAppel(p, 'stylo_envoyer', 2);
+    await p.waitForSelector('.numeros');
+    await page.locator('.numero').nth(5).click();
+    await page.getByRole('button', { name: 'Arrêter là' }).click();
+    assert.match(await texte(p, '#msgPages'), /Profil « Noir 2 » mis à jour dans Mes profils\./);
+    assert.deepEqual(await page.locator('#styloMesProfils li b').allTextContents(), ['Noir', 'Noir 2']);
+    assert.equal(JSON.parse(await p.evaluate(() => localStorage.getItem('pf-stylo-profils'))).stylo[1].valeurs.vitesse, 300, 'le 6e essai autour de 100 mm/s');
+    await p.context().close();
+  });
+
+  await essai('Mes profils (N7) : renommer ou dupliquer un profil ne marque pas le projet « modifié » ; Annuler les défait', async () => {
+    const p = await ouvrir({ imprimante_etat: STYLO_FW, stylo_projet_enregistrer: null, dialogue_enregistrer: '/Users/moi/n7.pfstylo' });
+    const page = p.locator('#styloPage'), modifie = () => p.locator('#styloProjetModifie').isVisible();
+    await p.click('#onglet-stylo');
+    await ouvrirLesReglages(p);
+    await p.locator('#styloPagesListe button', { hasText: 'Pointe et pression' }).click();
+    await page.locator('.tete-famille .actions').getByText('Enregistrer sous…').click();
+    await p.fill('.nom-profil input', 'Mon feutre');
+    await p.press('.nom-profil input', 'Enter');
+    await menu(p, '#styloMenuProjet', '#styloProjetEnregistrer');
+    await attendreAppel(p, 'stylo_projet_enregistrer');
+    await p.waitForFunction(() => document.querySelector('#styloProjetModifie').hidden);
+    await p.locator('#styloPagesListe button', { hasText: 'Ma trousse' }).click();
+    await page.getByRole('button', { name: 'Renommer Mon feutre' }).click();
+    await p.fill('.nom-profil input', 'Mon feutre bleu');
+    await p.press('.nom-profil input', 'Enter');
+    await page.getByRole('button', { name: 'Dupliquer Mon feutre bleu' }).click();
+    assert.deepEqual(await page.locator('#styloMesProfils li b').allTextContents(), ['Mon feutre bleu', 'Mon feutre bleu (copie)']);
+    assert.equal(await modifie(), false, 'le projet n’a pas changé');
+    // Annuler : la copie s'en va, puis l'ancien nom revient
+    await p.click('#styloAnnuler');
+    assert.deepEqual(await page.locator('#styloMesProfils li b').allTextContents(), ['Mon feutre bleu']);
+    await p.click('#styloAnnuler');
+    assert.deepEqual(await page.locator('#styloMesProfils li b').allTextContents(), ['Mon feutre']);
+    assert.equal(await modifie(), false);
+    await p.context().close();
+  });
+
+  await essai('Mes profils (3.5) : un profil de stylo relu après un redémarrage garde ses ronds, son accélération, et sa vitesse de 350 mm/s à l’allure Soigné (C10)', async () => {
+    const p = await ouvrir({ imprimante_etat: STYLO_FW });
+    const page = p.locator('#styloPage'), champ = (nom) => page.getByLabel(nom, { exact: true });
+    const RONDS = [['Accélération dans les courbes (mm/s²)', '450'], ['Couper les ronds après (°)', '720'], ['Couper les traits plus longs que (mm)', '90'], ['Accélération (mm/s²)', '4000']];
+    const ouvrirVitesse = async () => {
+      await p.click('#onglet-stylo');
+      await ouvrirLesReglages(p);
+      await p.click('#styloNiveaux [data-niveau="expert"]');
+      await p.locator('#styloPagesListe button', { hasText: /^Vitesse$/ }).click();
+    };
+    await ouvrirVitesse();
+    // l'allure Soigné (× 0,6), puis 350 mm/s : le profil garde 350 ÷ 0,6 ≈ 583 mm/s à l'allure Normal
+    await p.locator('#styloPagesListe button', { hasText: /^Vitesses$/ }).click();
+    await page.locator('[data-allure="soigne"]').click();
+    await p.locator('#styloPagesListe button', { hasText: /^Vitesse$/ }).click();
+    await champ('Tracé (mm/s)').fill('350');
+    for (const [nom, v] of RONDS) await champ(nom).fill(v);
+    await page.locator('.tete-famille .actions').getByText('Enregistrer sous…').click();
+    await p.fill('.nom-profil input', 'Ma bille');
+    await p.press('.nom-profil input', 'Enter');
+    await recharger(p);
+    await ouvrirVitesse();
+    // le type d'origine, puis le profil relu : ses valeurs à lui, pas celles du Feutre fin
+    await p.selectOption('#styloPageType', 'feutre_fin');
+    assert.deepEqual([await champ(RONDS[0][0]).inputValue(), await champ(RONDS[3][0]).inputValue()], ['0', '1500']);
+    await p.selectOption('#styloPageType', { label: 'Ma bille' });
+    for (const [nom, v] of RONDS) assert.equal(await champ(nom).inputValue(), v, nom);
+    assert.equal(await champ('Tracé (mm/s)').inputValue(), '350', 'pas coupée à 500 ÷ … : 300 mm/s');
+    await p.context().close();
   });
 
   await essai('Atelier (A1) : trois zones à 1 000 px, poignées, replis, Préparer | Aperçu, curseurs, légende, retirer un stylo, profil supprimé, scène, projet', async () => {
@@ -1072,7 +1679,7 @@ try {
     await p.locator('#msgReglages').getByText('Annuler').click();
     assert.equal(await p.locator('#styloListe .stylo').count(), 2);
     // un profil de stylo à soi (enregistré dans les pages) : sa poubelle à côté du type ; supprimé, puis « Annuler »
-    await p.click('#styloToutRegler');
+    await ouvrirLesReglages(p);
     await p.locator('#styloPagesListe button', { hasText: 'Pointe et pression' }).click();
     await p.locator('#styloPage .tete-famille .actions').getByText('Enregistrer sous…').click();
     await p.fill('.nom-profil input', 'Mon feutre');
@@ -1147,6 +1754,20 @@ try {
     const plateauxVus = () => p.$$eval('#styloPlateauxListe .plateau-carte b', (e) => e.map((x) => x.textContent));
     const noeuds = () => p.$$eval('#styloArbre .plateau-noeud .objet-nom', (e) => e.map((x) => x.textContent));
     const noms = () => p.$$eval('#styloObjets .objet-nom', (e) => e.map((x) => x.textContent));
+    // une carte de la bande des plateaux : un calcul qui arrive la refait ; un clic tombé pendant (appui sur l'ancienne carte,
+    // relâché sur la nouvelle) ne choisit rien : redonné, jusqu'à ce que la carte soit la choisie
+    const choisirPlateau = async (k) => {
+      for (let n = 0; n < 3; n++) {
+        await p.click(`#styloPlateauxListe .plateau-carte >> nth=${k}`);
+        if (await p.waitForFunction((i) => document.querySelectorAll('#styloPlateauxListe .plateau-carte')[i]?.getAttribute('aria-current') === 'true', k, { timeout: 2000 }).then(() => true, () => false)) return;
+      }
+      assert.fail(`la carte du plateau ${k + 1} n’a pas été choisie`);
+    };
+    // la liste des objets une fois à jour (un changement de plateau, un déplacement la refont juste après le geste)
+    const attendreNoms = async (attendu) => {
+      await p.waitForFunction((a) => JSON.stringify([...document.querySelectorAll('#styloObjets .objet-nom')].map((x) => x.textContent)) === a, JSON.stringify(attendu), { timeout: 6000 }).catch(() => {});
+      assert.deepEqual(await noms(), attendu);
+    };
     // « + » : un plateau vide, avec les stylos et le tracé du plateau choisi ; il devient le plateau choisi
     await p.click('#styloPlateauPlus');
     assert.deepEqual(await plateauxVus(), ['Plateau 1', 'Plateau 2']);
@@ -1157,8 +1778,8 @@ try {
     await menu(p, '#styloMenuAjouter', '#styloAjoutTexte');
     await p.fill('#styloTexte', 'Merci');
     // retour au plateau 1 par sa carte ; un texte, déplacé vers le plateau 2 par ⋯, puis « Annuler »
-    await p.click('#styloPlateauxListe .plateau-carte >> nth=0');
-    assert.deepEqual(await noms(), ['deux.svg']);
+    await choisirPlateau(0);
+    await attendreNoms(['deux.svg']);
     await menu(p, '#styloMenuAjouter', '#styloAjoutTexte');
     await p.fill('#styloTexte', 'Bonjour');
     await p.click('#styloFini');
@@ -1166,26 +1787,26 @@ try {
     await ligne.hover();
     await ligne.getByLabel(/^Plus d’actions sur/).click();
     await ligne.getByRole('menuitem', { name: 'Déplacer vers « Plateau 2 »' }).click();
-    assert.deepEqual(await noms(), ['deux.svg']);
+    await attendreNoms(['deux.svg']);
     assert.match(await texte(p, '#msgDessin'), /^« Bonjour » est sur « Plateau 2 »\./);
     assert.equal(await p.locator('#styloArbre [data-plateau] .muet').nth(1).textContent(), '2');
     await p.locator('#msgDessin').getByText('Annuler').click();
-    assert.deepEqual(await noms(), ['Bonjour', 'deux.svg']);
+    await attendreNoms(['Bonjour', 'deux.svg']);
     // glissé sur le nœud du plateau 2 dans la scène : il y va
     await p.evaluate(() => {
       const li = document.querySelector('#styloObjets li'), cible = document.querySelectorAll('#styloArbre .plateau-noeud')[1], d = new DataTransfer();
       const ev = (n, e) => e.dispatchEvent(new DragEvent(n, { dataTransfer: d, bubbles: true, cancelable: true }));
       ev('dragstart', li); ev('dragover', cible); ev('drop', cible); ev('dragend', li);
     });
-    assert.deepEqual(await noms(), ['deux.svg']);
+    await attendreNoms(['deux.svg']);
     // copier le dessin (Cmd + C), le coller sur le plateau 2 (Cmd + V) : ses couleurs retrouvent les stylos du plateau
     await p.locator('#styloObjets .objet-nom').first().click();
     await p.focus('#styloFeuille');
     await p.keyboard.press('Meta+c');
-    await p.click('#styloPlateauxListe .plateau-carte >> nth=1');
+    await choisirPlateau(1);
     await p.focus('#styloFeuille');
     await p.keyboard.press('Meta+v');
-    assert.deepEqual(await noms(), ['deux.svg', 'Bonjour', 'Merci']);
+    await attendreNoms(['deux.svg', 'Bonjour', 'Merci']);
     assert.equal(await p.locator('#styloListe .stylo').count(), 2);
     await p.waitForFunction(() => document.querySelectorAll('#styloBilan li').length === 3);
     // renommer le plateau 2 par son ⋯ ; dupliquer, puis supprimer la copie (confirmée : elle n'est pas vide)
@@ -1214,11 +1835,11 @@ try {
     let vu = await bande();
     assert.ok(vu.deborde, 'trois cartes ne tiennent pas à 1 000 px');
     assert.deepEqual([vu.choisieEntiere, vu.plusVisible, vu.fondus], [true, true, ['fondu-g']], JSON.stringify(vu));
-    await p.click('#styloPlateauxListe .plateau-carte >> nth=0');
+    await choisirPlateau(0);
     await p.waitForTimeout(100);
     vu = await bande();
     assert.deepEqual([vu.choisieEntiere, vu.plusVisible, vu.fondus], [true, true, ['fondu-d']], JSON.stringify(vu));
-    await p.click('#styloPlateauxListe .plateau-carte >> nth=2');
+    await choisirPlateau(2);
     await capture(p, 'atelier-plateaux-clair-fr');
     const noeud3 = p.locator('#styloArbre .plateau-noeud').nth(2);
     await noeud3.getByLabel(/^Plus d’actions sur/).click();
@@ -1339,6 +1960,10 @@ try {
     await p.click('#onglet-stylo');
     // deux stylos du plateau : noir et bleu ; une image à deux couleurs franches, rouge et bleue, sur du blanc
     await p.click('#styloAjouter');
+    await ouverte(p, '#styloNouveau');
+    await p.locator('#styloNouveauBases .test-carte').filter({ has: p.locator('b', { hasText: /^Feutre$/ }) }).click();
+    await ouverte(p, '#styloQuestion');
+    await p.locator('#styloQuestionBoutons').getByText('Plus tard').click();
     assert.deepEqual(await p.$$eval('#styloListe input[type=text]', (e) => e.map((x) => x.value)), ['Noir', 'Blanc']);
     await p.locator('#styloListe .stylo').nth(1).locator('input[type=color]').evaluate((e) => { e.value = '#1e88e5'; e.dispatchEvent(new Event('input', { bubbles: true })); });
     const png = Buffer.from(await p.evaluate(() => {
@@ -1570,6 +2195,61 @@ try {
     await q.context().close();
   });
 
+  await essai('Raccourcis du ClickDeck : Cmd/Ctrl + 1 à 5 (onglets) ; Stylo : = − 0 (zoom), T (texte), Entrée (envoyer), aussi depuis un champ ; infobulles', async () => {
+    const p = await ouvrir({ imprimante_etat: STYLO_FW, themes_bibliotheque: { themes: [], categories: [] } });
+    const ouvert = () => p.evaluate(() => ['imprimante', 'firmware', 'envoyer', 'themes', 'stylo'].filter((v) => !document.getElementById(v).hidden));
+    await p.keyboard.press('Meta+Digit2');
+    assert.deepEqual(await ouvert(), ['firmware']);
+    await p.keyboard.press('Control+Digit3'); // Windows et Linux
+    assert.deepEqual(await ouvert(), ['envoyer']);
+    await p.keyboard.press('Meta+Shift+Digit4'); // Maj, que le ClickDeck ajoute pour un chiffre sur un clavier AZERTY
+    assert.deepEqual(await ouvert(), ['themes']);
+    // un clavier AZERTY sans Maj : la touche du 1 donne « & »
+    await p.evaluate(() => document.body.dispatchEvent(new KeyboardEvent('keydown', { key: '&', code: 'Digit1', metaKey: true, bubbles: true })));
+    assert.deepEqual(await ouvert(), ['imprimante']);
+    await p.keyboard.press('Digit5'); // sans Cmd ni Ctrl : rien
+    assert.deepEqual(await ouvert(), ['imprimante']);
+    await p.keyboard.press('Meta+Digit5');
+    assert.deepEqual(await ouvert(), ['stylo']);
+    await importerSvg(p);
+    await p.waitForFunction(() => document.querySelectorAll('#styloBilan li').length === 3);
+    // le zoom, depuis un champ du panneau : la feuille change, puis « Ajuster » la remet telle qu'elle était
+    const feuille = () => p.evaluate(() => document.querySelector('#styloFeuille').toDataURL());
+    const ajustee = await feuille();
+    await p.focus('#styloX');
+    await p.keyboard.press('Meta+Equal');
+    const plus = await feuille();
+    assert.notEqual(plus, ajustee, 'zoom avant');
+    await p.keyboard.press('Meta+Minus');
+    await p.keyboard.press('Meta+Minus');
+    assert.notEqual(await feuille(), plus, 'zoom arrière');
+    await p.keyboard.press('Meta+Digit0');
+    assert.equal(await feuille(), ajustee, 'ajusté');
+    // depuis l'aperçu, le zoom ramène la feuille
+    await vue(p, 'apercu');
+    await p.keyboard.press('Meta+Equal');
+    assert.ok(await p.locator('#styloVuePreparer').isVisible());
+    // Cmd/Ctrl+T : un texte posé et choisi, son champ prêt à écrire
+    await p.keyboard.press('Meta+t');
+    await p.waitForFunction(() => document.querySelectorAll('#styloObjets li').length === 2);
+    assert.equal(await p.evaluate(() => document.activeElement.id), 'styloTexte');
+    // Cmd/Ctrl+Entrée, depuis ce champ : la fenêtre d'envoi de ce plateau ; donné une seconde fois, il ne l'accepte pas
+    await p.keyboard.press('Meta+Enter');
+    await p.waitForSelector('#styloEnvoi[open]');
+    assert.equal(await texte(p, '#styloEnvoiTitre'), 'Envoyer ce plateau');
+    await p.keyboard.press('Meta+Enter');
+    await p.keyboard.press('Meta+Digit1'); // ni d'onglet changé sous la fenêtre
+    await p.waitForTimeout(150);
+    assert.ok(await p.locator('#styloEnvoi').evaluate((d) => d.open));
+    assert.deepEqual(await ouvert(), ['stylo']);
+    await p.click('#styloEnvoiAnnuler');
+    assert.equal((await appels(p, 'stylo_envoyer')).length, 0, 'rien n’est parti');
+    assert.deepEqual(await p.$$eval('[data-vue]', (e) => e.map((b) => b.title)), [1, 2, 3, 4, 5].map((n) => `Cmd/Ctrl + ${n}`));
+    assert.deepEqual(await p.$$eval('#styloAjoutTexte, #styloZoomMoins, #styloZoomPlus, #styloAjuster, #styloEnvoyerPlateau', (e) => e.map((b) => b.title)),
+      ['Cmd/Ctrl + T', 'Cmd/Ctrl + −', 'Cmd/Ctrl + =', 'Cmd/Ctrl + 0', 'Cmd/Ctrl + Entrée']);
+    await p.context().close();
+  });
+
   await essai('Stylo : fichiers piégés arrêtés vite, avec la raison ; le dessin d’avant reste', async () => {
     const p = await ouvrir({ imprimante_etat: STYLO_FW });
     await importerSvg(p);
@@ -1612,7 +2292,7 @@ try {
     await p.waitForFunction(() => document.querySelectorAll('#styloObjets li').length === 2);
     await p.click('#styloFini');
     // toutes les pages de réglages, au niveau Expert, en anglais aussi : chacune lue
-    await p.click('#styloToutRegler');
+    await ouvrirLesReglages(p);
     await p.click('#styloNiveaux [data-niveau="expert"]');
     await p.locator('#styloPagesListe button', { hasText: 'Speed' }).last().click();
     await p.locator('#styloPage').getByLabel('Drawing (mm/s)', { exact: true }).fill('33'); // une flèche de retour, son texte
@@ -1635,6 +2315,17 @@ try {
     assert.equal(francais, null, `texte français restant : ${francais}`);
     assert.deepEqual(await p.$$eval('#styloListe input[type=text]', (e) => e.map((x) => x.value)), ['Black', 'Red']);
     await capture(p, 'stylo-sombre-en');
+    // « Add a pen » (3.1) : en anglais aussi
+    await p.click('#styloAjouter');
+    await ouverte(p, '#styloNouveau');
+    await p.locator('#styloNouveauBases .test-carte', { hasText: 'Other' }).click();
+    const fenetre = await p.evaluate(() => { const d = document.querySelector('#styloNouveau'); return [d.innerText, ...[...d.querySelectorAll('[aria-label]')].map((e) => e.getAttribute('aria-label'))].join('\n'); });
+    assert.equal(fenetre.match(/[éèêàâçùûôîœ«»]|\b(le|la|les|du|des|une?|et|est|stylo|feutre|couleur|nom|autre|annuler)\b/gi), null, fenetre);
+    await capture(p, 'stylo-ajouter-sombre-en');
+    await p.locator('#styloNouveauBases .test-carte', { hasText: 'Ballpoint (Bic)' }).click();
+    assert.equal(await texte(p, '#styloQuestionTitre'), 'Set up this pen now?');
+    await ouverte(p, '#styloQuestion');
+    await p.locator('#styloQuestionBoutons').getByText('Later').click();
     await p.context().close();
   });
 

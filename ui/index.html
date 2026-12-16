@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>OneDrop PrintForge</title>
 <style>
   /* mêmes couleurs que l'application OneDrop3D : plaque sombre, orange de la marque, cartes claires ou sombres */
@@ -20,7 +20,8 @@
     font: 16px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif; -webkit-font-smoothing: antialiased; overflow: hidden; }
   /* Lisibilité (dyslexie, audit PF-06) : texte à 16 px, interligne 1,6, lignes de 65 caractères au plus */
   p, li, .message, .alerte, dl.etat { max-width: 65ch; }
-  header { display: flex; align-items: center; gap: 18px; padding: 10px 16px; background: var(--plaque); }
+  /* zones sûres (encoche, barres du système d'un téléphone) : nulles sur ordinateur */
+  header { display: flex; align-items: center; gap: 18px; padding: max(10px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) 10px max(16px, env(safe-area-inset-left)); background: var(--plaque); }
   .marque { display: flex; align-items: center; gap: 10px; flex: none; color: #fff; }
   .marque img { width: 38px; height: 38px; display: block; }
   .marque b { display: block; font-size: 15px; line-height: 1.2; }
@@ -324,7 +325,8 @@
   .favori-stylo { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0 8px; align-items: center; margin-top: 8px; }
   .favori-stylo > b { font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .favori-stylo .reglages { grid-column: 1 / -1; }
-  .message .annuler { margin-left: 8px; padding: 2px 10px; font-size: 14px; }
+  .message .annuler, .message .message-action { margin-left: 8px; padding: 2px 10px; font-size: 14px; }
+  #styloQuestionTexte, #msgGcode { white-space: pre-line; } /* des étapes, une par ligne */
   /* A4 : les modes de tracé d'une image (grille de petites images), ses couleurs, les palettes */
   .modes { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 6px; margin: 4px 0 8px; }
   .modes .mode { display: grid; justify-items: center; gap: 2px; padding: 6px 4px; font: inherit; font-size: 13px; line-height: 1.2; text-align: center; color: var(--encre);
@@ -438,6 +440,47 @@
   ul.profils li:first-child { border-top: 0; }
   ul.profils li > svg { width: 18px; height: 18px; color: var(--muet); flex: none; }
   ul.profils li > span { display: grid; flex: 1 1 200px; }
+  ul.profils li > .pastille { flex: none; }
+  /* P10 : tester un stylo (Ma trousse) : le choix du test, la feuille, puis le numéro le plus beau */
+  .test-stylo { flex-basis: 100%; margin: 2px 0 4px; padding: 12px 14px 14px; background: var(--bg); border: 1px solid var(--ligne); border-radius: 12px; }
+  .test-stylo h4 { margin: 0 0 10px; font-size: 18px; }
+  .test-stylo h4:focus { outline: none; }
+  .test-stylo .ligne { margin-top: 12px; }
+  .tests { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .test-carte, .numero { display: grid; justify-items: center; align-content: start; gap: 4px; padding: 12px 8px; font: inherit; text-align: center; color: var(--encre);
+    background: var(--carte); border: 1px solid var(--ligne); border-radius: 12px; cursor: pointer; }
+  .test-carte:hover, .test-carte:focus-visible, .numero:hover, .numero:focus-visible { border-color: var(--orange); box-shadow: inset 0 0 0 1px var(--orange); }
+  .test-carte svg { width: 44px; height: 44px; }
+  .test-carte b { font-size: 17px; }
+  .test-carte span { font-size: 16px; }
+  .test-feuille { display: grid; grid-template-columns: 110px minmax(0, 1fr); gap: 16px; align-items: start; }
+  .test-feuille canvas { width: 110px; height: 156px; border-radius: 6px; background: #fff; border: 1px solid var(--ligne); }
+  .test-feuille p { margin: 0 0 6px; }
+  .bandes { display: flex; gap: 6px; }
+  .bandes .bouton { padding: 5px 7px; }
+  .bandes .bouton[aria-pressed="true"] { border-color: var(--orange); box-shadow: inset 0 0 0 1px var(--orange); color: var(--orange-2); }
+  .bandes svg { display: block; width: 20px; height: 28px; }
+  .numeros { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; }
+  .numero { padding: 10px 2px; }
+  .numero b { font-size: 34px; line-height: 1.1; }
+  .numero span { font-size: 16px; color: var(--muet); }
+  /* 3.2 : régler un stylo, les bandes de la feuille ; des cibles de 44 px au doigt */
+  .reglage-bandes { list-style: none; margin: 0 0 8px; padding: 0; display: grid; gap: 6px; }
+  .reglage-bandes li { display: flex; align-items: center; gap: 10px; font-size: 16px; }
+  .reglage-bandes svg { width: 24px; height: 24px; flex: none; }
+  .test-stylo .bouton, #styloTrousseStylos > li > .bouton { min-height: 44px; }
+  /* 3.1 : ajouter un stylo — trois grands choix, puis les autres types ; texte de 16 px, cibles de 44 px */
+  .nouveau-stylo { width: min(540px, calc(100vw - 40px)); }
+  .nouveau-champs { align-items: end; }
+  .nouveau-champs label.champ { flex: 1; margin-top: 4px; font-size: 16px; }
+  .nouveau-champs label.champ:last-child { flex: none; }
+  .nouveau-champs input[type=color] { display: block; width: 72px; height: 44px; padding: 3px; }
+  .nouveau-bases { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 16px; }
+  .nouveau-bases .test-carte[aria-expanded="true"] { border-color: var(--orange); box-shadow: inset 0 0 0 1px var(--orange); }
+  .nouveau-autres { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 10px; }
+  .nouveau-autres .champ-titre { grid-column: 1 / -1; margin: 6px 0 0; font-size: 16px; }
+  .nouveau-autres .bouton, .nouveau-stylo .fenetre-boutons .bouton, #styloQuestion .bouton { min-height: 44px; }
+  .numero .actuel { color: var(--orange-2); font-weight: 650; }
   .groupe-tete { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
   .groupe-tete h3 { margin: 0; }
   .bouton.petit { padding: 4px 10px; font-size: 14px; }
@@ -479,21 +522,122 @@
   .envoi-liste { max-height: 46vh; overflow: auto; }
   .pastille, .liste > div > .pastille { flex: none; min-width: 0; width: 22px; height: 22px; border-radius: 6px; border: 1px solid var(--ligne); }
   [hidden] { display: none !important; }
-  @media (max-width: 860px) { .marque span, #versionApp { display: none; } .selecteur button { font-size: 14px; } }
-  /* fenêtre étroite (720 px au plus étroit) : les cinq onglets tiennent sans déborder */
-  @media (max-width: 860px) { header { gap: 10px; } .selecteur { gap: 3px; } .selecteur button { padding: 6px 7px; } #majVerifier { padding: 7px 8px; } }
+  /* Android : ce qui demande un ordinateur (clé USB, câble du MMU) laisse la place à une ligne qui le dit */
+  .android .ordinateur-seul, html:not(.android) .android-seul { display: none !important; }
+  .android .menu-groupe button span.chemin { display: none; } /* le dossier privé de l'application n'apprend rien */
+  /* Android : l'avis de la touche Retour pendant un envoi, au-dessus des onglets */
+  .avis-retour { position: fixed; z-index: 40; left: 50%; bottom: calc(80px + env(safe-area-inset-bottom)); transform: translateX(-50%); width: max-content;
+    max-width: min(92vw, 440px); margin: 0; padding: 10px 16px; color: #fff; background: var(--plaque); border-radius: 12px; box-shadow: 0 8px 24px rgba(0, 0, 0, .3); }
+  @media (max-width: 999px) { .marque span, #versionApp { display: none; } .selecteur button { font-size: 14px; } }
+  /* fenêtre étroite, pliant ouvert (Z Fold 8 Ultra : 904 px) : les cinq onglets tiennent sans déborder */
+  @media (max-width: 999px) { header { gap: 10px; } .selecteur { gap: 3px; } .selecteur button { padding: 6px 7px; } #majVerifier { padding: 7px 8px; } }
   @media (max-width: 780px) { .marque b { display: none; } }
+
+  /* ---------- Écrans (§4.6) : téléphone sous 600 px (Z Flip, Z Fold fermé), pliant ouvert ou petite tablette de 600 à
+     999 px (Z Fold ouvert), tablette et ordinateur à 1 000 px et plus : la disposition d'origine. Au doigt : cibles de
+     44 px. Pli : API Viewport Segments, en plus, sans en dépendre. ---------- */
+  .selecteur svg { display: none; }
+  .tiroirs { display: none; }
+  @media (pointer: coarse) {
+    .bouton, .selecteur button, #majVerifier, #langue, .menu button, .pages-liste button, .plateau-carte, .objet-nom, .trouves button { min-height: 44px; }
+    .icone { width: 44px; height: 44px; padding: 11px; }
+    .objets li .icone { width: 40px; height: 40px; padding: 10px; }
+    input[type=checkbox], input[type=radio] { width: 22px; height: 22px; }
+    input[type=range] { min-height: 44px; }
+    /* les poignées entre les panneaux : 7 px à l'écran, 27 px sous le doigt */
+    .poignee::after { content: ''; position: absolute; z-index: 3; top: 0; bottom: 0; left: -10px; right: -10px; }
+  }
+  /* pliant ouvert, petite tablette : la feuille et les réglages côte à côte ; la scène reste un rail de 44 px, et
+     dépliée, elle passe par-dessus la feuille au lieu de la pousser */
+  @media (min-width: 600px) and (max-width: 999px) {
+    .atelier { grid-template-columns: 44px 7px minmax(0, 1fr) 7px var(--d, 340px); }
+    .atelier:not(.scene-repliee) #styloScene { position: relative; z-index: 9; width: min(300px, 70vw); box-shadow: 14px 0 30px rgba(0, 0, 0, .22); }
+  }
+  @media (max-width: 599px) {
+    /* les onglets en barre du bas, icône et nom */
+    header { gap: 8px; }
+    .marque div { display: none; }
+    #majVerifier, #langue { font-size: 14px; }
+    body { padding-bottom: calc(66px + env(safe-area-inset-bottom)); }
+    .selecteur { position: fixed; z-index: 20; left: 0; right: 0; bottom: 0; max-width: none; display: flex; gap: 2px; border-radius: 0; background: var(--plaque);
+      padding: 4px max(4px, env(safe-area-inset-right)) max(4px, env(safe-area-inset-bottom)) max(4px, env(safe-area-inset-left)); border-top: 1px solid var(--plaque-2); }
+    .selecteur button { flex: 1 1 auto; min-width: 0; display: grid; justify-items: center; align-content: center; gap: 2px; min-height: 58px; padding: 4px 2px; font-size: 14px; line-height: 1.2; white-space: nowrap; }
+    .selecteur svg { display: block; width: 24px; height: 24px; }
+    /* cartes pleine largeur */
+    .vue { padding: 12px max(10px, env(safe-area-inset-right)) 20px max(10px, env(safe-area-inset-left)); }
+    .carte { padding: 14px 14px; border-radius: 12px; }
+    input[type=text], input[type=search], input[type=password], input[type=number], select { max-width: none; }
+    .tuiles { grid-template-columns: minmax(0, 1fr); }
+    /* l'atelier : la feuille en grand, la barre d'outils défile, la scène et les réglages en tiroirs du bas */
+    .atelier-haut { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+    .atelier { position: relative; grid-template-columns: minmax(0, 1fr); }
+    #stylo.vue, .atelier { overflow: hidden; overflow: clip; }
+    /* le bouton de repli d'un tiroir le ferme : sa flèche pointe vers le bas */
+    #styloScene .repli svg { transform: rotate(-90deg); } #styloPanneau .repli svg { transform: rotate(90deg); }
+    /* les outils en bas de la feuille, qui garde toute la largeur */
+    .outils { top: auto; left: 8px; right: 8px; bottom: 8px; grid-auto-flow: column; justify-content: center; }
+    .outils .outil { width: 60px; }
+    .avis-outil { left: 10px; bottom: 86px; }
+    #styloPlan, .pages { grid-column: 1; }
+    .poignee { display: none; }
+    #styloScene, #styloPanneau { position: absolute; z-index: 9; left: 0; right: 0; bottom: 0; height: min(80%, 680px); grid-column: 1;
+      border-top: 1px solid var(--ligne); border-radius: 16px 16px 0 0; box-shadow: 0 -12px 32px rgba(0, 0, 0, .25);
+      transform: translateY(105%); visibility: hidden; transition: transform .22s ease-out, visibility 0s linear .22s; }
+    .atelier.tiroir-scene #styloScene, .atelier.tiroir-panneau #styloPanneau { transform: none; visibility: visible; transition: transform .22s ease-out; }
+    .tiroirs { display: flex; gap: 8px; padding: 6px 10px; background: var(--carte); border-top: 1px solid var(--ligne); }
+    .tiroirs .bouton { flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; }
+    .tiroirs .bouton[aria-expanded="true"] { border-color: var(--orange); box-shadow: inset 0 0 0 1px var(--orange); }
+    /* les pages de réglages : tout l'écran (la place manque en hauteur) ; le titre et « Fermer » sur une ligne, la liste
+       des pages courte et qui défile, la page dessous */
+    .pages { position: fixed; z-index: 25; inset: 0; border-left: 0;
+      padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+    .pages-haut h2 { flex: 1 1 0; }
+    #styloPagesFermer { order: 1; }
+    .niveaux { order: 2; }
+    .pages-haut .recherche { order: 3; flex: 1 1 100%; }
+    .pages-corps { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
+    .pages-liste { max-height: 24vh; border-right: 0; border-bottom: 1px solid var(--ligne); }
+    .page { padding: 12px 12px 24px; }
+    .page div.champ { grid-template-columns: minmax(0, 1fr) 30px 30px; }
+    .test-feuille, .envoi-plateau { grid-template-columns: minmax(0, 1fr); }
+    .numeros { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .palette-haut { flex-wrap: wrap; }
+  }
+  /* téléphone, pliant, petite fenêtre : le zoom dans la bande des plateaux, à droite (place gardée), pas sur la feuille :
+     il n'y cache plus « Hors d'atteinte du stylo » ni le haut de la zone tracée */
+  @media (max-width: 999px) {
+    #styloVuePreparer .coin { top: auto; bottom: 12px; right: 8px; }
+    .plateaux { padding-right: 176px; }
+  }
+  @media (max-width: 599px) and (prefers-reduced-motion: reduce) { #styloScene, #styloPanneau { transition: none !important; } }
+  /* pli vertical (deux pans côte à côte) : la feuille sur le pan de gauche, les réglages sur celui de droite */
+  @media (horizontal-viewport-segments: 2) {
+    .atelier { grid-template-columns: 44px 0 calc(env(viewport-segment-right 0 0) - 44px) calc(env(viewport-segment-left 1 0) - env(viewport-segment-right 0 0)) minmax(0, 1fr); }
+    .poignee { overflow: hidden; }
+  }
+  /* pli horizontal (à demi plié, comme un portable) : la feuille sur le pan du haut, les commandes sur celui du bas */
+  @media (vertical-viewport-segments: 2) {
+    .atelier { grid-template-columns: 44px minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) calc(100dvh - env(viewport-segment-top 0 1)); }
+    #styloScene { grid-column: 1; grid-row: 1 / 3; } #styloPlan { grid-column: 2; grid-row: 1; } #styloPanneau { grid-column: 2; grid-row: 2; }
+    .poignee { display: none; }
+    .pages { grid-column: 2; grid-row: 1 / 3; }
+    /* le pan du haut est court : la barre d'outils sur une ligne qui défile, les outils en bas de la feuille */
+    .atelier-haut { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+    .outils { top: auto; left: 8px; right: 8px; bottom: 8px; grid-auto-flow: column; justify-content: center; }
+    .outils .outil { width: 60px; }
+    .avis-outil { left: 10px; bottom: 86px; }
+  }
 </style>
 </head>
 <body>
 <header>
   <div class="marque"><img src="icone.png" alt=""><div><b>OneDrop PrintForge</b><span data-en="for Prusa CORE One">pour Prusa CORE One</span></div></div>
   <nav class="selecteur" role="tablist" aria-label="Parties de l’application" data-en-aria-label="App sections">
-    <button role="tab" id="onglet-imprimante" aria-controls="imprimante" data-vue="imprimante" data-en="Printer">Imprimante</button>
-    <button role="tab" id="onglet-firmware" aria-controls="firmware" data-vue="firmware">Firmware</button>
-    <button role="tab" id="onglet-envoyer" aria-controls="envoyer" data-vue="envoyer" data-en="Send">Envoyer</button>
-    <button role="tab" id="onglet-themes" aria-controls="themes" data-vue="themes" data-en="Themes">Thèmes</button>
-    <button role="tab" id="onglet-stylo" aria-controls="stylo" data-vue="stylo" data-en="Pen">Stylo</button>
+    <button role="tab" id="onglet-imprimante" aria-controls="imprimante" data-vue="imprimante" data-icone="onglet-imprimante" title="Cmd/Ctrl + 1" data-en="Printer">Imprimante</button>
+    <button role="tab" id="onglet-firmware" aria-controls="firmware" data-vue="firmware" data-icone="onglet-firmware" title="Cmd/Ctrl + 2">Firmware</button>
+    <button role="tab" id="onglet-envoyer" aria-controls="envoyer" data-vue="envoyer" data-icone="envoyer" title="Cmd/Ctrl + 3" data-en="Send">Envoyer</button>
+    <button role="tab" id="onglet-themes" aria-controls="themes" data-vue="themes" data-icone="onglet-themes" title="Cmd/Ctrl + 4" data-en="Themes">Thèmes</button>
+    <button role="tab" id="onglet-stylo" aria-controls="stylo" data-vue="stylo" data-icone="stylo" title="Cmd/Ctrl + 5" data-en="Pen">Stylo</button>
   </nav>
   <button id="majVerifier" title="Rechercher une mise à jour de l’application" data-en-title="Look for an app update"><span data-en="Updates">Mises à jour</span><span id="versionApp"></span></button>
   <button id="langue" title="Switch to English" data-en-title="Passer en français" data-en="FR">EN</button>
@@ -567,7 +711,8 @@
     <section class="carte">
       <h2 data-en="By USB drive">Par clé USB</h2>
       <p class="muet" data-en="Choose the version, then plug in a USB drive. PrintForge asks before writing anything. Then it downloads the file, checks its checksum, puts it alone at the root of the drive (other .bbf files are removed), and ejects the drive.">Choisissez la version, puis branchez une clé USB. PrintForge vous demande votre accord avant d’écrire. Puis il télécharge le fichier, vérifie son empreinte, le met seul à la racine de la clé (les autres .bbf sont retirés) et éjecte la clé.</p>
-      <div class="ligne"><span id="cle" data-en="Looking for a USB drive…">Recherche d’une clé USB…</span><button class="bouton principal" id="copier" hidden data-en="Copy to this drive">Copier sur cette clé</button></div>
+      <div class="ligne ordinateur-seul"><span id="cle" data-en="Looking for a USB drive…">Recherche d’une clé USB…</span><button class="bouton principal" id="copier" hidden data-en="Copy to this drive">Copier sur cette clé</button></div>
+      <p class="alerte android-seul" data-en="On Android, PrintForge cannot prepare a USB drive: install over the network (below), or prepare the drive from a computer.">Sur Android, PrintForge ne peut pas préparer de clé USB : installez par le réseau (plus bas), ou préparez la clé depuis un ordinateur.</p>
       <p class="message" id="msgCle" role="status"></p>
     </section>
 
@@ -600,9 +745,10 @@
         <li data-en="Choose the version, then “Install on the MMU”. Don’t unplug anything before the end, less than a minute.">Choisissez la version, puis « Installer sur le MMU ». Ne débranchez rien avant la fin, moins d’une minute.</li>
         <li data-en="On CORE One, then touch “Finish” on the printer: the MMU restarts and its new version is shown.">Sur CORE One, touchez ensuite « Terminer » sur l’imprimante : le MMU redémarre et sa nouvelle version s’affiche.</li>
       </ol>
-      <label class="champ">Version<select id="versionMmu"><option data-en="Reading the versions on GitHub…">Lecture des versions sur GitHub…</option></select></label>
-      <div class="ligne"><button class="bouton" id="actualiserMmu" data-en="Refresh the list">Actualiser la liste</button></div>
-      <div class="ligne espace"><span id="mmu" data-en="Looking for the MMU…">Recherche du MMU…</span><button class="bouton principal" id="flasherMmu" hidden data-en="Install on the MMU">Installer sur le MMU</button></div>
+      <p class="alerte android-seul" data-en="The MMU is updated through its USB cable, from a computer only: PrintForge on Android cannot do it.">Le MMU se met à jour par son câble USB, depuis un ordinateur seulement : PrintForge sur Android ne peut pas le faire.</p>
+      <label class="champ ordinateur-seul">Version<select id="versionMmu"><option data-en="Reading the versions on GitHub…">Lecture des versions sur GitHub…</option></select></label>
+      <div class="ligne ordinateur-seul"><button class="bouton" id="actualiserMmu" data-en="Refresh the list">Actualiser la liste</button></div>
+      <div class="ligne espace ordinateur-seul"><span id="mmu" data-en="Looking for the MMU…">Recherche du MMU…</span><button class="bouton principal" id="flasherMmu" hidden data-en="Install on the MMU">Installer sur le MMU</button></div>
       <progress id="progresMmu" max="1" value="0" hidden></progress>
       <p class="message" id="msgMmu" role="status"></p>
     </section>
@@ -626,7 +772,8 @@
       <label class="champ"><span data-en="Full steps per millimetre on the X axis">Pas complets par millimètre de l’axe X</span><input type="number" id="pas" min="0.1" max="10000" step="any" value="6.25" aria-describedby="aidePas"></label>
       <p class="muet" id="aidePas" data-en="6.25 for the CORE One. Tune it by ear: too high, increase the value; too low, decrease it (doubling the value drops one octave and halves the moves).">6,25 pour la CORE One. À régler à l’oreille : trop aigu, augmentez la valeur ; trop grave, diminuez-la (doubler la valeur fait descendre d’une octave et réduit les mouvements de moitié).</p>
       <label class="case"><input type="checkbox" id="jouer" checked><span data-en="Play as soon as it arrives">Jouer dès réception</span></label>
-      <div class="ligne"><button class="bouton principal" id="envoyerMidi" disabled data-en="Convert and send">Convertir et envoyer</button><button class="bouton" id="cleMidi" disabled data-en="Put on a USB drive">Mettre sur une clé USB</button><button class="bouton" id="lancerMidi" hidden data-en="Play now">Jouer maintenant</button></div>
+      <div class="ligne"><button class="bouton principal" id="envoyerMidi" disabled data-en="Convert and send">Convertir et envoyer</button><button class="bouton ordinateur-seul" id="cleMidi" disabled data-en="Put on a USB drive">Mettre sur une clé USB</button><button class="bouton" id="lancerMidi" hidden data-en="Play now">Jouer maintenant</button></div>
+      <p class="muet android-seul" data-en="“Put on a USB drive”: on a computer only.">« Mettre sur une clé USB » : sur ordinateur seulement.</p>
       <p class="message" id="msgMidi" role="status"></p>
     </section>
 
@@ -674,8 +821,9 @@
     <section class="carte">
       <h2 data-en="By USB drive">Par clé USB</h2>
       <p class="muet" data-en="The ticked themes go into the OD3D_THEMES folder of the drive. On the printer: <b>Settings › Display › Theme › Import from the drive</b> (11 files are shown at most).">Les thèmes cochés vont dans le dossier OD3D_THEMES de la clé. Sur l’imprimante : <b>Réglages › Écran › Thème › Importer depuis la clé</b> (11 fichiers sont montrés au plus).</p>
-      <div class="liste" id="cleChoix"></div>
-      <div class="ligne"><span id="cleThemes" data-en="Looking for a USB drive…">Recherche d’une clé USB…</span><button class="bouton principal" id="themesCle" hidden data-en="Put on this drive">Mettre sur cette clé</button></div>
+      <p class="alerte android-seul" data-en="On Android, PrintForge cannot write to a USB drive: send the themes over the network (above), or from a computer.">Sur Android, PrintForge ne peut pas écrire sur une clé USB : envoyez les thèmes par le réseau (plus haut), ou depuis un ordinateur.</p>
+      <div class="liste ordinateur-seul" id="cleChoix"></div>
+      <div class="ligne ordinateur-seul"><span id="cleThemes" data-en="Looking for a USB drive…">Recherche d’une clé USB…</span><button class="bouton principal" id="themesCle" hidden data-en="Put on this drive">Mettre sur cette clé</button></div>
       <p class="message" id="msgCleThemes" role="status"></p>
     </section>
   </div>
@@ -762,6 +910,7 @@
           <hr>
           <button role="menuitem" id="styloMenuExporter" data-icone="exporter" data-en="Export this plate to draw…">Exporter ce plateau à tracer…</button>
           <button role="menuitem" id="styloMenuExporterTous" data-icone="exporter" data-en="Export all plates…">Exporter tous les plateaux…</button>
+          <button role="menuitem" id="styloProjetExporter" data-icone="exporter" hidden data-en="Export the project…">Exporter le projet…</button>
         </div>
       </div>
       <button class="bouton outil" id="styloAnnuler" data-icone="annuler" title="Cmd/Ctrl + Z" data-en="Undo">Annuler</button>
@@ -771,7 +920,7 @@
         <button class="bouton outil principal" id="styloMenuAjouter" data-icone="ajouter" aria-haspopup="menu" aria-expanded="false" aria-controls="styloMenuAjouterListe"><span data-en="Add">Ajouter</span><span class="chevron" aria-hidden="true"></span></button>
         <div class="menu" id="styloMenuAjouterListe" role="menu" hidden>
           <button role="menuitem" id="styloAjoutImage" data-icone="image" data-en="Image (PNG, JPEG, SVG)…">Image (PNG, JPEG, SVG)…</button>
-          <button role="menuitem" id="styloAjoutTexte" data-icone="texte" data-en="Text">Texte</button>
+          <button role="menuitem" id="styloAjoutTexte" data-icone="texte" title="Cmd/Ctrl + T" data-en="Text">Texte</button>
           <button role="menuitem" id="styloAjoutForme" data-icone="forme" data-en="Shape…">Forme…</button>
           <button role="menuitem" id="styloAjoutIcone" data-icone="etoile" data-en="Icon…">Icône…</button>
           <button role="menuitem" id="styloAjout3d" data-icone="cube" data-en="3D model (STL, 3MF)…">Modèle 3D (STL, 3MF)…</button>
@@ -782,6 +931,8 @@
       <button class="bouton outil" id="styloDupliquer" data-icone="dupliquer" title="Cmd/Ctrl + D" data-en="Duplicate">Dupliquer</button>
       <button class="bouton outil" id="styloRetirerObjet" data-icone="supprimer" title="Suppr" data-en-title="Delete" data-en="Delete">Supprimer</button>
       <button class="bouton outil" id="styloCentrer" data-icone="centrer" data-en="Centre">Centrer</button>
+      <!-- au doigt (pas de touche Maj) : chaque objet touché s'ajoute au choix, pour Aligner, Répartir, Grouper -->
+      <button class="bouton outil" id="styloPlusieurs" data-icone="selection" aria-pressed="false" hidden data-en="Choose several">Choisir plusieurs</button>
       <span class="espace"></span>
       <button class="bouton outil" id="styloReglagesTous" data-icone="reglages" data-en="Settings">Réglages</button>
     </div>
@@ -817,9 +968,9 @@
             <canvas id="styloFeuille" tabindex="0" aria-label="La feuille. Cliquez un objet pour le choisir. Flèches : déplacer. Tab : aperçu." data-en-aria-label="The sheet. Click an object to choose it. Arrows: move. Tab: preview."></canvas>
           </div>
           <div class="coin" role="group" aria-label="Zoom" data-en-aria-label="Zoom">
-            <button class="bouton" id="styloZoomMoins" aria-label="Zoom arrière" data-en-aria-label="Zoom out">−</button>
-            <button class="bouton" id="styloZoomPlus" aria-label="Zoom avant" data-en-aria-label="Zoom in">+</button>
-            <button class="bouton" id="styloAjuster" data-en="Fit">Ajuster</button>
+            <button class="bouton" id="styloZoomMoins" aria-label="Zoom arrière" data-en-aria-label="Zoom out" title="Cmd/Ctrl + −">−</button>
+            <button class="bouton" id="styloZoomPlus" aria-label="Zoom avant" data-en-aria-label="Zoom in" title="Cmd/Ctrl + =">+</button>
+            <button class="bouton" id="styloAjuster" title="Cmd/Ctrl + 0" data-en="Fit">Ajuster</button>
           </div>
           <!-- la bande des plateaux ; à droite, sur une ligne, ce qui ne sera pas tracé (sans rien cacher de la feuille, sans
                la faire bouger quand l'avis vient pendant qu'on tire un objet) -->
@@ -839,6 +990,7 @@
               <input type="range" id="styloCouche" min="1" max="1" step="1" value="1" aria-label="Stylos montrés, dans l’ordre du tracé" data-en-aria-label="Pens shown, in drawing order">
             </div>
           </div>
+          <div class="coin"><button class="bouton" id="styloApercuAjuster" hidden data-en="Fit">Ajuster</button></div>
           <details class="legende" id="styloLegende">
             <summary data-en="Legend">Légende</summary>
             <ul id="styloBilan"></ul>
@@ -986,8 +1138,9 @@
               <div class="menu-bloc">
                 <button class="bouton principal" id="styloEnvoyer" data-icone="envoyer" aria-haspopup="menu" aria-expanded="false" aria-controls="styloMenuEnvoyer"><span data-en="Send">Envoyer</span><span class="chevron" aria-hidden="true"></span></button>
                 <div class="menu a-droite" id="styloMenuEnvoyer" role="menu" hidden>
-                  <button role="menuitem" id="styloEnvoyerPlateau" data-icone="envoyer" data-en="Send this plate…">Envoyer ce plateau…</button>
+                  <button role="menuitem" id="styloEnvoyerPlateau" data-icone="envoyer" title="Cmd/Ctrl + Entrée" data-en-title="Cmd/Ctrl + Enter" data-en="Send this plate…">Envoyer ce plateau…</button>
                   <button role="menuitem" id="styloEnvoyerTous" data-icone="envoyer" data-en="Send all plates…">Envoyer tous les plateaux…</button>
+                  <button role="menuitem" id="styloEnvoyerConnect" data-icone="envoyer" data-en="Send through Prusa Connect…">Envoyer par Prusa Connect…</button>
                   <hr>
                   <button role="menuitem" id="styloExporterCe" data-icone="exporter" data-en="Export this plate…">Exporter ce plateau…</button>
                   <button role="menuitem" id="styloExporterTous" data-icone="exporter" data-en="Export all plates…">Exporter tous les plateaux…</button>
@@ -1030,6 +1183,11 @@
         </div>
       </section>
     </div>
+    <!-- téléphone : les deux tiroirs du bas (stylo-atelier.js) -->
+    <div class="tiroirs" role="group" aria-label="Panneaux" data-en-aria-label="Panels">
+      <button class="bouton" id="styloTiroirScene" data-icone="plateau" aria-controls="styloScene" aria-expanded="false" data-en="Scene">Scène</button>
+      <button class="bouton" id="styloTiroirReglages" data-icone="reglages" aria-controls="styloPanneau" aria-expanded="false" data-en="Settings">Réglages</button>
+    </div>
   </div>
 </main>
 
@@ -1043,6 +1201,17 @@
   </div>
   <div class="palette-categories" id="styloPaletteCategories" role="group" aria-label="Catégories" data-en-aria-label="Categories"></div>
   <div class="palette-grille" id="styloPaletteGrille"></div>
+</dialog>
+<!-- Ajouter un stylo (3.1) : sa base (Feutre, Stylo bille, Autre), son nom et sa couleur déjà remplis ; stylo.js pose les choix -->
+<dialog class="fenetre nouveau-stylo" id="styloNouveau" aria-labelledby="styloNouveauTitre">
+  <h2 id="styloNouveauTitre" data-en="Which pen?">Quel stylo ?</h2>
+  <div class="ligne nouveau-champs">
+    <label class="champ"><span data-en="Name">Nom</span><input type="text" id="styloNouveauNom" maxlength="24" autocomplete="off" spellcheck="false"></label>
+    <label class="champ"><span data-en="Colour">Couleur</span><input type="color" id="styloNouveauCouleur"></label>
+  </div>
+  <div class="nouveau-bases" id="styloNouveauBases" role="group" aria-label="Base du réglage" data-en-aria-label="Settings base"></div>
+  <div class="nouveau-autres" id="styloNouveauAutres" role="group" aria-label="Autres stylos" data-en-aria-label="Other pens" hidden></div>
+  <div class="ligne fenetre-boutons"><button class="bouton" id="styloNouveauAnnuler" data-en="Cancel">Annuler</button></div>
 </dialog>
 <!-- une question (« Enregistrer / Ne pas enregistrer / Annuler », « Reprendre ? ») ; ses boutons sont posés par stylo.js -->
 <dialog class="fenetre" id="styloQuestion" aria-labelledby="styloQuestionTitre">
@@ -1062,6 +1231,7 @@
   </div>
 </dialog>
 
+<p class="avis-retour" id="avisRetour" role="status" hidden></p>
 <script src="app.js"></script>
 <script src="od3t.js"></script>
 <script src="themes.js"></script>

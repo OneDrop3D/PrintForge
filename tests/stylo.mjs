@@ -440,31 +440,31 @@ essai('Texte : « Été à Noël », accents posés, largeur attendue', () => {
   proche(Math.max(...droite.flatMap((t) => t.points.map((p) => p[0]))), 100 - 19 + 15, 1e-9);
 });
 
-essai('Profils : bornés, Z et vitesses dans le contrat', () => {
-  assert.deepEqual(G.reglages({ profil: 'personnalise', vitesse: 500, levee: 0, appui: 2, attente: -3 }), { profil: 'personnalise', vitesse: 100, levee: 1, appui: 0.5, attente: 0, largeur: 0.5, trajet: 150, z: 20 });
+essai('Profils : bornés, Z et vitesses dans les limites de la machine (350 mm/s en X et Y, 20 mm/s en Z)', () => {
+  assert.deepEqual(G.reglages({ profil: 'personnalise', vitesse: 500, levee: 0, appui: 2, attente: -3 }), { profil: 'personnalise', vitesse: 350, levee: 1, appui: 0.5, attente: 0, largeur: 0.5, trajet: 150, z: 20, acceleration: 1500 });
   // les valeurs du stylo d'abord (réglages, §10), bornées ; celles qui lui manquent viennent de son type
-  assert.deepEqual(G.reglages({ profil: 'marqueur', vitesse: 1, levee: 9 }), { profil: 'marqueur', ...G.PROFILS.marqueur, vitesse: 5, levee: 9, trajet: 150, z: 20 });
+  assert.deepEqual(G.reglages({ profil: 'marqueur', vitesse: 1, levee: 9 }), { profil: 'marqueur', ...G.PROFILS.marqueur, vitesse: 5, levee: 9, trajet: 150, z: 20, acceleration: 1500 });
   assert.equal(G.reglages({ profil: 'crayon' }).vitesse, G.PROFILS.crayon.vitesse);
   const r = G.fichier({ stylos: [{ nom: 'A"b;c', couleur: '#123456', profil: 'personnalise', vitesse: 999, levee: 99, appui: -9, attente: 9999,
     traits: [{ points: [[10, 10], [20, 20]], ferme: false }, { points: [[30, 30], [40, 30]], ferme: false }] }] });
   assert.match(r.texte, /^M2021 S1 P1 N"Abc" C"123456" X10\.00 Y10\.00$/m);
-  assert.match(r.texte, /^; stylo_1 = Abc ; 123456 ; personnalise ; vitesse 100 ; levee 10\.00 ; appui -0\.20$/m);
+  assert.match(r.texte, /^; stylo_1 = Abc ; 123456 ; personnalise ; vitesse 350 ; levee 10\.00 ; appui -0\.20$/m);
   assert.match(r.texte, /^G4 P500$/m);
   for (const l of r.texte.split('\n')) {
     const z = /^G[01] .*Z([\d.]+)/.exec(l), f = /^G[01] .*F(\d+)/.exec(l);
     if (z) assert.ok(z[1] >= 99.4 && z[1] <= 114, l);
     if (f && /Z/.test(l)) assert.equal(f[1], '1200', l);
-    else if (f) assert.ok(Number(f[1]) <= 9000, l);
+    else if (f) assert.ok(Number(f[1]) <= 21000, l);
   }
-  // vitesses du stylo : stylo levé et pose à lui, le contrat reste le plafond (150 et 20 mm/s)
+  // vitesses du stylo : stylo levé et pose à lui, les limites de la machine restent le plafond (350 et 20 mm/s)
   const v = (s) => G.fichier({ stylos: [{ nom: 'x', couleur: '000000', profil: 'bille', traits: [{ points: [[10, 10], [20, 10]] }], ...s }] }).texte;
   assert.match(v({ trajet: 80, z: 8 }), /^G0 X10\.00 Y10\.00 F4800\nG1 Z99\.75 F480$/m);
-  assert.match(v({ trajet: 999, z: 99 }), /^G0 X10\.00 Y10\.00 F9000\nG1 Z99\.75 F1200$/m);
+  assert.match(v({ trajet: 999, z: 99 }), /^G0 X10\.00 Y10\.00 F21000\nG1 Z99\.75 F1200$/m);
   // les allures : « soigné » plus lent partout, « rapide » plus vite en tracé, jamais au-delà des bornes
   assert.deepEqual(G.allure('soigne', 'feutre_fin'), { vitesse: 30, trajet: 80, z: 8 });
   assert.deepEqual(G.allure('normal', 'feutre_fin'), { vitesse: 50, trajet: 150, z: 20 });
   assert.deepEqual(G.allure('rapide', 'marqueur'), { vitesse: 90, trajet: 150, z: 20 });
-  assert.equal(G.allure('rapide', 'personnalise').vitesse <= 100, true);
+  assert.equal(G.allure('rapide', { vitesse: 300 }).vitesse, 350, 'jamais au-delà de la limite');
   assert.equal(G.dureeSlicer(3723.4), '1h 2m 3s');
   assert.equal(G.dureeSlicer(9), '0m 9s');
   assert.equal(G.fichier({ stylos: [{ nom: 'x', couleur: '000000', profil: 'bille', traits: [] }] }), null);
@@ -474,9 +474,10 @@ essai('Fichier : M73 tous les 5 % de la longueur, X/Y dans la boîte, trajets en
   const traits = Array.from({ length: 40 }, (_, i) => ({ points: [[10, 10 + i * 4], [130, 10 + i * 4]], ferme: false }));
   const { texte, plan } = G.fichier({ stylos: [{ nom: 'Noir', couleur: '000000', profil: 'feutre_fin', traits }] });
   // un M73 de plus juste après chaque M2021 : même P que celui d'avant, R sans le calage fait ; mis à part pour les 5 %
-  assert.ok([...texte.matchAll(/^M73 P(\d+) R(\d+)\nM2021 .*\nM73 P(\d+) R(\d+)$/gm)].every((m) => m[1] === m[3] && Number(m[4]) <= Number(m[2])));
-  assert.equal(texte.match(/^M2021 .*\nM73 /gm).length, texte.match(/^M2021 /gm).length);
-  const pct = [...texte.replace(/^(M2021 .*\n)M73 .*\n/gm, '$1').matchAll(/^M73 P(\d+) R(\d+)$/gm)].map((m) => Number(m[1]));
+  // (le M204 du stylo entre les deux, juste après le M2021 : contrat §1.4)
+  assert.ok([...texte.matchAll(/^M73 P(\d+) R(\d+)\nM2021 .*\nM204 .*\nM73 P(\d+) R(\d+)$/gm)].every((m) => m[1] === m[3] && Number(m[4]) <= Number(m[2])));
+  assert.equal(texte.match(/^M2021 .*\nM204 .*\nM73 /gm).length, texte.match(/^M2021 /gm).length);
+  const pct = [...texte.replace(/^(M2021 .*\nM204 .*\n)M73 .*\n/gm, '$1').matchAll(/^M73 P(\d+) R(\d+)$/gm)].map((m) => Number(m[1]));
   assert.equal(pct[0], 0);
   assert.equal(pct.at(-1), 100);
   assert.ok(pct.length >= 20, `${pct.length} M73`);
@@ -549,6 +550,12 @@ essai('Firmware : publiée à partir de la .48, version d’essai permise avec a
   assert.equal(G.firmwareStylo('8.0.3+12000.OD3D'), 'ancien');
 });
 
+essai('Firmware sans plafond de 150 mm/s (C9) : à partir de FIRMWARE_RAPIDE ; plus ancien : non ; version d’essai sans numéro : on ne sait pas', () => {
+  assert.equal(G.FIRMWARE_RAPIDE, 'od3d-9.1.0.52');
+  assert.deepEqual(['9.1.0+18000.OD3D.48', '9.1.0+18100.OD3D.51', '9.1.0+18200.OD3D.52', '9.1.0+18300.OD3D.60', '9.2.0+19000.OD3D.53'].map(G.firmwareRapide), [false, false, true, true, true]);
+  assert.deepEqual(['9.1.0+17900.OD3D', '9.2.0+19000.OD3D', '', 'OD3D', '6.2.0+8000', '8.0.2-OD3D+11843'].map(G.firmwareRapide), [null, null, false, null, false, false]);
+});
+
 essai('Nom d’un stylo : 23 octets au plus (tampon du firmware), sans couper un caractère', () => {
   const nom = (n) => /^M2021 S1 P1 N"(.*)" C/m.exec(G.fichier({ stylos: [{ nom: n, couleur: '000000', profil: 'bille', traits: [{ points: [[10, 10], [20, 10]] }] }] }).texte)[1];
   assert.equal(nom('Feutre vert foncé épais'), 'Feutre vert foncé épa'); // « i » ferait 24 octets
@@ -589,13 +596,60 @@ essai('Point de calage : M2021 … X Y, le premier point du premier trait de cha
   // chaque fois, le même point que le premier G0 qui suit le M2021, et dans la boîte déclarée (sinon : calage dans la poche)
   for (const t of [texte, bords]) {
     const [, x0, y0, x1, y1] = /^M2020 V1 W148\.00 H210\.00 X([\d.]+) Y([\d.]+) I([\d.]+) J([\d.]+) P\d$/m.exec(t).map(Number);
-    const paires = [...t.matchAll(/^M2021 .* X([\d.]+) Y([\d.]+)\nM73 .*\nG0 X([\d.]+) Y([\d.]+) /gm)];
+    const paires = [...t.matchAll(/^M2021 .* X([\d.]+) Y([\d.]+)\nM204 .*\nM73 .*\nG0 X([\d.]+) Y([\d.]+) /gm)];
     assert.equal(paires.length, t.match(/^M2021 /gm).length);
     for (const [, x, y, gx, gy] of paires) assert.ok(x === gx && y === gy && x >= x0 && x <= x1 && y >= y0 && y <= y1, `${x} ${y} / G0 ${gx} ${gy}`);
   }
   // un stylo dont tous les traits sont trop courts : son M2021 reste, sans X Y (le firmware cale dans la poche)
   assert.deepEqual(seul([{ nom: 'A', couleur: '000000', profil: 'feutre_fin', traits: [{ points: [[10, 10], [10.1, 10]] }] },
     { nom: 'B', couleur: 'E53935', profil: 'bille', traits: [{ points: [[20, 20], [60, 20]] }] }]).match(/^M2021 .*$/gm), ['M2021 S1 P2 N"A" C"000000"', 'M2021 S2 P2 N"B" C"E53935" X20.00 Y20.00']);
+});
+
+essai('Feuille de test (P10) : un trait porte son appui, sa vitesse ou son accélération, bornés comme ceux du stylo ; jamais raccordé à un trait d’une autre valeur ; ronds de la bille ralentis sous la sienne', () => {
+  const fichier = (traits, profil = 'feutre_fin') => G.fichier({ vignettes: false, stylos: [{ nom: 'x', couleur: '000000', profil, traits }] }).texte;
+  // pour chaque trait (par son Y) : le Z où il se pose, les vitesses de son tracé (feutre fin : appui 0,1 → Z 99,90 ; 50 mm/s → F3000)
+  const poses = (g) => {
+    const r = {};
+    let y = null, f = 0;
+    for (const l of g.split('\n')) {
+      let m;
+      if ((m = /^G0 X\S+ Y(\S+) F(\d+)$/.exec(l))) [y, f] = [m[1], Number(m[2])];
+      else if ((m = /^G1 Z(\S+) F(\d+)$/.exec(l))) { f = Number(m[2]); if (Number(m[1]) < 101) r[y] = { z: m[1], f: [] }; }
+      else if ((m = /^G1 X\S+ Y\S+(?: F(\d+))?$/.exec(l))) { if (m[1]) f = Number(m[1]); if (!r[y].f.includes(f)) r[y].f.push(f); }
+    }
+    return r;
+  };
+  const traits = [[10, { appui: 0.2 }], [20, { vitesse: 20 }], [30, {}], [40, { appui: 9 }], [50, { vitesse: 900 }], [60, { appui: -1, vitesse: 1 }]]
+    .map(([y, plus]) => ({ points: [[10, y], [40, y]], ...plus }));
+  assert.deepEqual(poses(fichier(traits)), { '10.00': { z: '99.80', f: [3000] }, '20.00': { z: '99.90', f: [1200] }, '30.00': { z: '99.90', f: [3000] },
+    '40.00': { z: '99.50', f: [3000] }, '50.00': { z: '99.90', f: [21000] }, '60.00': { z: '100.20', f: [300] } });
+  // deux traits bout à bout : raccordés (une seule pose) s'ils ont la même valeur, jamais sinon
+  const bout = (a, b) => (fichier([{ points: [[10, 10], [40, 10]], ...a }, { points: [[40, 10], [70, 10]], ...b }]).match(/^G0 /gm) || []).length;
+  assert.deepEqual([bout({}, {}), bout({ appui: 0.2 }, { appui: 0.2 }), bout({ appui: 0.2 }, { appui: 0.25 }), bout({ vitesse: 30 }, {}), bout({}, { appui: 0.1 })], [1, 1, 2, 2, 2]);
+  // une accélération (3.4) : son M204 juste après la pose du trait, avant son tracé ; celle du stylo rendue juste après son
+  // dernier segment, avant la levée et le trajet (S1) ;
+  // bornée comme celle du stylo (500 → 10 000) ; jamais raccordé à un trait d'une autre accélération
+  const acc = fichier([{ points: [[10, 10], [40, 10]], acceleration: 4000 }, { points: [[10, 20], [40, 20]] }, { points: [[10, 30], [40, 30]], acceleration: 99999 },
+    { points: [[10, 40], [40, 40]], acceleration: 1 }]);
+  assert.deepEqual(acc.match(/^M204 .*$/gm), ['M204 P1500 T1500', 'M204 P4000 T4000', 'M204 P1500 T1500', 'M204 P10000 T10000', 'M204 P1500 T1500', 'M204 P500 T500', 'M204 P1500 T1500']);
+  assert.match(acc, /^G1 Z99\.90 F1200\nM204 P4000 T4000\nG1 X40\.00 Y10\.00 F3000\nM204 P1500 T1500\nG1 Z102\.00 F1200$/m);
+  assert.deepEqual([bout({ acceleration: 4000 }, { acceleration: 4000 }), bout({ acceleration: 4000 }, {})], [1, 2]);
+  // une levée ou une attente : jamais raccordé, même au trait suivant du même essai (C3)
+  assert.deepEqual([bout({ levee: 3 }, { levee: 3 }), bout({ attente: 50 }, { attente: 50 })], [2, 2]);
+  // marqueur (pointe 2 mm), marges des bords de 40 mm : 4 petits traits par essai de levée, chacun levé à la sienne
+  const zone = G.zoneDe({ bords: 40 }), levee = G.feuilleTest('levee', 2, { zone }), lev = G.fichier({ vignettes: false, marges: { bords: 40 },
+    stylos: [{ nom: 'x', couleur: '000000', profil: 'marqueur', ...G.PROFILS.marqueur, levee: 2, traits: levee.traits }] }).texte;
+  assert.equal([...lev.matchAll(/^G1 Z(\S+) F1200$/gm)].filter((m) => levee.valeurs.map((v) => (100 + v).toFixed(2)).includes(m[1]) && Number(m[1]) !== 102).length,
+    4 * 5, 'les essais à une autre levée que celle du stylo : 4 levées chacun');
+  // la bille ralentit dans les ronds (300 mm/s² : 30 mm/s sur un rond de 4 mm de rayon) et coupe ceux de plus d'un tour : la
+  // vitesse d'un essai reste le plafond, et chaque morceau garde son appui
+  const rond = (n, plus) => [{ points: Array.from({ length: 24 * n + 1 }, (_, k) => [74 + 10 * Math.cos(k * Math.PI / 12), 100 + 10 * Math.sin(k * Math.PI / 12)]), ...plus }];
+  const deuxTours = fichier(rond(2, { appui: 0.4, vitesse: 20 }), 'bille'), zs = [...deuxTours.matchAll(/^G1 Z(\S+)/gm)].map((m) => Number(m[1])).filter((z) => z < 101);
+  assert.ok(zs.length >= 2 && zs.every((z) => z === 99.6), `chaque morceau à son appui : ${zs}`);
+  assert.deepEqual([...new Set([...deuxTours.matchAll(/^G1 X\S+ Y\S+ F(\d+)$/gm)].map((m) => m[1]))], [], 'tout à 20 mm/s (F1200, celle de la pose)');
+  const viteDansLeRond = poses(fichier([...rond(1, { vitesse: 80 }), { points: [[10, 20], [60, 20]], vitesse: 80 }], 'bille'));
+  assert.deepEqual(viteDansLeRond['20.00'].f, [4800], 'un trait droit à la vitesse de l’essai');
+  assert.ok(Object.entries(viteDansLeRond).filter(([y]) => y !== '20.00').every(([, p]) => Math.max(...p.f) < 4800), 'le rond ralenti, comme ceux du stylo');
 });
 
 /* ---------- Réglages (§10) : chacun change le fichier comme prévu, bornes comprises ---------- */
@@ -613,10 +667,11 @@ essai('Point de calage : M2021 … X Y, le premier point du premier trait de cha
     // la vitesse de tracé suit l'allure et le type de stylo, ou les valeurs d'un profil à lui
     assert.equal(G.allure('soigne', { vitesse: 40 }).vitesse, 24);
   });
-  essai('Réglage vitesse stylo levé : G0 … F, 10 → 150 mm/s (150 : limite de l’imprimante), pour tous les stylos', () => {
+  essai('Réglage vitesse stylo levé : G0 … F, 10 → 350 mm/s (350 : limite de l’imprimante), pour tous les stylos', () => {
     assert.match(f({ trajet: 80 }), /^G0 X20\.00 Y20\.00 F4800$/m);
     assert.match(f({ trajet: 80 }, { trajet: 120 }), /F4800$/m, 'le réglage du tracé passe avant celui du stylo');
-    assert.deepEqual([borne('trajet', 999), borne('trajet', 1)], [150, 10]);
+    assert.match(f({ trajet: 300 }), /^G0 X20\.00 Y20\.00 F18000$/m, 'au-delà des 150 d’avant');
+    assert.deepEqual([borne('trajet', 999), borne('trajet', 1)], [350, 10]);
     assert.equal(G.PLAFONDS.trajet, 'max');
     assert.equal(reglage(f({ trajet: 80 }), 'stylo_1_vitesse_stylo_leve_mm_s'), '80');
   });
@@ -690,15 +745,46 @@ essai('Point de calage : M2021 … X Y, le premier point du premier trait de cha
     assert.match(resultat.texte, /^M2020 V1 W148\.00 H210\.00 X20\.00 Y100\.00 I128\.00 J100\.00 P1$/m);
     assert.equal(reglage(resultat.texte, 'marge_bords_mm'), '20.00');
   });
-  essai('Réglages d’un stylo : vitesse de tracé 5 → 100 mm/s (100 : limite de l’imprimante), levée, appui, attente, largeur de la pointe', () => {
-    assert.deepEqual(['vitesse', 'levee', 'appui', 'attente', 'largeur'].map((k) => G.reglages({ profil: 'bille', [k]: 1e6 })[k]), [100, 10, 0.5, 500, 5]);
-    assert.deepEqual(['vitesse', 'levee', 'appui', 'attente', 'largeur'].map((k) => G.reglages({ profil: 'bille', [k]: -1e6 })[k]), [5, 1, -0.2, 0, 0.1]);
+  essai('Réglages d’un stylo : vitesse de tracé 5 → 350 mm/s et accélération 500 → 10 000 mm/s² (limites de l’imprimante), levée, appui, attente, largeur de la pointe', () => {
+    const CLES = ['vitesse', 'levee', 'appui', 'attente', 'largeur', 'acceleration'];
+    assert.deepEqual(CLES.map((k) => G.reglages({ profil: 'bille', [k]: 1e6 })[k]), [350, 10, 0.5, 500, 5, 10000]);
+    assert.deepEqual(CLES.map((k) => G.reglages({ profil: 'bille', [k]: -1e6 })[k]), [5, 1, -0.2, 0, 0.1, 500]);
     assert.match(f({}, { vitesse: 70 }), /^G1 X60\.00 Y20\.00 F4200$/m);
+    assert.match(f({}, { vitesse: 300 }), /^G1 X60\.00 Y20\.00 F18000$/m, 'au-delà des 100 d’avant');
     assert.match(f({}, { levee: 5 }), /^G1 Z105\.00 F1200$/m);
     assert.match(f({}, { appui: 0.3 }), /^G1 Z99\.70 F1200$/m);
     assert.match(f({}, { attente: 120 }), /^G4 P120$/m);
     assert.equal(reglage(f({}, { largeur: 0.8 }), 'stylo_1_largeur_pointe_mm'), '0.80');
-    assert.deepEqual([G.PLAFONDS.vitesse, G.PLAFONDS.pression], ['max', 'les deux']);
+    assert.deepEqual([G.PLAFONDS.vitesse, G.PLAFONDS.acceleration, G.PLAFONDS.pression], ['max', 'max', 'les deux']);
+  });
+  essai('Réglage accélération d’un stylo : M204 P T juste après son M2021 (contrat §1.4), avant son premier trajet ; 1 500 d’office ; dans l’en-tête ; jamais M203 ni M201', () => {
+    const deuxStylos = (a1, a2) => G.fichier({ vignettes: false, stylos: [
+      { nom: 'A', couleur: '000000', profil: 'feutre_fin', ...(a1 != null && { acceleration: a1 }), traits: [{ points: [[20, 20], [60, 20]] }] },
+      { nom: 'B', couleur: 'E53935', profil: 'bille', ...(a2 != null && { acceleration: a2 }), traits: [{ points: [[20, 40], [60, 40]] }] }] }).texte;
+    const g = deuxStylos(4000);
+    assert.deepEqual([...g.matchAll(/^M2021 .*\n(M204 .*)\nM73 .*\nG0 /gm)].map((m) => m[1]), ['M204 P4000 T4000', 'M204 P1500 T1500'], 'chaque stylo la sienne, le 2e celle d’office');
+    // ni M203 ni M201, même dans une feuille d'essai : M2020 les met aux valeurs d'office et les remet à la fin (T187d)
+    const feuille = (plus) => G.fichier({ vignettes: false, stylos: [{ nom: 'x', couleur: '000000', profil: 'feutre_fin', traits: [{ points: [[20, 20], [60, 20]], ...plus }] }] }).texte;
+    for (const plus of [{}, { vitesse: 200 }, { acceleration: 6300 }, { appui: 0.2 }, { courbe: 400 }, { attente: 50 }, { levee: 3 }]) assert.doesNotMatch(feuille(plus), /^M20[13] /m, JSON.stringify(plus));
+    // M2022 H1 (T187f) à la fin d'une feuille d'essai de vitesse ou d'accélération seulement : la suivante refait l'origine X/Y
+    for (const plus of [{ vitesse: 200 }, { acceleration: 6300 }]) assert.ok(feuille(plus).endsWith('\nM73 P100 R0\nM2022 H1\n'), JSON.stringify(plus));
+    for (const plus of [{}, { appui: 0.2 }, { courbe: 400 }, { attente: 50 }, { levee: 3 }]) assert.ok(feuille(plus).endsWith('\nM2022\n'), JSON.stringify(plus));
+    assert.doesNotMatch(g, /^M20[13] /m);
+    // un firmware sans T187 cale au M204 en vigueur : 1 500 rendus avant le M2021 d'après (après le M73 de fin du stylo 1)
+    assert.equal(g.match(/^M204 /gm).length, 3);
+    assert.match(g, /^M204 P1500 T1500\nM73 P\d+ R\d+\nM2021 S2 /m);
+    const troisStylos = (a) => G.fichier({ vignettes: false, stylos: a.map((x, i) => ({ nom: `S${i}`, couleur: '000000', profil: 'feutre_fin', acceleration: x, traits: [{ points: [[20, 20 + 10 * i], [60, 20 + 10 * i]] }] })) }).texte;
+    assert.deepEqual([...troisStylos([1500, 4000, 1500]).matchAll(/^(M204 P\d+ T\d+|M2021 S\d)/gm)].map((m) => m[1]),
+      ['M2021 S1', 'M204 P1500 T1500', 'M2021 S2', 'M204 P4000 T4000', 'M204 P1500 T1500', 'M2021 S3', 'M204 P1500 T1500']);
+    assert.equal(troisStylos([1500, 1500, 1500]).match(/^M204 /gm).length, 3, 'tout à 1 500 : un M204 par stylo, comme avant');
+    assert.equal(troisStylos([1500, 1500, 4000]).match(/^M204 /gm).length, 3, 'le dernier : M2022 remet tout');
+    assert.deepEqual([reglage(g, 'stylo_1_acceleration_mm_s2'), reglage(g, 'stylo_2_acceleration_mm_s2')], ['4000', '1500']);
+    // bornée : 500 → 10 000 (M201 X/Y de la CORE One)
+    assert.deepEqual([...deuxStylos(99999, 1).matchAll(/^M204 P(\d+) T(\d+)$/gm)].map((m) => [m[1], m[2]]), [['10000', '10000'], ['1500', '1500'], ['500', '500']]);
+    // la durée suit l'accélération : 120 mm à 300 mm/s, de l'arrêt à l'arrêt
+    const duree = (a) => G.fichier({ vignettes: false, stylos: [{ nom: 'x', couleur: '000000', profil: 'feutre_fin', vitesse: 300, acceleration: a, traits: [{ points: [[10, 20], [130, 20]] }] }] })
+      .plan.stylos[0].mouvements.find((m) => m.trace).duree;
+    assert.ok(duree(1500) > duree(6000) + 0.1, `${duree(1500)} s à 1 500 mm/s², ${duree(6000)} s à 6 000`);
   });
 }
 

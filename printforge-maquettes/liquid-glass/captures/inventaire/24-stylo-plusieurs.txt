@@ -1,0 +1,63 @@
+HEADER | button[tab] | onglet-imprimante | Imprimante | 
+HEADER | button[tab] | onglet-firmware | Firmware | 
+HEADER | button[tab] | onglet-envoyer | Envoyer | 
+HEADER | button[tab] | onglet-themes | Thèmes | 
+HEADER | button[tab] | onglet-stylo | Stylo | 
+HEADER | button | majVerifier | Mises à jour · 0.1.20 | 
+HEADER | button | langue | EN | 
+atelier-haut | button | styloMenuProjet | Sans titre modifié | 
+atelier-haut | button | styloAnnuler | Annuler | 
+atelier-haut | button | styloRetablir | Rétablir | 
+atelier-haut | button | styloMenuAjouter | Ajouter | 
+atelier-haut | button | styloDupliquer | Dupliquer | 
+atelier-haut | button | styloRetirerObjet | Supprimer | 
+atelier-haut | button | styloCentrer | Centrer | 
+atelier-haut | button | styloReglagesTous | Réglages | 
+styloScene / Scène | button | styloReplierScene | Replier la scène | 
+styloScene / Scène | button |  | Plateau 1 | 
+styloScene / Scène | button |  | Plus d’actions sur Plateau 1 | 
+styloScene / Scène | button |  | photo.png | 
+styloScene / Scène | button |  | Cacher | 
+styloScene / Scène | button |  | Verrouiller : ni déplacé, ni choisi sur la feuille | 
+styloScene / Scène | button |  | Cœur | (choisi)
+styloScene / Scène | button |  | Cacher | 
+styloScene / Scène | button |  | Verrouiller : ni déplacé, ni choisi sur la feuille | 
+styloScene / Scène | button |  | Bonne année | (choisi)
+styloScene / Scène | button |  | Cacher | 
+styloScene / Scène | button |  | Verrouiller : ni déplacé, ni choisi sur la feuille | 
+styloScene / Scène | button |  | Plus d’actions sur Bonne année | 
+styloScene / Scène | button |  | carte.svg | 
+styloScene / Scène | button |  | Cacher | 
+styloScene / Scène | button |  | Verrouiller : ni déplacé, ni choisi sur la feuille | 
+styloScene / Scène | button | styloPlateauAjouter | Ajouter un plateau | 
+stylo / Scène | div[separator] | styloPoigneeScene | Largeur de la scène | 
+styloPlan | button |  | Préparer | (choisi)
+styloPlan | button |  | Aperçu | 
+styloPlan | button |  | Sélection | (choisi)
+styloPlan | button |  | Remplissage intelligent | 
+styloPlan | button |  | Pinceau | 
+styloPlan | button |  | Gomme | 
+styloPlan | button |  | Crayon | 
+styloPlan | canvas | styloFeuille | La feuille. Cliquez un objet pour le choisir. Flèches : déplacer. Tab : aperçu. | 
+styloPlan | button | styloZoomMoins | Zoom arrière | 
+styloPlan | button | styloZoomPlus | Zoom avant | 
+styloPlan | button | styloAjuster | Ajuster | 
+styloPlan | button[listitem] |  | Plateau 1 3 min | 
+styloPlan | canvas |  |  | 
+styloPlan | button | styloPlateauPlus | Ajouter un plateau | 
+stylo / Scène | div[separator] | styloPoigneePanneau | Largeur du panneau des réglages | 
+styloPanneau / Plusieurs objets | button | styloReplierPanneau | Replier le panneau | 
+styloPanneauPlusieurs / 2 objets choisis | button |  | Gauche | 
+styloPanneauPlusieurs / 2 objets choisis | button |  | Centre | 
+styloPanneauPlusieurs / 2 objets choisis | button |  | Droite | 
+styloPanneauPlusieurs / 2 objets choisis | button |  | Haut | 
+styloPanneauPlusieurs / 2 objets choisis | button |  | Milieu | 
+styloPanneauPlusieurs / 2 objets choisis | button |  | Bas | 
+styloPanneauPlusieurs / 2 objets choisis | button |  | En largeur | 
+styloPanneauPlusieurs / 2 objets choisis | button |  | En hauteur | 
+styloPanneauPlusieurs / 2 objets choisis | button | styloGrouper | Grouper | 
+styloPanneauPlusieurs / 2 objets choisis | button | styloDegrouper | Dégrouper | 
+styloPanneauPlusieurs / 2 objets choisis | button | styloPlusieursFini | Terminé | 
+styloPanneau / Plusieurs objets | button | styloVoirApercu | Aperçu | 
+styloPanneau / Plusieurs objets | button | styloEnvoyer | Envoyer | 
+styloPanneau / Plusieurs objets | summary |  | Avant d’envoyer | 

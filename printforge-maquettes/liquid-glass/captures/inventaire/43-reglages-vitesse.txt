@@ -1,0 +1,113 @@
+HEADER | button[tab] | onglet-imprimante | Imprimante | 
+HEADER | button[tab] | onglet-firmware | Firmware | 
+HEADER | button[tab] | onglet-envoyer | Envoyer | 
+HEADER | button[tab] | onglet-themes | Thèmes | 
+HEADER | button[tab] | onglet-stylo | Stylo | 
+HEADER | button | majVerifier | Mises à jour · 0.1.20 | 
+HEADER | button | langue | EN | 
+atelier-haut | button | styloMenuProjet | Sans titre modifié | 
+atelier-haut | button | styloAnnuler | Annuler | 
+atelier-haut | button | styloRetablir | Rétablir | 
+atelier-haut | button | styloMenuAjouter | Ajouter | 
+atelier-haut | button | styloDupliquer | Dupliquer | 
+atelier-haut | button | styloRetirerObjet | Supprimer | 
+atelier-haut | button | styloCentrer | Centrer | 
+atelier-haut | button | styloReglagesTous | Réglages | 
+styloScene / Scène | button | styloReplierScene | Replier la scène | 
+styloScene / Scène | button |  | Plateau 1 | (choisi)
+styloScene / Scène | button |  | Plus d’actions sur Plateau 1 | 
+styloScene / Scène | button |  | photo.png | 
+styloScene / Scène | button |  | Cacher | 
+styloScene / Scène | button |  | Verrouiller : ni déplacé, ni choisi sur la feuille | 
+styloScene / Scène | button |  | Cœur | 
+styloScene / Scène | button |  | Cacher | 
+styloScene / Scène | button |  | Verrouiller : ni déplacé, ni choisi sur la feuille | 
+styloScene / Scène | button |  | Bonne année | 
+styloScene / Scène | button |  | Cacher | 
+styloScene / Scène | button |  | Verrouiller : ni déplacé, ni choisi sur la feuille | 
+styloScene / Scène | button |  | carte.svg | 
+styloScene / Scène | button |  | Cacher | 
+styloScene / Scène | button |  | Verrouiller : ni déplacé, ni choisi sur la feuille | 
+styloScene / Scène | button |  | Plateau 2 | 
+styloScene / Scène | button |  | Plus d’actions sur Plateau 2 | 
+styloScene / Scène | button | styloPlateauAjouter | Ajouter un plateau | 
+stylo / Scène | div[separator] | styloPoigneeScene | Largeur de la scène | 
+styloPlan | button |  | Préparer | (choisi)
+styloPlan | button |  | Aperçu | 
+styloPlan | button |  | Sélection | (choisi)
+styloPlan | button |  | Remplissage intelligent | 
+styloPlan | button |  | Pinceau | 
+styloPlan | button |  | Gomme | 
+styloPlan | button |  | Crayon | 
+styloPlan | canvas | styloFeuille | La feuille. Cliquez un objet pour le choisir. Flèches : déplacer. Tab : aperçu. | 
+styloPlan | button | styloZoomMoins | Zoom arrière | 
+styloPlan | button | styloZoomPlus | Zoom avant | 
+styloPlan | button | styloAjuster | Ajuster | 
+styloPlan | button[listitem] |  | Plateau 1 3 min | 
+styloPlan | canvas |  |  | 
+styloPlan | button[listitem] |  | Plateau 2 vide | 
+styloPlan | canvas |  |  | 
+styloPlan | button | styloPlateauPlus | Ajouter un plateau | 
+stylo / Scène | div[separator] | styloPoigneePanneau | Largeur du panneau des réglages | 
+styloPanneau / Plateau 1 | button | styloReplierPanneau | Replier le panneau | 
+styloPanneauFeuille / Feuille | input:radio |  | Portrait | [x]
+styloPanneauFeuille / Feuille | input:radio |  | Paysage | [ ]
+styloPanneauFeuille / Feuille | select:select-one |  | Stylo pour la couleur 000000 | 1. Noir
+styloPanneauFeuille / Feuille | select:select-one |  | Stylo pour la couleur E53935 | 2. Rouge
+styloPanneauFeuille / Feuille | input:color |  | Couleur du stylo 1 | #000000
+styloPanneauFeuille / Feuille | input:text |  | Nom du stylo 1 | Noir
+styloPanneauFeuille / Feuille | button |  | Retirer le stylo 1 : Noir | 
+styloPanneauFeuille / Feuille | select:select-one |  | Type du stylo 1 | Feutre fin
+styloPanneauFeuille / Feuille | button |  | Monter le stylo 1 | 
+styloPanneauFeuille / Feuille | button |  | Descendre le stylo 1 | 
+styloPanneauFeuille / Feuille | input:color |  | Couleur du stylo 2 | #e53935
+styloPanneauFeuille / Feuille | input:text |  | Nom du stylo 2 | Rouge
+styloPanneauFeuille / Feuille | button |  | Retirer le stylo 2 : Rouge | 
+styloPanneauFeuille / Feuille | select:select-one |  | Type du stylo 2 | Feutre fin
+styloPanneauFeuille / Feuille | button |  | Monter le stylo 2 | 
+styloPanneauFeuille / Feuille | button |  | Descendre le stylo 2 | 
+styloPanneauFeuille / Feuille | button | styloTrier | Du plus clair au plus foncé | 
+styloPanneauFeuille / Feuille | button | styloAjouter | Ajouter un stylo | 
+styloPanneauFeuille / Feuille | select:select-one | styloProfilTrace | Profil de tracé | Normal
+styloPanneauFeuille / Feuille | button |  | Soigné | 
+styloPanneauFeuille / Feuille | button |  | Normal | (choisi)
+styloPanneauFeuille / Feuille | button |  | Rapide | 
+styloPanneauFeuille / Feuille | button | styloFavorisRanger | Ranger | 
+styloPanneauFeuille / Feuille | input:number | reglage-58 | Pression (g) : stylo 1 (Noir) | 80
+styloPanneauFeuille / Feuille | input:number | reglage-59 | Tracé (mm/s) : stylo 1 (Noir) | 50
+styloPanneauFeuille / Feuille | input:number | reglage-60 | Pression (g) : stylo 2 (Rouge) | 80
+styloPanneauFeuille / Feuille | input:number | reglage-61 | Tracé (mm/s) : stylo 2 (Rouge) | 50
+styloPanneauFeuille / Feuille | button | styloToutRegler | Tous les réglages… | 
+styloPanneau / Plateau 1 | button | styloVoirApercu | Aperçu | 
+styloPanneau / Plateau 1 | button | styloEnvoyer | Envoyer | 
+styloPanneau / Plateau 1 | summary |  | Avant d’envoyer | 
+styloPages / Réglages de Plateau 1 | button |  | Simple | 
+styloPages / Réglages de Plateau 1 | button |  | Avancé | 
+styloPages / Réglages de Plateau 1 | button |  | Expert | (choisi)
+styloPages / Réglages de Plateau 1 | input:search | styloChercher | Chercher un réglage (Cmd ou Ctrl + F) | 
+styloPages / Réglages de Plateau 1 | button | styloPagesFermer | Fermer | 
+famille / Tracé | button |  | Vitesses | 
+famille / Tracé | button |  | Chemin | 
+famille / Tracé | button |  | Courbes | 
+famille / Tracé | button |  | Images | 
+famille / Tracé | button |  | Couleurs | 
+famille / Tracé | button |  | Texte | 
+famille / Tracé | button |  | Modèles 3D | 
+famille / Stylos | button |  | Ma trousse | 
+famille / Stylos | button |  | Pointe et pression | 
+famille / Stylos | button |  | Vitesse | 
+famille / Stylos | button |  | Levée et pose | 
+famille / Feuille | button |  | Format | 
+famille / Feuille | button |  | Marges | 
+famille / Feuille | button |  | Limites de l’imprimante | 
+styloPages / Réglages de Plateau 1 | select:select-one | styloPagesStylo | Stylo du plateau | 1. Noir
+styloPages / Réglages de Plateau 1 | select:select-one | styloPageType | Type du stylo 1 | Feutre fin
+styloPages / Réglages de Plateau 1 | button |  | Enregistrer le profil du stylo 1 sous… | 
+groupe-page / Tracé | input:number | reglage-86 | Tracé (mm/s) | 50
+groupe-page / Tracé | button |  | Favori : Tracé | (choisi)
+groupe-page / Ronds et longs traits (stylo à bille) | input:number | reglage-87 | Accélération dans les courbes (mm/s²) | 0
+groupe-page / Ronds et longs traits (stylo à bille) | button |  | Favori : Accélération dans les courbes | 
+groupe-page / Ronds et longs traits (stylo à bille) | input:number | reglage-88 | Couper les ronds après (°) | 0
+groupe-page / Ronds et longs traits (stylo à bille) | button |  | Favori : Couper les ronds après | 
+groupe-page / Ronds et longs traits (stylo à bille) | input:number | reglage-89 | Couper les traits plus longs que (mm) | 0
+groupe-page / Ronds et longs traits (stylo à bille) | button |  | Favori : Couper les traits plus longs que | 

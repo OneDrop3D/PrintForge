@@ -17,7 +17,12 @@
   const Z_PAPIER = 100;                  // Z du fichier = 100 + hauteur de la pointe au-dessus de la feuille
   const SURVOL = 14;                     // pointe laissée par M2021 au-dessus du coin (xmin ; ymin) de la boîte
   const Z_MIN = 99.4, Z_MAX = 114;
-  const F_TRAJET = 9000, F_Z = 1200;     // 150 mm/s stylo levé, 20 mm/s en Z
+  const F_TRAJET = 9000, F_Z = 1200;     // d'office : 150 mm/s stylo levé, 20 mm/s en Z
+  // Les limites de la machine en X et Y (Configuration_COREONE.h : M203 350 mm/s, M201 10 000 mm/s²) : depuis le firmware
+  // FIRMWARE_RAPIDE, le mode stylo ne plafonne plus X et Y sous elles (plan du 15/12, T187) ; Z reste à 20 mm/s. Un firmware
+  // plus ancien plafonne à 150 mm/s. Le numéro n'est écrit qu'ici.
+  const V_MAX = 350, A_MAX = 10000, FIRMWARE_RAPIDE = 'od3d-9.1.0.52';
+  const ACCELERATION = 1500;             // mm/s² : celle que le firmware pose à l'entrée du mode, d'office pour chaque stylo
   const STYLOS_MAX = 8;
   // Valeurs de départ, à ajuster après les essais T126 et T127 ; un profil connu impose les siennes
   const PROFILS = {
@@ -32,13 +37,13 @@
   };
   // largeur : le trait de la pointe (mm). Un trait plus court ne se voit pas, il ferait un pâté : il n'est pas tracé ;
   // deux traits dont les bouts sont plus près se suivent sans lever le stylo.
-  const BORNES = { vitesse: [5, 100], levee: [1, 10], appui: [-0.2, 0.5], attente: [0, 500], pression: [10, 200], largeur: [0.1, 5],
-    trajet: [10, F_TRAJET / 60], z: [1, F_Z / 60], distanceRaccord: [0, 5], traitMinimal: [0, 5], precision: [0.02, 0.2], lissage: [0, 100],
+  const BORNES = { vitesse: [5, V_MAX], levee: [1, 10], appui: [-0.2, 0.5], attente: [0, 500], pression: [10, 200], largeur: [0.1, 5], acceleration: [500, A_MAX],
+    trajet: [10, V_MAX], z: [1, F_Z / 60], distanceRaccord: [0, 5], traitMinimal: [0, 5], precision: [0.02, 0.2], lissage: [0, 100],
     hachuresEcart: [0.3, 10], hachuresAngle: [-180, 180], vectorise: [50, 100],
     // marges : 5 mm au moins sur les côtés (les barres du cadre, contrat §1.5) ; en haut, le stylo atteint Y 180,6 au mieux
     margeBords: [5, 40], margeHaut: [30, 100] };
   // Les plafonds qui viennent de l'imprimante (contrat §1.5, plan §0) : un champ refuse plus et dit « limite de l'imprimante »
-  const PLAFONDS = { vitesse: 'max', trajet: 'max', z: 'max', pression: 'les deux', margeBords: 'min', margeHaut: 'min' };
+  const PLAFONDS = { vitesse: 'max', trajet: 'max', z: 'max', acceleration: 'max', pression: 'les deux', margeBords: 'min', margeHaut: 'min' };
   // Allures toutes faites : vitesse de tracé (× celle du profil), stylo levé et pose (mm/s) ; le contrat reste le plafond
   /* ---------- Réglages du tracé, pour toute la feuille (plan §10) ---------- */
   // distanceRaccord et traitMinimal : en largeurs de pointe (1 : la largeur de la pointe du stylo, comme avant le §10).
@@ -667,13 +672,17 @@
   }
 
   const longueurDe = (pts) => pts.reduce((a, p, i) => a + (i ? dist(p, pts[i - 1]) : 0), 0);
+  // les réglages qu'un trait d'une feuille de test porte à lui (feuilleTest), que fichier() suit
+  const ESSAI = ['appui', 'vitesse', 'acceleration', 'courbe', 'attente', 'levee'];
   /** Des traits déjà dans l'ordre du tracé : un trait qui commence à moins de « tol » de la fin du précédent le
       prolonge, sans lever le stylo (moins de poses, moins de pâtés). */
   function raccorder(traits, tol) {
     const sortie = [];
     for (const t of traits) {
       const avant = sortie[sortie.length - 1];
-      if (avant && dist(avant.points[avant.points.length - 1], t.points[0]) <= tol) avant.points = [...avant.points, ...t.points], avant.ferme = false;
+      // jamais deux essais d'une feuille de test : une de leurs valeurs diffère ; jamais après un trait d'un essai de levée
+      // ou d'attente : chacun de ses petits traits doit se lever, ou attendre à sa pose (C3)
+      if (avant && avant.levee == null && avant.attente == null && ESSAI.every((k) => avant[k] === t[k]) && dist(avant.points[avant.points.length - 1], t.points[0]) <= tol) avant.points = [...avant.points, ...t.points], avant.ferme = false;
       else sortie.push({ ...t, points: [...t.points] });
     }
     return sortie;
@@ -683,7 +692,7 @@
     const profil = PROFILS[s.profil] ? s.profil : 'personnalise', base = PROFILS[profil];
     const lire = (k, arrondi, defaut = base[k]) => Math.round(borner(Number(s[k] ?? defaut) || 0, BORNES[k]) * arrondi) / arrondi;
     return { profil, vitesse: lire('vitesse', 1), levee: lire('levee', 100), appui: lire('appui', 100), attente: lire('attente', 1),
-      largeur: lire('largeur', 100), trajet: lire('trajet', 1, F_TRAJET / 60), z: lire('z', 10, F_Z / 60) };
+      largeur: lire('largeur', 100), trajet: lire('trajet', 1, F_TRAJET / 60), z: lire('z', 10, F_Z / 60), acceleration: lire('acceleration', 1, ACCELERATION) };
   }
   /** Les réglages du tracé dans leurs bornes ; ceux qui manquent, de leur allure (stylo levé, pose) ou d'origine. */
   function reglagesTrace(r = {}) {
@@ -718,9 +727,9 @@
   }
 
   /** Le fichier stylo (contrat §1) : { texte, plan } ou null s'il n'y a rien à tracer. Entrée : orientation,
-      genere_par et les stylos dans l'ordre du tracé ({ nom, couleur, profil, vitesse, levee, appui, attente,
+      genere_par et les stylos dans l'ordre du tracé ({ nom, couleur, profil, vitesse, levee, appui, attente, acceleration,
       traits: [{ points, ferme }] }, points sur la feuille). plan : boîte, et par stylo ses mouvements
-      ({ de, a, trace, z, attente, duree, longueur }), sa longueur et sa durée : celle du fichier seul, comme la machine
+      ({ de, a, trace, z, attente, acceleration, duree, longueur }), sa longueur et sa durée : celle du fichier seul, comme la machine
       le joue (StyloTemps.minuter) ; StyloTemps.estimer(plan) y ajoute les calages et l'origine. */
   // reglages : ceux du tracé (reglagesTrace) ; donnés, stylo levé et pose valent pour tous les stylos. images : les
   // réglages de chaque image, pour l'en-tête. Sans eux : les valeurs d'origine, le fichier d'avant le §10. vignettes :
@@ -729,6 +738,8 @@
     const rt = reglagesTrace(rf);
     const actifs = stylos.map((s) => ({ ...s, traits: (s.traits || []).filter((t) => t.points.length > 1) })).filter((s) => s.traits.length);
     if (!actifs.length) return null;
+    // une feuille d'essai de vitesse ou d'accélération (des traits qui portent la leur, feuilleTest) pousse les limites
+    const rapide = actifs.some((s) => s.traits.some((t) => t.vitesse != null || t.acceleration != null));
     if (actifs.length > STYLOS_MAX) throw new Error(`${STYLOS_MAX} stylos au plus`);
     const b = boite(actifs.flatMap((s) => s.traits)), depart = [b.x0, b.y0];
     const plan = actifs.map((s, i) => {
@@ -750,14 +761,22 @@
       const T = globalThis.StyloTemps, ronds = T && T.valeurs(s), suite = rt.raccord ? raccorder(ordonnes, rt.distanceRaccord * r.largeur) : ordonnes;
       for (const t of ronds ? T.couper(suite, ronds.coupeTours, ronds.coupeLongueur) : suite) {
         aller(t.points[0], false, t.reprise && { reprise: true });
-        hauteur(bas, false);
-        if (r.attente) mouvements.push({ de: pos, a: pos, attente: r.attente, duree: r.attente / 1000, longueur: 0 });
-        const v = ronds && T.vitesses(t.points, ronds.courbe, r.vitesse);
-        t.points.slice(1).forEach((p, k) => aller(p, true, v && v[k] < r.vitesse && { vitesse: v[k] }));
-        hauteur(haut, true);
+        // un trait d'une feuille de test (feuilleTest) a son appui, sa vitesse, son accélération, sa courbe, son attente ou sa
+        // levée, dans les mêmes bornes que ceux du stylo
+        hauteur(t.appui == null ? bas : borner(Z_PAPIER - borner(t.appui, BORNES.appui), [Z_MIN, Z_MAX]), false);
+        const at = t.attente == null ? r.attente : Math.round(borner(Number(t.attente) || 0, BORNES.attente));
+        if (at) mouvements.push({ de: pos, a: pos, attente: at, duree: at / 1000, longueur: 0 });
+        // un essai d'accélération : la sienne (M204) juste avant son tracé, celle du stylo (celle du M204 qui suit le M2021)
+        // rendue juste après son dernier segment, avant la levée et le trajet (S1)
+        const ta = t.acceleration == null ? r.acceleration : Math.round(borner(Number(t.acceleration) || 0, BORNES.acceleration));
+        if (ta !== r.acceleration) mouvements.push({ de: pos, a: pos, acceleration: ta, duree: 0, longueur: 0 });
+        const vt = t.vitesse == null ? r.vitesse : borner(t.vitesse, BORNES.vitesse), v = ronds && T.vitesses(t.points, t.courbe == null ? ronds.courbe : T.valeurs({ courbe: t.courbe }).courbe, vt);
+        t.points.slice(1).forEach((p, k) => { const vk = v ? v[k] : vt; aller(p, true, vk !== r.vitesse && { vitesse: vk }); });
+        if (ta !== r.acceleration) mouvements.push({ de: pos, a: pos, acceleration: r.acceleration, duree: 0, longueur: 0 });
+        hauteur(t.levee == null ? haut : borner(Z_PAPIER + borner(Number(t.levee) || 0, BORNES.levee), [Z_MIN, Z_MAX]), true);
       }
       // les durées réelles, comme la machine joue le fichier (StyloTemps, s'il est chargé : sinon longueur ÷ vitesse)
-      globalThis.StyloTemps?.minuter(mouvements, { vitesse: r.vitesse, trajet: fTrajet / 60, z: fZ / 60 }, Z_PAPIER + SURVOL);
+      globalThis.StyloTemps?.minuter(mouvements, { vitesse: r.vitesse, trajet: fTrajet / 60, z: fZ / 60, acceleration: r.acceleration }, Z_PAPIER + SURVOL);
       const somme = (k) => mouvements.reduce((x, m) => x + m[k], 0);
       // la pression n'est écrite que si le stylo en a une : un fichier sans Q marche comme avant (contrat §1.4)
       const pression = s.pression == null || s.pression === '' || !Number.isFinite(Number(s.pression)) ? null : Math.round(borner(Number(s.pression), BORNES.pression));
@@ -776,6 +795,8 @@
       // les vignettes : des commentaires, après les stylos de l'en-tête (le firmware les lit d'abord) et avant le premier code
       ...(vignettes !== false && globalThis.StyloVignette?.blocs ? StyloVignette.blocs(StyloVignette.depuisPlan(orientation, plan)) : []),
       'M862.3 P "COREONE"', 'M862.6 P"OD3D Stylo"',
+      // ni M203 ni M201 : M2020 les met lui-même aux valeurs d'office et les remet à la fin (T187d) ; sur un firmware .48 à .51,
+      // un M203 du fichier lèverait le plafond de 150 mm/s
       `M2020 V1 W${f2(FEUILLE.l)} H${f2(FEUILLE.h)} X${f2(b.x0)} Y${f2(b.y0)} I${f2(b.x1)} J${f2(b.y1)} P${n}`];
     // M73 : juste avant et juste après chaque M2021, et entre deux traits dès que la longueur tracée a avancé de 5 % ;
     // R : le tracé qui reste et les calages à venir, celui du M2021 qui suit compris (l'écran de l'imprimante garde le
@@ -789,6 +810,10 @@
       // caler la hauteur (contrat §1.4, T176). Un stylo sans trait gardé n'en a pas : calage dans la poche, comme avant
       const p = s.mouvements[0]?.a;
       lignes.push(`M2021 S${i + 1} P${n} N"${s.nom}" C"${s.couleur}"` + (s.pression == null ? '' : ` Q${s.pression}`) + (p ? ` X${f2(p[0])} Y${f2(p[1])}` : ''));
+      // l'accélération du stylo, juste après son M2021 (contrat §1.4 ; M2021 fait ses calages à 1 500 mm/s², puis rend celle
+      // du fichier) : P et T, le planificateur prend T pour un mouvement sans extrusion ; toujours écrite, le stylo d'avant a
+      // pu en avoir une autre
+      lignes.push(`M204 P${s.acceleration} T${s.acceleration}`);
       aVenir -= calages[i];
       progres();
       let f = 0, ici = '';
@@ -796,6 +821,7 @@
         tempsFait += m.duree;
         fait += m.longueur;
         if (m.attente) lignes.push(`G4 P${m.attente}`);
+        else if (m.acceleration) lignes.push(`M204 P${m.acceleration} T${m.acceleration}`);
         else if (m.z != null) {
           lignes.push(`G1 Z${f2(m.z)} F${s.fZ}`);
           f = s.fZ;
@@ -807,10 +833,134 @@
           ici = xy;
         }
       });
+      // un firmware sans T187 ne remet pas 1 500 mm/s² avant les calages du M2021 suivant : le rendre ici, après le dernier
+      // trait d'un stylo qui en avait une autre (un fichier où tout est à 1 500 ne change pas d'un octet)
+      if (i < plan.length - 1 && s.acceleration !== ACCELERATION) lignes.push(`M204 P${ACCELERATION} T${ACCELERATION}`);
       progres();
     });
-    lignes.push('M2022');
+    // H1 (contrat §1.4, T187f) : des pas ont pu sauter sans choc détecté, la feuille suivante refait l'origine X/Y ; un
+    // firmware sans T187f ignore H
+    lignes.push(rapide ? 'M2022 H1' : 'M2022');
     return { texte: lignes.join('\n') + '\n', plan: resultat };
+  }
+
+  /* ---------- Feuille de test d'un stylo (P10) : 6 essais numérotés, un seul réglage change ---------- */
+  // Par test : ses bornes, l'écart de deux essais (tiré de la valeur actuelle), la place de la valeur actuelle (rang 0 à 5,
+  // sauf contre une borne), l'arrondi. Appui au rang 3 : le 6e ne dépasse jamais le plus grand de l'appui du stylo
+  // + 0,1 mm et de 0,1 mm (contre la borne basse ; l'appui d'un feutre fin) : la bague est raide, une pointe fine
+  // casserait ; il en faut plus : on refait le test depuis le 6. Écriture : la hauteur des lettres, 14 mm au plus (trois
+  // « abc » de 14 mm tiennent sur la largeur de la zone d'origine ; moins si les marges la rétrécissent).
+  // Vitesse (3.4) : de la moitié au triple de l'actuelle, au 2e rang (on cherche la plus rapide encore belle ; il en faut
+  // plus : on refait le test depuis le 6), et jamais plus que ce qu'un trait de la largeur de la zone atteint et garde.
+  // Accélération (3.4) : de 1 000 à 10 000 mm/s², ×1,58 de l'une à l'autre, quelle que soit celle du stylo (valeurs).
+  const TESTS = {
+    largeur: { bornes: BORNES.largeur, pas: (v) => Math.max(0.05, Math.round(v * 4) / 20), rang: 2, arrondi: 100 },
+    appui: { bornes: BORNES.appui, pas: () => 0.05, rang: 3, arrondi: 100 },
+    vitesse: { bornes: BORNES.vitesse, pas: (v) => Math.max(5, Math.round(v / 10) * 5), rang: 1, arrondi: 1 },
+    acceleration: { bornes: BORNES.acceleration, valeurs: [1000, 1600, 2500, 4000, 6300, 10000], arrondi: 1 },
+    // trois tests du réglage complet (3.2) : ronds (la courbe de StyloTemps.REGLAGES, 0 → 5 000 mm/s² : du plus ralenti au
+    // moins ralenti, puis 0, « ne ralentit jamais », C5 : le plus rapide, celui d'office d'un feutre), attente à la pose (0 :
+    // les feutres ; 50 : le marqueur), levée autour de celle du stylo
+    courbe: { bornes: [0, 5000], valeurs: [100, 200, 400, 800, 1600, 0], arrondi: 1 },
+    attente: { bornes: BORNES.attente, valeurs: [0, 25, 50, 100, 200, 400], arrondi: 1 },
+    levee: { bornes: BORNES.levee, pas: () => 0.5, rang: 2, arrondi: 10 },
+    ecriture: { bornes: [2, 14], pas: (v) => Math.max(0.5, Math.round(v * 0.4) / 2), rang: 3, arrondi: 2 },
+  };
+  const BANDE = 40, CHIFFRE = 8, MOT = 'abc'; // mm : une bande de la zone, la hauteur des numéros ; le mot des essais
+  // vitesse : six traits l'un sous l'autre, numérotés plus petit à gauche ; chacun garde CROISIERE mm à sa vitesse (il lui
+  // en faut v²/a pour la prendre et la perdre, à l'accélération a du stylo) ; accélération : un zigzag de ZIGZAG mm de haut
+  const CHIFFRE_LIGNE = 4.5, CROISIERE = 40, ZIGZAG = 9;
+  // Les essais rapides (vitesse, accélération) restent loin de l'avant : bande entière à y ≥ 85 mm de la feuille (contrat
+  // STYLO.md, T187e : porte fermée pendant un tracé rapide, la tête déjà près de la vitre la toucherait avant l'arrêt net)
+  const RAPIDES = ['vitesse', 'acceleration'], Y_RAPIDE = 85;
+  /** Les bandes (0 : en haut) où un test peut aller : toutes, ou pour un essai rapide celles qui sont entières à y ≥ 85 mm. */
+  function bandesPermises(test, zone = ZONE) {
+    const bandes = Math.max(1, Math.floor((zone.y1 - zone.y0) / BANDE));
+    return Array.from({ length: bandes }, (_, k) => k).filter((k) => !RAPIDES.includes(test) || zone.y1 - (k + 1) * BANDE >= Y_RAPIDE - 1e-9);
+  }
+  /** Les 6 valeurs d'un test (TESTS), croissantes, autour de la valeur actuelle et dans les bornes du test (plafond : une
+      borne haute plus basse, celle de la place qu'a l'essai) ; celles du test s'il en a de fixes. */
+  function valeursTest(test, actuelle, plafond = Infinity) {
+    const T = TESTS[test], arrondir = (x) => Math.round(x * T.arrondi) / T.arrondi, a = T.bornes[0];
+    if (T.valeurs) return [...T.valeurs];
+    // tout sur la grille de l'arrondi (le pas en est un multiple) : six valeurs distinctes une fois arrondies
+    const b = Math.max(a + 5 / T.arrondi, Math.min(T.bornes[1], Math.floor(plafond * T.arrondi) / T.arrondi)), bornes = [a, b];
+    const v = arrondir(borner(Number(actuelle) || 0, bornes)), p = Math.min(T.pas(v), Math.floor((b - a) / 5 * T.arrondi + 1e-9) / T.arrondi);
+    // k : la place de la valeur actuelle ; près d'une borne, plus près du bord (seul le 6e peut alors être ramené à la borne)
+    const k = Math.min(Math.floor((v - a) / p + 1e-9), Math.max(T.rang, 5 - Math.floor((b - v) / p + 1e-9)));
+    return Array.from({ length: 6 }, (_, i) => arrondir(borner(v + (i - k) * p, bornes)));
+  }
+  /** Une feuille de test : { valeurs, traits, bandes }. Les 6 essais dans la bande « bande » de la zone (0 : en haut ;
+      bandes : combien la zone en a), chacun sous son numéro (écriture : en deux rangées, à droite de son numéro ; vitesse :
+      l'un sous l'autre, chacun à droite du sien) ; traits sur la feuille posée en portrait. Chaque trait d'un essai d'appui,
+      de vitesse ou d'accélération porte sa valeur (fichier() la suit) ; un essai de pointe est un carré rempli par le plein
+      de l'onglet à sa largeur (StyloOutils.remplir, chargé avant) ; un essai d'écriture, le mot à sa hauteur ; un essai de
+      vitesse, un trait sur toute la largeur de la zone ; un essai d'accélération, un zigzag tracé à la vitesse du stylo.
+      acceleration : celle du stylo, qui borne les vitesses essayées. */
+  function feuilleTest(test, actuelle, { bande = 0, zone = ZONE, acceleration = ACCELERATION } = {}) {
+    const lignes = test === 'vitesse', rangs = test === 'ecriture' ? 2 : lignes ? 6 : 1, cols = lignes ? 1 : 6 / rangs, cw = (zone.x1 - zone.x0) / cols, ch = (BANDE - 4) / rangs;
+    // l : la largeur d'un essai, sous son numéro ou à sa droite ; un mot n'en sort jamais (mot : sa largeur pour 1 mm de haut)
+    const l = lignes ? cw - 2 * CHIFFRE_LIGNE : rangs === 1 ? cw - 4 : cw - CHIFFRE - 1.5, mot = formeTexte(MOT, { hauteur: 1 }).l;
+    // un trait de vitesse part de l'arrêt et y revient : v²/a pour prendre et perdre sa vitesse, et CROISIERE mm à la garder
+    const plafond = test === 'ecriture' ? l / mot : lignes ? Math.sqrt(borner(Number(acceleration) || ACCELERATION, BORNES.acceleration) * Math.max(0, l - CROISIERE)) : Infinity;
+    const valeurs = valeursTest(test, actuelle, plafond), bandes = Math.max(1, Math.floor((zone.y1 - zone.y0) / BANDE));
+    const k = borner(Math.round(Number(bande)) || 0, [0, bandes - 1]), haut = zone.y1 - 2 - k * BANDE, traits = [];
+    if (!bandesPermises(test, zone).includes(k)) throw new Error(`essai rapide sous y = ${Y_RAPIDE} mm (bande ${k + 1})`);
+    const poser = (liste, dx, dy, plus) => { for (const t of liste) traits.push({ ...t, points: t.points.map(([x, y]) => [x + dx, y + dy]), ...plus }); };
+    valeurs.forEach((v, i) => {
+      if (lignes) { // le numéro à gauche, le trait jusqu'au bord droit de la zone
+        const y = haut - (i + 0.5) * ch;
+        poser(formeTexte(String(i + 1), { hauteur: CHIFFRE_LIGNE }).traits, zone.x0 + CHIFFRE_LIGNE / 2, y);
+        poser([{ points: [[0, 0], [l, 0]], ferme: false }], zone.x1 - l, y, { vitesse: v });
+        return;
+      }
+      // l'essai part de g, centré en hauteur sur cy
+      const x0 = zone.x0 + (i % cols) * cw, num = formeTexte(String(i + 1), { hauteur: CHIFFRE }).traits;
+      let g = x0 + 2, cy = haut - CHIFFRE - 14;
+      if (rangs === 1) poser(num, x0 + cw / 2, haut - 1 - CHIFFRE / 2);
+      else {
+        [g, cy] = [x0 + CHIFFRE + 0.5, haut - (Math.floor(i / cols) + 0.5) * ch];
+        poser(num, x0 + CHIFFRE * 0.4, cy);
+      }
+      if (test === 'largeur') {
+        const c = Math.min(14, l) / 2, x = g + l / 2;
+        poser(globalThis.StyloOutils.remplir([[[x - c, cy - c], [x + c, cy - c], [x + c, cy + c], [x - c, cy + c], [x - c, cy - c]]], { remplissage: 'plein', largeur: v }), 0, 0);
+      } else if (test === 'ecriture') {
+        const f = formeTexte(MOT, { hauteur: v });
+        poser(f.traits, g + f.l / 2, cy);
+      } else if (test === 'acceleration') { // un zigzag à angles vifs (29°), 8 segments sur la largeur de l'essai
+        // courbe 0 : pas de ralenti dans ses angles (les ronds d'une bille le mettraient à 30 mm/s), il va à la vitesse du stylo
+        poser([{ points: Array.from({ length: 9 }, (_, k) => [k * l / 8, (k % 2 ? 1 : -1) * ZIGZAG / 2]), ferme: false }], g, cy, { acceleration: v, courbe: 0 });
+      } else if (test === 'courbe') { // une spirale de 2,5 tours, de 1,5 à 7 mm de rayon, un point tous les 0,3 mm environ
+        const r1 = Math.min(7, l / 2), n = 240;
+        poser([{ points: Array.from({ length: n + 1 }, (_, k) => { const a = 5 * Math.PI * k / n, r = 1.5 + (r1 - 1.5) * k / n; return [r * Math.cos(a), r * Math.sin(a)]; }), ferme: false }], g + l / 2, cy, { courbe: v });
+      } else if (test === 'attente' || test === 'levee') { // de petits traits de 8 mm : 3 (une pose chacun) ou 4 (une levée entre eux)
+        const n = test === 'attente' ? 3 : 4, e = Math.min(4, l / n);
+        poser(Array.from({ length: n }, (_, k) => ({ points: [[(k - (n - 1) / 2) * e, -4], [(k - (n - 1) / 2) * e, 4]], ferme: false })), g + l / 2, cy, { [test]: v });
+      } else { // appui : un trait, puis le mot en petit : 4 mm, ou moins si l'essai est plus étroit
+        poser([{ points: [[0, 0], [l, 0]], ferme: false }], g, cy + 5, { appui: v });
+        poser(formeTexte(MOT, { hauteur: Math.min(4, l / mot) }).traits, g + l / 2, cy - 3, { appui: v });
+      }
+    });
+    return { valeurs, traits, bandes };
+  }
+  // Le réglage complet d'un stylo (3.2) : deux feuilles de 4 bandes, la 2e tracée avec les réponses de la 1re ; une zone qui
+  // a moins de 4 bandes (grande marge du haut) les coupe en plus de feuilles. Les essais rapides en tête de leur feuille,
+  // dans la bande du haut (B1, y ≥ 85 mm) ; l'accélération sur la 2e, à la vitesse choisie sur la 1re
+  const REGLAGE = [['vitesse', 'appui', 'largeur', 'levee'], ['acceleration', 'courbe', 'attente', 'ecriture']];
+  /** Les tests de chaque feuille du réglage complet, dans l'ordre, pour une zone de « bandes » bandes ; sans : des tests
+      laissés de côté (les essais rapides quand aucune bande n'est assez haute, N5). */
+  const feuillesReglage = (bandes, sans = []) => REGLAGE.map((g) => g.filter((t) => !sans.includes(t))).flatMap((g) => {
+    const n = Math.max(1, Math.min(4, Math.floor(bandes) || 1));
+    return Array.from({ length: Math.ceil(g.length / n) }, (_, i) => g.slice(i * n, (i + 1) * n));
+  });
+  /** Une feuille du réglage complet : ses tests, un par bande depuis le haut : { tests: [{ test, actuelle, valeurs }],
+      traits, bandes }. actuelles : la valeur de départ de chaque test ; acceleration : celle du stylo (feuilleTest). */
+  function feuilleReglage(tests, actuelles, { zone = ZONE, acceleration = ACCELERATION } = {}) {
+    const bandes = Math.max(1, Math.floor((zone.y1 - zone.y0) / BANDE));
+    if (tests.length > bandes) throw new Error(`${tests.length} tests pour ${bandes} bandes`); // deux essais l'un sur l'autre
+    const f = tests.map((test, k) => ({ test, actuelle: actuelles[test], ...feuilleTest(test, actuelles[test], { bande: k, zone, acceleration }) }));
+    return { tests: f.map(({ test, actuelle, valeurs }) => ({ test, actuelle, valeurs })), traits: f.flatMap((x) => x.traits), bandes };
   }
 
   /* ---------- Objets de l'éditeur : bloc de texte, SVG, photo ---------- */
@@ -1837,7 +1987,7 @@
       ...plan.flatMap((s, i) => {
         const k = `stylo_${i + 1}_`;
         return [l(k + 'profil', s.profilNom), l(k + 'vitesse_mm_s', s.vitesse), l(k + 'vitesse_stylo_leve_mm_s', s.trajet), l(k + 'vitesse_pose_mm_s', s.z),
-          l(k + 'levee_mm', f2(s.levee)), l(k + 'appui_mm', f2(s.appui)), l(k + 'attente_ms', s.attente), l(k + 'largeur_pointe_mm', f2(s.largeur)),
+          l(k + 'acceleration_mm_s2', s.acceleration), l(k + 'levee_mm', f2(s.levee)), l(k + 'appui_mm', f2(s.appui)), l(k + 'attente_ms', s.attente), l(k + 'largeur_pointe_mm', f2(s.largeur)),
           l(k + 'pression_g', s.pression ?? 'celle_de_l_ecran')];
       }),
       ...images.flatMap((g, i) => {
@@ -1861,13 +2011,24 @@
     if (!n) return 'essai';
     return Number(n[1]) >= STYLO_FIRMWARE_MIN[3] ? null : 'ancien';
   }
+  /** Le firmware relié va-t-il au-delà de 150 mm/s (T187, FIRMWARE_RAPIDE ou plus récent) ? true, false, ou null : on ne
+      sait pas (version d'essai sans numéro, texte illisible). Même lecture que firmwareStylo. */
+  function firmwareRapide(texte) {
+    const t = String(texte || ''), min = FIRMWARE_RAPIDE.replace(/^od3d-/, '').split('.').map(Number); // [9, 1, 0, 52]
+    const base = (/^(\d+)\.(\d+)\.(\d+)/.exec(t) || []).slice(1).map(Number), n = /OD3D[._-]?(\d+)/i.exec(t);
+    if (!/OD3D/i.test(t)) return false;
+    if (base.length < 3) return null;
+    for (let i = 0; i < 3; i++) if (base[i] !== min[i]) return base[i] < min[i] ? false : n ? true : null;
+    return n ? Number(n[1]) >= min[3] : null;
+  }
 
   globalThis.StyloGeo = {
     FEUILLE, ZONE, MARGE, MARGE_HAUT, MARGES, PROFILS, PRESSIONS, BORNES, PLAFONDS, PRESSION, ALLURES, allure, raccorder, lisser, REGLAGES_TRACE, reglagesTrace,
-    profilTrace, marges, zoneDe, plafondEchelle, simplifier, vectorise, ecartSegment: ecart, STYLOS_MAX, STYLO_FIRMWARE_MIN, Z_MIN, Z_MAX, F_TRAJET, F_Z, LIMITES, Limite, composer,
+    profilTrace, marges, zoneDe, plafondEchelle, simplifier, vectorise, ecartSegment: ecart, STYLOS_MAX, STYLO_FIRMWARE_MIN, Z_MIN, Z_MAX, F_TRAJET, F_Z, V_MAX, A_MAX, ACCELERATION, FIRMWARE_RAPIDE, LIMITES, Limite, composer,
     matriceObjet, coinsObjet, boiteObjet, dansZone, formeSvg, formeTexte, formePhoto, contours, hachures, simplifier, lireProjet, PROJET_VERSION, PLATEAUX_MAX, PHOTO_COTE,
     seuilAuto, boiteEncre, squelette, modeAuto, epaisseurTraits, distances, traitsAuMilieu,
     mul, appliquer, lireTransform, enMm, matriceDocument, analyserD, aplatir, hex, lireSvg,
-    cadre, versFeuille, boite, placer, couper, texte, largeurTexte, trier, reglages, dureeSlicer, fichier, firmwareStylo,
+    cadre, versFeuille, boite, placer, couper, texte, largeurTexte, trier, reglages, dureeSlicer, fichier, firmwareStylo, firmwareRapide,
+    TESTS, BANDE, CROISIERE, RAPIDES, Y_RAPIDE, bandesPermises, valeursTest, feuilleTest, REGLAGE, feuillesReglage, feuilleReglage,
   };
 })();

@@ -1,0 +1,14 @@
+HEADER | button[tab] | onglet-imprimante | Imprimante | 
+HEADER | button[tab] | onglet-firmware | Firmware | 
+HEADER | button[tab] | onglet-envoyer | Envoyer | 
+HEADER | button[tab] | onglet-themes | Thèmes | 
+HEADER | button[tab] | onglet-stylo | Stylo | 
+HEADER | button | majVerifier | Mises à jour · 0.1.20 | 
+HEADER | button | langue | EN | 
+carte / Imprimer un fichier | button | choisirGcode | Choisir un fichier… | 
+carte / Imprimer un fichier | button | envoyerGcode | Envoyer et imprimer | 
+carte / Musique | button | choisirMidi | Choisir un fichier MIDI… | 
+carte / Musique | input:number | pas | Pas complets par millimètre de l’axe X | 6.25
+carte / Musique | input:checkbox | jouer | Jouer dès réception | [x]
+carte / Musique | button | envoyerMidi | Convertir et envoyer | 
+carte / Musique | button | cleMidi | Mettre sur une clé USB | 
