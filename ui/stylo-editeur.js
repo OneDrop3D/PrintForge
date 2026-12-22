@@ -26,11 +26,10 @@ globalThis.StyloEditeur = function StyloEditeur(canvas, api) {
   const versEcran = ([a, b]) => [ox + a * k, oy - b * k];
   const versCadre = ([a, b]) => [(a - ox) / k, (oy - b) / k];
   function ajuster() {
-    // gauche, bas : la place de la barre des outils posée sur la vue (pixels CSS ; en bas sur téléphone)
-    const c = api.cadre(), w = canvas.width, h = canvas.height, marge = 24 * dpr, gauche = (api.gauche?.() || 0) * dpr, bas = (api.bas?.() || 0) * dpr;
-    k = Math.min((w - gauche - 2 * marge) / c.l, (h - bas - 2 * marge) / c.h);
-    ox = gauche + (w - gauche - c.l * k) / 2;
-    oy = (h - bas + c.h * k) / 2;
+    const c = api.cadre(), w = canvas.width, h = canvas.height, marge = (canvas.clientWidth < 600 ? 12 : 24) * dpr;
+    k = Math.min((w - 2 * marge) / c.l, (h - 2 * marge) / c.h);
+    ox = (w - c.l * k) / 2;
+    oy = (h + c.h * k) / 2;
     ajuste = true;
     dessiner();
   }
@@ -118,14 +117,10 @@ globalThis.StyloEditeur = function StyloEditeur(canvas, api) {
     const [bx, by, bw, bh] = bandes.reduce((a, b) => (b[2] * b[3] > a[2] * a[3] ? b : a));
     x.save();
     const centre = versEcran([bx + bw / 2, by + bh / 2]);
-    // le haut de la vue est couvert (Préparer | Aperçu, sur téléphone et pliant : api.haut, en pixels CSS) : le texte
-    // d'une bande couchée descend dessous, sans sortir de sa bande
-    const couvert = (api.haut?.() || 0) * dpr;
-    if (couvert && bh <= bw && centre[1] - 9 * dpr < couvert) centre[1] = Math.min(couvert + 9 * dpr, versEcran([0, by])[1] - 9 * dpr);
     x.setTransform(1, 0, 0, 1, centre[0], centre[1]);
     if (bh > bw) x.rotate(-Math.PI / 2);
     x.fillStyle = '#8a4020';
-    x.font = `600 ${14 * dpr}px -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif`;
+    x.font = `600 ${14 * dpr}px "Atkinson Next", system-ui, sans-serif`;
     x.textAlign = 'center';
     x.textBaseline = 'middle';
     if (Math.min(bw, bh) * k > 18 * dpr) x.fillText(L('Hors d’atteinte du stylo', 'Out of the pen’s reach'), 0, 0);

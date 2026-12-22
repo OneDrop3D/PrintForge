@@ -1,4 +1,8 @@
-Polices au trait de l'onglet Stylo de OneDrop PrintForge (données : ui/stylo-police.js, StyloPolicesTrait) sous la
+Police de l'interface (ui/atkinson-next.woff2) : Atkinson Hyperlegible Next (Braille Institute), sous la même SIL Open
+Font License 1.1 ; fichier latin de Fontsource, dessins inchangés. Copyright 2020-2024 The Atkinson Hyperlegible Next
+Project Authors (https://github.com/googlefonts/atkinson-hyperlegible-next).
+
+Polices au trait de l'onglet Stylo de OneDrop PrintForge (données : moteur/src/donnees/polices-trait.json) sous la
 SIL Open Font License 1.1. OneDrop3D les a converties (glyphes de l'ASCII, du Latin-1 et de la ponctuation française ;
 capitales ramenées à 200 unités ; coordonnées arrondies ; pour « manuscrite », les accents redescendus au-dessus de leur
 lettre). Elles sont montrées dans l'application sous des noms à OneDrop3D (« Attachée », « Manuscrite », « Moderne ») :

@@ -7,15 +7,14 @@ import fs from 'node:fs';
 import net from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
-import vm from 'node:vm';
 import zlib from 'node:zlib';
 import { createRequire } from 'node:module';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { chargerMoteur } from './charger.mjs';
 
 const ici = path.dirname(fileURLToPath(import.meta.url)), ui = path.join(ici, '..', 'ui');
-const MODULES = ['stylo-police.js', 'stylo-geo.js', 'stylo-modes.js', 'stylo-couleurs.js', 'stylo-vignette.js', 'stylo-polices.js', 'stylo-formes.js', 'stylo-outils.js'];
-for (const f of MODULES) vm.runInThisContext(fs.readFileSync(path.join(ui, f), 'utf8'), { filename: f });
+chargerMoteur();
 const G = globalThis.StyloGeo, F = globalThis.StyloFormes, O = globalThis.StyloOutils, V = globalThis.StyloVignette;
 
 const resultats = [], MESURES = [];
@@ -523,8 +522,8 @@ essai('Feuille de test : 6 essais numérotés de 1 à 6 dans une bande de 40 mm 
       const vitesses = [...new Set([...g.matchAll(/^G1 X\S+ Y\S+ F(\d+)$/gm)].map((m) => Number(m[1])))].sort((a, c) => a - c);
       const accelerations = [...new Set([...g.matchAll(/^M204 P(\d+) T\1$/gm)].map((m) => Number(m[1])))].sort((a, c) => a - c);
       assert.deepEqual(poses, test === 'appui' ? f.valeurs.map((v) => (100 - v).toFixed(2)).sort() : ['99.90']);
-      // (sans StyloTemps, ici : pas de ronds ralentis ; tests/temps.mjs les vérifie)
-      assert.deepEqual(vitesses, test === 'vitesse' ? f.valeurs.map((v) => v * 60) : [3000]);
+      // (l'essai des ronds ralentit chaque courbe à sa façon ; tests/temps.mjs le vérifie)
+      if (test !== 'courbe') assert.deepEqual(vitesses, test === 'vitesse' ? f.valeurs.map((v) => v * 60) : [3000]);
       assert.deepEqual(accelerations, test === 'acceleration' ? [...f.valeurs, 1500].sort((a, c) => a - c) : [1500]);
       // l'attente (G4) et la levée (Z après le trait) d'un essai : les siennes, une fois par petit trait
       const attentes = [...g.matchAll(/^G4 P(\d+)$/gm)].map((m) => Number(m[1])), levees = [...new Set([...g.matchAll(/^G1 Z(\d+\.\d+)/gm)].map((m) => Number(m[1])).filter((z) => z >= 101))].sort((a, c) => a - c);
@@ -730,10 +729,11 @@ if (fs.existsSync(path.join(banc, 'node_modules', 'playwright'))) {
   process.env.PLAYWRIGHT_BROWSERS_PATH ||= path.join(banc, 'navigateurs');
   const { webkit } = createRequire(banc + '/')('playwright');
   const dossier = fs.mkdtempSync(path.join(os.tmpdir(), 'outils-'));
-  for (const f of MODULES) fs.copyFileSync(path.join(ui, f), path.join(dossier, f));
+  for (const f of ['moteur.js', 'moteur.wasm']) fs.copyFileSync(path.join(ui, f), path.join(dossier, f));
   fs.writeFileSync(path.join(dossier, 'traits.json'), JSON.stringify(PLEINE.traits));
-  fs.writeFileSync(path.join(dossier, 'fil.js'), `importScripts(${MODULES.map((f) => `'${f}'`).join(', ')});
+  fs.writeFileSync(path.join(dossier, 'fil.js'), `importScripts('moteur.js');
 onmessage = async () => {
+  Moteur.charger(await (await fetch('moteur.wasm')).arrayBuffer());
   const traits = await (await fetch('traits.json')).json(), t = [], clics = ${JSON.stringify(CLICS)};
   for (let i = 0; i < 3; i++) { const a = performance.now(); StyloOutils.region(traits.slice(), clics.coeur); t.push(performance.now() - a); }
   StyloOutils.region(traits, clics.coeur);

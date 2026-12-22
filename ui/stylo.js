@@ -208,7 +208,7 @@
   /* ---------- Fil de calcul : le tracé et la conversion des images, hors du fil de la page ---------- */
   let fil = null, demande = 0, jeton = 0, numeroCalcul = 0;
   const attendus = new Map(), jetons = new Map();
-  try { fil = new Worker('stylo-calcul.js'); } catch { fil = null; }
+  try { fil = new Worker('stylo-calcul.js'); fil.postMessage({ moteur: Moteur.module }); } catch { fil = null; }
   if (fil) {
     fil.onmessage = ({ data }) => {
       if (data.photo != null) return photoRecue(data);
@@ -223,6 +223,9 @@
       e.preventDefault();
       fil = null;
       clesFormes.clear(); // tout est refait ici
+      attente3d.clear(); // les modèles 3D étaient gardés par le fil : relus ici
+      pieces3d.clear();
+      for (const c of new Set(tousObjets().filter((o) => o.type === '3d').map((o) => o.contenu))) chargerModele(c);
       assurerFormes();
       for (const ok of attendus.values()) ok({});
       attendus.clear();
@@ -234,7 +237,7 @@
   /** Le tracé d'une entrée (StyloGeo.composer), calculé hors du fil de la page : { resultat, coupe, trop } ou { erreur }. */
   function composerEntree(entree) {
     if (!fil) {
-      try { return Promise.resolve(G.composer(entree, formes)); } catch (e) { return Promise.resolve({ erreur: e.limite ? TROP[e.limite] : String(e) }); }
+      try { return Promise.resolve(G.composer(entree, formes)); } catch (e) { return Promise.resolve({ erreur: e.limite ? TROP[e.limite] : e.raison || String(e) }); }
     }
     const id = ++numeroCalcul;
     return new Promise((ok) => { attendus.set(id, ok); fil.postMessage({ id, entree }); });
@@ -964,10 +967,6 @@
     choisirZone,
     outil: () => outil,
     curseur: () => curseurDe(outil),
-    gauche: () => (StyloAtelier.outilsEnBas() ? 0 : 86), // la barre des outils, posée sur la vue (en bas sur téléphone)
-    bas: () => (StyloAtelier.outilsEnBas() ? 78 : 0),
-    // sous 1 000 px, Préparer | Aperçu couvre le haut de la feuille : sa hauteur, pour y descendre « Hors d'atteinte »
-    haut: () => (window.innerWidth < 1000 ? Math.max(0, $('#styloVue').getBoundingClientRect().bottom - $('#styloFeuille').getBoundingClientRect().top) : 0),
     survol: (q) => survoler(q),
     clic: (q) => demanderRegion(q, true),
     trait: (points, mmParPx) => tracerOutil(points, mmParPx),
@@ -2515,6 +2514,7 @@
         if (p === pageOuverte) b.setAttribute('aria-current', 'page');
         return el('li', {}, b);
       })))));
+    $('#styloPagesListe [aria-current]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' }); // téléphone : une bande qui défile
     $('#styloPage').replaceChildren(el('p', { className: 'muet petit', textContent: L(...nomF) }), el('h2', { id: 'styloPageTitre', tabIndex: -1, textContent: L(...pages.find((x) => x[0] === pageOuverte)[1]) }),
       ...teteFamille(famille, pageOuverte, s), ...contenuPage(pageOuverte, s));
     temoigner();
@@ -2626,7 +2626,7 @@
   }
   function montrer({ resultat: r = null, coupe = false, trop = false, erreur }) {
     resultat = r;
-    if (erreur) dire($('#msgStylo'), erreur, 'ko');
+    if (erreur) dire($('#msgStylo'), Array.isArray(erreur) ? L(...erreur) : erreur, 'ko');
     $('#styloCoupe').hidden = !coupe;
     $('#styloTrop').hidden = !trop;
     apercu.montrer();
@@ -3201,7 +3201,8 @@
     sessionStorage.removeItem('pf-stylo-recharge');
     let s = null, p = null, etat = {};
     try { s = await invoke('stylo_sauvegarde_lire'); } catch { s = null; }
-    try { if (s) { p = G.lireProjet(s.texte); etat = s.etat || {}; } } catch { p = null; }
+    // relue une 2e fois si le moteur s'est arrêté (il repart à neuf) : la sauvegarde ne se perd pas pour cela
+    for (let essai = 0; s && !p && essai < 2; essai++) { try { p = G.lireProjet(s.texte); etat = s.etat || {}; } catch { p = null; } }
     const ancien = !p && relireAncien();
     if (ancien) { try { p = G.lireProjet(ancien); etat = ancien.projet || {}; p.reglages = ancien.reglages; } catch { p = null; } }
     if (p && !recharge && etat.modifie && etat.propre === false) {

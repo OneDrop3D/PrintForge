@@ -131,8 +131,10 @@ globalThis.StyloAtelier = (() => {
   }
   // Un menu se pose sous son bouton (au-dessus s'il n'y a pas la place), toujours dans la fenêtre : en position fixe, il
   // n'est pas coupé par un panneau qui défile
+  // sa taille entière : mesuré pendant qu'il s'ouvre, il est encore réduit par son animation
+  const taille = (e) => ({ width: e.offsetWidth, height: e.offsetHeight });
   function placer(bouton, menu) {
-    const b = bouton.getBoundingClientRect(), m = menu.getBoundingClientRect();
+    const b = bouton.getBoundingClientRect(), m = taille(menu);
     const gauche = menu.classList.contains('a-droite') ? b.right - m.width : b.left;
     let haut = b.bottom + 4;
     if (haut + m.height > innerHeight - 4 && b.top - m.height - 4 > 4) haut = b.top - m.height - 4;
@@ -146,7 +148,7 @@ globalThis.StyloAtelier = (() => {
     bouton.setAttribute('aria-expanded', 'true');
     menu.hidden = false;
     // posé au doigt : sorti de son panneau (sur téléphone, un tiroir fermé, déplacé par transform, le cacherait)
-    if (en) { document.body.append(menu); const m = menu.getBoundingClientRect(); menu.style.left = `${Math.max(4, Math.min(en[0], innerWidth - m.width - 4))}px`; menu.style.top = `${Math.max(4, Math.min(en[1], innerHeight - m.height - 4))}px`; }
+    if (en) { document.body.append(menu); const m = taille(menu); menu.style.left = `${Math.max(4, Math.min(en[0], innerWidth - m.width - 4))}px`; menu.style.top = `${Math.max(4, Math.min(en[1], innerHeight - m.height - 4))}px`; }
     else placer(bouton, menu);
     bouton.dispatchEvent(new CustomEvent('menu-ouvert'));
     if (focus) elements(menu)[0]?.focus();
@@ -286,7 +288,5 @@ globalThis.StyloAtelier = (() => {
   });
 
   iconer();
-  // les outils en bas de la feuille (index.html) : téléphone, ou pliant à demi plié (pan du haut trop court)
-  const outilsEnBas = () => telephone() || matchMedia('(vertical-viewport-segments: 2)').matches;
-  return { icone, iconer, fermerMenus, ouvrirMenu, vue, courante: () => courante, surVue: (f) => { surVue = f; }, tiroir, tiroirOuvert: ouvert, telephone, outilsEnBas };
+  return { icone, iconer, fermerMenus, ouvrirMenu, vue, courante: () => courante, surVue: (f) => { surVue = f; }, tiroir, tiroirOuvert: ouvert, telephone };
 })();

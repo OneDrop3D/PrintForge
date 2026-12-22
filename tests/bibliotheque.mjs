@@ -6,14 +6,13 @@ import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
-import vm from 'node:vm';
 import zlib from 'node:zlib';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
+import { chargerMoteur } from './charger.mjs';
 
 const ici = path.dirname(fileURLToPath(import.meta.url)), ui = path.join(ici, '..', 'ui');
-const MODULES = ['stylo-police.js', 'stylo-geo.js', 'stylo-polices.js', 'stylo-formes.js', 'stylo-icones.js'];
-for (const f of MODULES) vm.runInThisContext(fs.readFileSync(path.join(ui, f), 'utf8'), { filename: f });
+chargerMoteur();
 const { StyloGeo: G, StyloPolices: P, StyloFormes: F, StyloIcones: IC } = globalThis;
 
 const resultats = [];
@@ -228,14 +227,13 @@ await essai('Icônes : la recherche en français (accents, pluriel, début de mo
 
 await essai('Bibliothèque : poids des modules, mentions de licence', () => {
   const ko = (f) => fs.statSync(path.join(ui, f)).size / 1024;
-  assert.ok(ko('stylo-icones.js') < 600, `icônes : ${ko('stylo-icones.js').toFixed(0)} Ko`);
-  assert.ok(ko('stylo-police.js') < 250, `polices : ${ko('stylo-police.js').toFixed(0)} Ko`);
+  assert.ok(ko('moteur.wasm') < 2200, `moteur : ${ko('moteur.wasm').toFixed(0)} Ko`); // icônes et polices comprises
   const lire = (f) => fs.readFileSync(path.join(ui, f), 'utf8');
   for (const m of ['Tabler', 'Paweł Kuna', 'Lucide', 'ISC', 'MIT', 'Cole Bemis']) assert.ok(lire('icones-LICENCE.txt').includes(m), `icones-LICENCE.txt : ${m}`);
   for (const m of ['SIL OPEN FONT LICENSE', 'Relief SingleLine', 'Petit Formal Script', 'Architects Daughter', 'Sheldon B. Michaels', 'Reserved Font Name'])
     assert.ok(lire('polices-LICENCE.txt').includes(m), `polices-LICENCE.txt : ${m}`);
   assert.ok(lire('polices-HERSHEY.txt').includes('Hershey'));
-  console.log(`    poids : stylo-police.js ${ko('stylo-police.js').toFixed(0)} Ko, stylo-polices.js ${ko('stylo-polices.js').toFixed(0)} Ko, stylo-formes.js ${ko('stylo-formes.js').toFixed(0)} Ko, stylo-icones.js ${ko('stylo-icones.js').toFixed(0)} Ko`);
+  console.log(`    poids : moteur.wasm ${ko('moteur.wasm').toFixed(0)} Ko, moteur.js ${ko('moteur.js').toFixed(0)} Ko, stylo-polices.js ${ko('stylo-polices.js').toFixed(0)} Ko`);
 });
 
 await essai('composer : un texte dans une autre police, une forme et une icône vont jusqu’au fichier', () => {
@@ -259,7 +257,9 @@ if (fs.existsSync(banc + '/node_modules/playwright')) {
   try {
     const page = await navigateur.newPage();
     await page.setContent('<!doctype html><meta charset="utf-8"><body></body>');
-    for (const f of MODULES) await page.addScriptTag({ content: fs.readFileSync(path.join(ui, f), 'utf8') });
+    await page.addScriptTag({ content: fs.readFileSync(path.join(ui, 'moteur.js'), 'utf8') });
+    await page.evaluate((b64) => { Moteur.charger(Uint8Array.from(atob(b64), (c) => c.charCodeAt(0))); }, fs.readFileSync(path.join(ui, 'moteur.wasm')).toString('base64'));
+    await page.addScriptTag({ content: fs.readFileSync(path.join(ui, 'stylo-polices.js'), 'utf8') });
     await essai('Polices de l’ordinateur (WebKit) : trouvées sur cette machine, texte en image à la taille réelle', async () => {
       ordinateur = await page.evaluate(() => {
         const trouvees = StyloPolices.policesOrdinateur(), absente = StyloPolices.policesOrdinateur(['Police Qui N’existe Pas 42']);

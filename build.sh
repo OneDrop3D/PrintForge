@@ -31,6 +31,10 @@ if [ "$1" = "--installer" ]; then
 fi
 # Le disque est petit : comme pour OneDrop3D et Multibook, seule l'application finie reste.
 # « --garder » : compilation suivante plus rapide.
-if [[ " $* " != *" --garder "* ]]; then
-  rm -rf src-tauri/target/release/{deps,build,incremental,.fingerprint} src-tauri/target/debug
+# Les dépendances déjà compilées (1,3 Go) ne sont effacées que s'il reste moins de 15 Go : avec elles, la
+# compilation suivante est trois fois plus rapide (51 s au lieu de 169 s, mesuré sur OneDrop3D le 22/12).
+rm -rf src-tauri/target/debug
+libre=$(df -g . | tail -1 | awk '{print $4}')
+if [[ " $* " != *" --garder "* ]] && (( libre < 15 )); then
+  rm -rf src-tauri/target/release/{deps,build,incremental,.fingerprint}
 fi

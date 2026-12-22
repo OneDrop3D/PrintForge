@@ -1,5 +1,6 @@
 /* Fil de calcul de l'onglet Stylo : le tracé de la feuille et la conversion des photos sont faits ici, hors du fil de
    la page, qui reste vive même pour un gros dessin. Messages reçus :
+   - { moteur } : le premier, le moteur (moteur.wasm) déjà compilé par la page ;
    - { forme: { id, traits, l, h } } : la forme d'un objet (texte, SVG), gardée ici ; sans traits, oubliée ;
    - { image: { cle, img } } : une photo en niveaux de gris, gardée ici ;
    - { photo: { id, cle, reglages, echelle, taille?, jeton } } : la convertir en traits → { photo: id, jeton, forme } ; taille : sa
@@ -12,11 +13,13 @@
    - { region: { id, point, options } } → { region: id, resultat } (StyloOutils.region sur ces traits) ;
      { regionImage: { id, cle, point, options } } → { region: id, resultat } (StyloOutils.regionImage sur l'image gardée) ;
    - { id, entree } : tout le tracé → { id, resultat, coupe, trop }.
-   Une erreur répond { id ou photo, erreur } (erreur : la limite atteinte, ou le message). Calculs : stylo-geo.js. */
-importScripts('stylo-police.js', 'stylo-geo.js', 'stylo-temps.js', 'stylo-modes.js', 'stylo-couleurs.js', 'stylo-vignette.js', 'stylo-polices.js', 'stylo-formes.js', 'stylo-icones.js', 'stylo-3d.js', 'stylo-outils.js');
+   Une erreur répond { id ou photo, erreur } (erreur : la limite atteinte, ou le message). Calculs : moteur/ (Rust). */
+importScripts('moteur.js');
 const formes = new Map(), images = new Map(), modeles = new Map();
 let vus = []; // Remplissage intelligent : ce que trace le plateau choisi (un nouveau tableau à chaque changement : la carte suit)
+onmessageerror = () => { throw new Error('message illisible'); }; // arrive à fil.onerror
 onmessage = ({ data: m }) => {
+  if (m.moteur) { Moteur.charger(m.moteur); return; } // refusé : l'erreur arrive à fil.onerror, et la page calcule elle-même
   try {
     if (m.vus) { vus = StyloOutils.traitsVus(m.vus, formes); return; }
     if (m.region) { postMessage({ region: m.region.id, resultat: StyloOutils.region(vus, m.region.point, m.region.options) }); return; }

@@ -70,6 +70,11 @@ $('#langue').onclick = async () => {
 };
 
 function dire(e, texte, genre = '') { e.textContent = texte; e.className = 'message ' + genre; }
+// Le moteur de calcul (moteur.js) ne démarre pas : les onglets Thèmes et Stylo le disent, les autres marchent
+globalThis.moteurAbsent = (e) => {
+  for (const m of ['#msgThemes', '#msgDessin']) dire($(m), L(`Le calcul des thèmes et du stylo n’a pas démarré. Fermez PrintForge, puis rouvrez-le ; si cela continue, mettez à jour ${android ? '« Android System WebView »' : 'votre ordinateur'}. (${e.message || e})`,
+    `The theme and pen engine did not start. Close PrintForge, then open it again; if it keeps happening, update ${android ? '“Android System WebView”' : 'your computer'}. (${e.message || e})`), 'ko');
+};
 // les opérations qu'une sortie couperait (installation du firmware, envoi d'un fichier ou d'un thème, flash du MMU) :
 // tant qu'il y en a une, la touche Retour d'Android ne ferme pas PrintForge
 let operations = 0;
@@ -93,8 +98,22 @@ function ouvrir(vue) {
   if (vue === 'themes' && typeof ouvrirThemes === 'function') ouvrirThemes();
   // Une nouvelle version a pu sortir depuis l'ouverture de l'application : liste relue si elle a plus de 5 min
   if (vue === 'firmware' && Date.now() - versionsLues > 5 * 60e3) actualiserVersions();
+  poserGoutte();
 }
 for (const b of document.querySelectorAll('[data-vue]')) b.onclick = () => ouvrir(b.dataset.vue);
+// La goutte du filament sous l'onglet ouvert : ses deux bords, que le style fait partir l'un après l'autre
+const onglets = $('.selecteur');
+function poserGoutte() {
+  const b = onglets.querySelector('[aria-selected="true"]');
+  if (!b?.offsetWidth) return;
+  const milieu = b.offsetLeft + b.offsetWidth / 2, gauche = milieu - 32;
+  onglets.classList.toggle('vers-droite', gauche > parseFloat(onglets.style.getPropertyValue('--g')));
+  onglets.style.setProperty('--g', `${gauche}px`);
+  onglets.style.setProperty('--d', `${onglets.clientWidth - milieu - 32}px`);
+}
+new ResizeObserver(poserGoutte).observe(onglets);
+// le clavier du téléphone s'ouvre et raccourcit la page : le champ qu'on écrit reste en vue
+addEventListener('resize', () => { const e = document.activeElement; if (e?.matches('input, textarea')) e.scrollIntoView({ block: 'nearest' }); });
 // Cmd/Ctrl + 1 à 5 : les onglets dans l'ordre (des touches du ClickDeck les envoient). La place de la touche et non son
 // caractère : sur un clavier AZERTY, le 1 donne « & », et Maj peut venir avec.
 document.addEventListener('keydown', (e) => {
@@ -119,6 +138,15 @@ const ETATS = anglais
 const degres = (mesure, cible) =>
   `${Number(mesure ?? 0).toLocaleString(locale, { maximumFractionDigits: 1 })} °C` + (cible ? ` → ${Math.round(cible)} °C` : '');
 
+// Un cadran : le filament (de 0 à 1), le grand chiffre, puis la suite dessous ; « lu » : la virgule, pour qui écoute la page
+function cadran(id, v, grand, suite = '', lu = '') {
+  const e = $(id);
+  e.closest('.cadran').style.setProperty('--v', Math.min(1, Math.max(0, v)) || 0);
+  const b = document.createElement('b'), [nombre, unite = ''] = grand.split(/(?=\s\S+$)/);
+  b.append(nombre, Object.assign(document.createElement('small'), { textContent: unite }));
+  e.replaceChildren(b, Object.assign(document.createElement('span'), { className: 'lu', textContent: lu }), Object.assign(document.createElement('span'), { className: 'suite', textContent: suite }));
+}
+
 let reliee = false, adresseReliee = '', annonce = '';
 async function lireConfig(remplir) {
   const c = await invoke('imprimante_config');
@@ -128,6 +156,7 @@ async function lireConfig(remplir) {
   $('#motDePasse').placeholder = c.motDePasse ? L('Enregistré pour cette adresse (laissez vide)', 'Saved for this address (leave empty)') : '';
   reliee = !!c.adresse;
   $('#sansImprimante').hidden = reliee;
+  if (remplir) $('#aideRelier').open = !reliee;
 }
 
 // État relu toutes les 4 s, seulement quand la vue est affichée.
@@ -147,11 +176,12 @@ async function lireEtat() {
     $('#eNom').textContent = v.hostname || 'CORE One';
     $('#eFirmware').textContent = v.firmware || '?';
     $('#eEtat').textContent = ETATS[p.state] || p.state || '?';
-    $('#eBuse').textContent = degres(p.temp_nozzle, p.target_nozzle);
-    $('#ePlateau').textContent = degres(p.temp_bed, p.target_bed);
+    cadran('#eBuse', p.temp_nozzle / 300, ...degres(p.temp_nozzle, p.target_nozzle).split(/(?= → )/));
+    cadran('#ePlateau', p.temp_bed / 120, ...degres(p.temp_bed, p.target_bed).split(/(?= → )/));
     for (const e of document.querySelectorAll('.travail')) e.hidden = !j;
-    if (j) $('#eTravail').textContent = `${Math.round(j.progress ?? 0)}${L(' %', '%')}`
-      + (j.time_remaining != null ? L(`, encore ${duree(j.time_remaining)}`, `, ${duree(j.time_remaining)} left`) : '');
+    $('.face').style.setProperty('--p', j ? j.progress / 100 : 0);
+    if (j) cadran('#eTravail', j.progress / 100, `${Math.round(j.progress ?? 0)}${L(' %', '%')}`,
+      ...(j.time_remaining != null ? [L(`encore ${duree(j.time_remaining)}`, `${duree(j.time_remaining)} left`), ', '] : []));
     $('#etat').hidden = false;
     $('#chercherEncore').hidden = true;
     dire($('#msgEtat'), annonce, annonce ? 'ok' : '');

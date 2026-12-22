@@ -1,4 +1,4 @@
-Icônes de l'onglet Stylo de OneDrop PrintForge (données : ui/stylo-icones.js). Choisies une à une par OneDrop3D, sans
+Icônes de l'onglet Stylo de OneDrop PrintForge (données : moteur/src/donnees/icones.json). Choisies une à une par OneDrop3D, sans
 aucune icône de marque ni logo ; leurs tracés sont repris tels quels en chemins SVG, sauf les points (« M10 11h.01 »),
 devenus de petits ronds pour que le stylo les trace. Noms et mots-clés français : OneDrop3D.
 

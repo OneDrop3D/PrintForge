@@ -1,57 +1,13 @@
-/* Module StyloPolices de l’onglet Stylo (chantier D, plan « PLAN_2026-12-11_printforge_atelier.md » §8) : les polices au
-   trait, faites pour le stylo, et les polices de l’ordinateur. Sans DOM au chargement (page et fil de calcul).
-
-   API (unités : mm ; une « forme » est celle du plan §4 : { traits: [{ points, ferme }], l, h }, centrée, y vers le haut) :
-   - LISTE : [{ id, nom: [fr, en], style: [fr, en], licence, source }], la police d’origine (« baton ») en premier.
-   - DEFAUT : 'baton'.
-   - REGLAGES : les réglages d’un objet texte au format du schéma (§4) ; leurs id sont les champs de l’objet : police
-     (un id de LISTE, ou 'ordinateur'), famille, graisse, italique (pour 'ordinateur'), hauteur, interligne, alignement.
-   - formeTexte(chaine, { police, hauteur, interligne, alignement }) → forme : celle de StyloGeo.formeTexte (stylo-geo.js),
-     qui lit aussi « police » ; un id inconnu ou absent : la police d’origine (un texte d’avant ne change pas d’un octet).
-   - apercu(id, chaine = son nom, { hauteur = 10 }) → chaîne SVG (traits en currentColor) : le nom d’une police écrit
-     dans cette police, pour le menu. Demande StyloFormes (stylo-formes.js), chargé avec ce module.
-   - COURANTES : les familles de l’ordinateur que l’on cherche (Mac, Windows, Linux, Android, lisibles pour les dys).
-   - policesOrdinateur(liste = COURANTES) → [famille] : celles installées. PAGE SEULEMENT (mesure dans un canvas).
+/* Les polices de l'ordinateur, pour l'onglet Stylo : ce qui demande le canvas de la page. Les polices au trait, faites pour
+   le stylo (StyloPolices.LISTE, REGLAGES, formeTexte, apercu), sont dans le moteur (moteur/src/polices.rs).
+   - COURANTES : les familles que l'on cherche (Mac, Windows, Linux, Android, lisibles pour les dys).
+   - policesOrdinateur(liste = COURANTES) → [famille] : celles installées (mesure dans un canvas).
    - imageTexte(chaine, { famille, graisse = 'normal' | 'bold', italique, hauteur = 10, interligne = 1.6,
      alignement = 'gauche', pxParMm = 10 }) → { w, h, gris: Uint8Array (0 noir, 255 blanc), mmParPx } : le texte
-     écrit par l’ordinateur, capitales de « hauteur » mm, prêt pour les modes de StyloModes (Trait pour une police fine,
-     Contours ou un remplissage pour une grasse). 4 millions de pixels et 16 384 px de côté au plus (pxParMm baissé, dit par mmParPx).
-     PAGE SEULEMENT (canvas). */
+     écrit par l'ordinateur, capitales de « hauteur » mm, prêt pour les modes de StyloModes (Trait pour une police fine,
+     Contours ou un remplissage pour une grasse). 4 millions de pixels et 16 384 px de côté au plus (pxParMm baissé, dit par mmParPx). */
 (() => {
   'use strict';
-  const LISTE = [
-    { id: 'baton', nom: ['Bâton', 'Print'], style: ['Lettres simples d’un seul trait, très lisibles : la police d’origine', 'Simple single-stroke letters, very legible: the original font'], licence: 'Hershey', source: 'Hershey Roman Simplex' },
-    { id: 'attachee', nom: ['Attachée', 'Cursive'], style: ['Écriture attachée et penchée, avec des boucles, comme à l’école', 'Joined-up slanted handwriting with loops, as taught at school'], licence: 'OFL 1.1', source: 'EMS Decorous Script' },
-    { id: 'manuscrite', nom: ['Manuscrite', 'Handwritten'], style: ['Lettres détachées, écrites à la main', 'Hand-printed letters'], licence: 'OFL 1.1', source: 'EMS Tech' },
-    { id: 'classique', nom: ['Classique', 'Classic'], style: ['Lettres à empattements, traits doublés comme une gravure', 'Serif letters with doubled strokes, like an engraving'], licence: 'Hershey', source: 'Hershey Serif medium' },
-    { id: 'gothique', nom: ['Gothique', 'Gothic'], style: ['Lettres gothiques d’autrefois, pour un diplôme ou une fête', 'Old blackletter, for a certificate or a celebration'], licence: 'Hershey', source: 'Hershey Gothic English' },
-    { id: 'moderne', nom: ['Moderne', 'Modern'], style: ['Lettres fines et régulières, la ligature Œ comprise', 'Thin, even letters, with the Œ ligature'], licence: 'OFL 1.1', source: 'Relief SingleLine' },
-  ];
-  const DEFAUT = 'baton', ORDINATEUR = 'ordinateur', SI_ORDI = { reglage: 'police', vaut: ORDINATEUR };
-  const REGLAGES = [
-    { id: 'police', nom: ['Police', 'Font'], type: 'choix', defaut: DEFAUT, niveau: 'simple',
-      aide: ['La forme des lettres : une police au trait, faite pour le stylo, ou une police de l’ordinateur.', 'The shape of the letters: a single-stroke font made for the pen, or a computer font.'],
-      choix: [...LISTE.map(({ id, nom }) => ({ id, nom })), { id: ORDINATEUR, nom: ['Police de l’ordinateur', 'Computer font'] }] },
-    { id: 'famille', nom: ['Police de l’ordinateur', 'Computer font'], type: 'texte', defaut: '', niveau: 'simple', si: SI_ORDI,
-      aide: ['Une police installée sur l’ordinateur (liste : policesOrdinateur). Ses lettres sont tracées comme une image.', 'A font installed on the computer. Its letters are drawn like a picture.'] },
-    { id: 'graisse', nom: ['Épaisseur des lettres', 'Letter weight'], type: 'choix', defaut: 'normal', niveau: 'avance', si: SI_ORDI,
-      aide: ['Grasse : des lettres épaisses, à remplir ou à contourner.', 'Bold: thick letters, to fill or to outline.'],
-      choix: [{ id: 'normal', nom: ['Normale', 'Regular'] }, { id: 'bold', nom: ['Grasse', 'Bold'] }] },
-    { id: 'italique', nom: ['Lettres penchées', 'Slanted letters'], type: 'case', defaut: false, niveau: 'avance', si: SI_ORDI,
-      aide: ['L’italique de la police, si elle en a un.', 'The font’s italic, if it has one.'] },
-    { id: 'hauteur', nom: ['Hauteur des lettres', 'Letter height'], type: 'nombre', unite: 'mm', min: 2, max: 60, pas: 0.5, defaut: 10, niveau: 'simple',
-      aide: ['La hauteur des majuscules, la même dans toutes les polices.', 'The height of capital letters, the same in every font.'] },
-    { id: 'interligne', nom: ['Interligne', 'Line spacing'], type: 'curseur', min: 1, max: 3, pas: 0.1, defaut: 1.6, niveau: 'simple',
-      aide: ['L’écart entre deux lignes, en hauteurs de lettre.', 'The gap between two lines, in letter heights.'], bornes: [['Serré', 'Tight'], ['Aéré', 'Loose']] },
-    { id: 'alignement', nom: ['Alignement', 'Alignment'], type: 'choix', defaut: 'centre', niveau: 'simple',
-      aide: ['Où vont les lignes plus courtes que la plus longue.', 'Where lines shorter than the longest one go.'],
-      choix: [{ id: 'gauche', nom: ['À gauche', 'Left'] }, { id: 'centre', nom: ['Au centre', 'Centre'] }, { id: 'droite', nom: ['À droite', 'Right'] }] },
-  ];
-
-  const formeTexte = (chaine, o = {}) => globalThis.StyloGeo.formeTexte(chaine, o);
-  const apercu = (id, chaine, { hauteur = 10 } = {}) =>
-    globalThis.StyloFormes.svg(formeTexte(chaine ?? (LISTE.find((p) => p.id === id) || LISTE[0]).nom[0], { police: id, hauteur }));
-
   const COURANTES = [
     // Mac
     'Helvetica Neue', 'Helvetica', 'Avenir', 'Avenir Next', 'Futura', 'Gill Sans', 'Optima', 'Verdana', 'Trebuchet MS', 'Georgia', 'Times New Roman',
@@ -111,5 +67,5 @@
     return { w: t.w, h: t.h, gris, mmParPx: 1 / k };
   }
 
-  globalThis.StyloPolices = { LISTE, DEFAUT, REGLAGES, formeTexte, apercu, COURANTES, policesOrdinateur, imageTexte };
+  Object.assign(StyloPolices, { COURANTES, policesOrdinateur, imageTexte });
 })();

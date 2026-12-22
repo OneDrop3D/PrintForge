@@ -15,7 +15,7 @@ process.env.PLAYWRIGHT_BROWSERS_PATH ||= banc + '/navigateurs';
 const { webkit, chromium } = createRequire(banc + '/')('playwright');
 const ui = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'ui');
 // les fichiers de ui/, servis par Node : Chromium ouvre plus de connexions que le petit serveur de Python n'en accepte
-const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.png': 'image/png', '.txt': 'text/plain; charset=utf-8' };
+const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.png': 'image/png', '.txt': 'text/plain; charset=utf-8', '.woff2': 'font/woff2', '.wasm': 'application/wasm' };
 const serveur = http.createServer((q, r) => {
   const f = path.join(ui, decodeURIComponent(new URL(q.url, 'http://x').pathname));
   fs.readFile(f.startsWith(ui) ? f : ui, (e, d) => { r.writeHead(e ? 404 : 200, { 'content-type': TYPES[path.extname(f)] || 'application/octet-stream' }); r.end(e ? '' : d); });
@@ -192,7 +192,7 @@ try {
     await essai(`${moteur} : ordinateur (1 280 px, souris) — disposition d'origine, rien de tactile`, async () => {
       const p = await ouvrir(moteur, {}, { largeur: 1280, hauteur: 800, android: false });
       await svgPose(p);
-      assert.ok(!(await visible(p, '.selecteur svg')) && !(await visible(p, '.tiroirs')) && !(await visible(p, '#styloPlusieurs')));
+      assert.ok(!(await visible(p, '.tiroirs')) && !(await visible(p, '#styloPlusieurs')));
       assert.ok((await boite(p, '#styloScene')).l > 200 && (await boite(p, '#styloPanneau')).l > 300, 'trois zones');
       await p.click('#onglet-firmware');
       assert.ok(await visible(p, '#cle') && !(await visible(p, '#firmware .android-seul')), 'clé USB sur ordinateur');

@@ -1,5 +1,17 @@
 # Journal des versions
 
+## Version 0.1.33
+
+- **Interface refaite, sur ordinateur, tablette et téléphone** : l'ardoise pour ce qui vient de l'imprimante, le papier pour vos réglages, et une goutte de filament sous l'onglet ouvert. Claire ou sombre, dans une police faite pour rester lisible (Atkinson Hyperlegible).
+- **Imprimante** : trois cadrans (buse, plateau, impression) et un dessin de l'imprimante où la pièce monte avec l'impression.
+- **Grand écran** : deux colonnes qui remplissent la fenêtre. Dans l'éditeur de thème, l'aperçu reste en vue pendant que vous réglez les couleurs.
+- **Moins de texte** : les longues explications sont rangées sous « Comment la relier », « Les étapes », « Ce que fait PrintForge »… : un clic les ouvre.
+- **Stylo** : plus rien ne couvre la feuille. Les outils, le zoom et la légende sont à côté d'elle ; l'action principale est « Ajouter » tant que la feuille est vide, puis « Envoyer ».
+- **Téléphone et pliant** : l'atelier Stylo prend tout l'écran, ses commandes tiennent dans une bande, les fenêtres montent du bas et les pages de réglages se suivent côte à côte.
+- **Calcul plus rapide** : le tracé, les images, les modèles 3D et les thèmes sont maintenant calculés par un moteur écrit en Rust.
+
+---
+
 ## Version 0.1.30
 
 - **Stylo, tester un stylo** : dans Ma trousse, « Tester ce stylo » trace 6 essais numérotés en gros : pointe (remplissage), appui, vitesse ou écriture. Choisissez le plus beau numéro : le réglage va dans le stylo, avec Annuler. Quatre tests tiennent sur une feuille.

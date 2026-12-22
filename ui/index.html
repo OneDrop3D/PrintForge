@@ -5,190 +5,308 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>OneDrop PrintForge</title>
 <style>
-  /* mêmes couleurs que l'application OneDrop3D : plaque sombre, orange de la marque, cartes claires ou sombres */
+  /* La façade : l'ardoise porte la machine (en-tête, état, feuille, écran), le papier porte vos réglages. Un filament
+     orange les sépare ; sa goutte montre où vous êtes. En creux, ce qu'on remplit ; en relief, ce qu'on touche. */
+  @font-face { font-family: "Atkinson Next"; src: url("atkinson-next.woff2") format("woff2"); font-weight: 200 800; font-display: block; }
+  @property --tour { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
+  @property --v { syntax: "<number>"; inherits: true; initial-value: 0; }
   :root {
-    --plaque: #35353e; --plaque-2: #45454f; --sur-plaque: #c9c8d2;
-    --orange: #fa6831; --orange-2: #e65a24; --bleu: #0097d4;
-    --bg: #f6f5f2; --carte: #fff; --ligne: #e3e0d9; --encre: #1c1b19; --muet: #6f6a62; --ko: #c0392b; --ok: #23874f;
+    color-scheme: light dark;
+    --orange: #fa6831; --orange-clair: #ff8250; --orange-2: #b13e10; --arete-orange: #b9460f; --sur-orange: #1d120c; --bleu: #0b7583;
+    --plaque: #24323a; --plaque-2: #33454f; --sur-plaque: #bccad0;
+    --bg: #ece8df; --carte: #faf8f3; --ligne: #d6d0c3; --encre: #1c262a; --muet: #545f65; --ko: #b02a1d; --ok: #17703f;
+    --touche: #fffefb; --touche-bas: #f2eee5; --arete: #c6bfb0; --eclat: rgba(255, 255, 255, .9); --creux: rgba(54, 44, 24, .2);
+    --bord: #8a8f8b; --ardoise-creux: #1b252b;
   }
   @media (prefers-color-scheme: dark) {
-    :root { --bg: #171614; --carte: #252421; --ligne: #3a3834; --encre: #efece6; --muet: #a29d93; --ko: #f0676b; --ok: #3fb67a; }
+    :root { --orange-2: #ff9468; --bleu: #58c3cd; --plaque: #0d1417; --plaque-2: #1f2b30; --sur-plaque: #a9b8be;
+      --bg: #10171a; --carte: #1a2226; --ligne: #344046; --encre: #e6ecee; --muet: #a5b2b8; --ko: #ff9585; --ok: #63cf96;
+      --touche: #2d3a40; --touche-bas: #253136; --arete: #0a0f11; --eclat: rgba(255, 255, 255, .09); --creux: rgba(0, 0, 0, .5); --bord: #6d7b82; --ardoise-creux: #0a0f11; }
   }
+  header, .ardoise { --bg: var(--ardoise-creux); --bord: #7d919b; --carte: var(--plaque); --ligne: var(--plaque-2); --encre: #eef3f4; --muet: var(--sur-plaque);
+    --ko: #ffa294; --ok: #6fd6a0; --orange-2: #ff9c73; --bleu: #6fd0da; --touche: #40545f; --touche-bas: #35474f; --arete: #131c20; --eclat: rgba(255, 255, 255, .12); --creux: rgba(0, 0, 0, .45);
+    color: var(--encre); background: var(--carte); }
   * { box-sizing: border-box; }
   html, body { height: 100%; }
-  body { margin: 0; display: flex; flex-direction: column; background: var(--bg); color: var(--encre);
-    font: 16px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif; -webkit-font-smoothing: antialiased; overflow: hidden; }
-  /* Lisibilité (dyslexie, audit PF-06) : texte à 16 px, interligne 1,6, lignes de 65 caractères au plus */
+  body { margin: 0; display: flex; flex-direction: column; background: var(--carte); color: var(--encre);
+    font: 16px/1.55 "Atkinson Next", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif; -webkit-font-smoothing: antialiased; overflow: hidden; -webkit-tap-highlight-color: transparent; }
+  /* Lisibilité (dyslexie, audit PF-06) : texte à 16 px, lignes de 65 caractères au plus */
   p, li, .message, .alerte, dl.etat { max-width: 65ch; }
-  /* zones sûres (encoche, barres du système d'un téléphone) : nulles sur ordinateur */
-  header { display: flex; align-items: center; gap: 18px; padding: max(10px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) 10px max(16px, env(safe-area-inset-left)); background: var(--plaque); }
-  .marque { display: flex; align-items: center; gap: 10px; flex: none; color: #fff; }
-  .marque img { width: 38px; height: 38px; display: block; }
-  .marque b { display: block; font-size: 15px; line-height: 1.2; }
-  .marque span { display: block; font-size: 12px; color: var(--sur-plaque); }
-  .selecteur { flex: 1; max-width: 700px; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 6px; padding: 4px; border-radius: 13px; background: var(--plaque-2); }
-  .selecteur button { font: inherit; font-size: 15px; font-weight: 650; min-height: 40px; padding: 6px 12px; border: 0; border-radius: 10px;
-    background: none; color: var(--sur-plaque); cursor: pointer; }
-  .selecteur button:hover { color: #fff; background: rgba(255, 255, 255, .08); }
-  .selecteur button[aria-selected="true"] { background: var(--orange); color: #1b1412; }
-  #majVerifier { margin-left: auto; }
-  #majVerifier, #langue { flex: none; font: inherit; font-size: 14px; color: var(--sur-plaque); background: none;
-    border: 1px solid var(--plaque-2); border-radius: 10px; padding: 7px 11px; cursor: pointer; }
-  #majVerifier:hover, #langue:hover { color: #fff; border-color: var(--sur-plaque); }
-  #langue { font-weight: 650; min-width: 44px; }
-  header button:focus-visible { outline: 2px solid var(--bleu); outline-offset: 2px; }
 
-  .bandeau { display: flex; gap: 12px 18px; align-items: flex-start; justify-content: space-between; flex-wrap: wrap;
-    padding: 10px 16px; background: var(--carte); border-bottom: 1px solid var(--ligne); }
-  .bandeau summary { cursor: pointer; color: var(--muet); margin-top: 2px; }
+  /* ---------- L'en-tête et les onglets ; zones sûres (encoche, barres du système) : nulles sur ordinateur ---------- */
+  header { position: relative; z-index: 6; flex: none; display: flex; align-items: stretch; gap: 20px; min-height: 58px; border-bottom: 2px solid var(--orange);
+    padding: env(safe-area-inset-top) max(18px, env(safe-area-inset-right)) 0 max(18px, env(safe-area-inset-left)); }
+  header > :not(.selecteur) { align-self: center; }
+  .marque { display: flex; align-items: center; gap: 10px; flex: 0 1 auto; min-width: 0; }
+  .marque div { min-width: 0; overflow: hidden; white-space: nowrap; }
+  .marque img { flex: none; width: 34px; height: 34px; display: block; }
+  .marque b { display: block; font-size: 17px; line-height: 1.15; }
+  .marque .sous { display: block; font-size: 13px; line-height: 1.2; color: var(--muet); }
+  .selecteur { position: relative; display: flex; gap: 2px; margin: 0 auto; }
+  .selecteur button { display: inline-flex; align-items: center; gap: 8px; min-width: 44px; padding: 6px 18px 8px; font: inherit; font-weight: 600; color: var(--muet); background: none; border: 0; cursor: pointer;
+    transition: color .15s, transform .25s cubic-bezier(.3, 1.6, .6, 1); }
+  .selecteur button:hover { color: var(--encre); }
+  .selecteur button:active { transform: translateY(2px); transition-duration: .06s; }
+  .selecteur button[aria-selected="true"] { color: #fff; font-weight: 700; }
+  .selecteur svg { width: 20px; height: 20px; flex: none; }
+  .selecteur button[aria-selected="true"] svg { color: var(--orange-clair); }
+  /* la goutte : elle pend du filament, sous l'onglet ouvert ; app.js donne ses deux bords (--g, --d). Son bord de devant part
+     le premier, l'autre suit : elle s'étire comme une vraie goutte */
+  .selecteur::after { content: ''; position: absolute; z-index: 1; pointer-events: none; top: calc(100% + 1px); left: var(--g, 0); right: var(--d, 100%); height: 10px; background: no-repeat center / 100% 100%
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 10' preserveAspectRatio='none'%3E%3Cpath d='M0 0h60C47 0 44 2 39 6c-5 5-13 5-18 0C16 2 13 0 0 0Z' fill='%23fa6831'/%3E%3C/svg%3E");
+    transition: left .26s cubic-bezier(.3, .9, .3, 1), right .52s cubic-bezier(.3, 1.35, .5, 1); }
+  .selecteur.vers-droite::after { transition: right .26s cubic-bezier(.3, .9, .3, 1), left .52s cubic-bezier(.3, 1.35, .5, 1); }
+  header > button { min-height: 38px; white-space: nowrap; }
+  #langue { min-width: 48px; justify-content: center; }
+  header > button + button { margin-left: -10px; }
+
+  .bandeau { display: flex; gap: 12px 24px; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; padding: 16px 20px; background: var(--carte); border-bottom: 1px solid var(--ligne); }
   #majNotes { white-space: pre-line; max-height: 150px; overflow: auto; max-width: 65ch; margin-top: 6px; }
-  #majBetaAide { margin: 2px 0 0; }
-  #majProgression { display: block; width: 100%; max-width: 360px; margin-top: 8px; accent-color: var(--orange); }
+  #majBetaAide { margin: 4px 0 0; }
+  #majProgression { display: block; }
   #majProgression[hidden] { display: none; }
 
-  .vue { flex: 1; min-height: 0; overflow: auto; padding: 22px 20px 28px; }
-  .colonne { max-width: 760px; margin: 0 auto; display: grid; gap: 14px; }
-  .carte { background: var(--carte); border: 1px solid var(--ligne); border-radius: 14px; padding: 16px 18px; }
-  h2 { margin: 0 0 8px; font-size: 18px; }
+  /* ---------- Les pièces : touches, creux, interrupteurs ---------- */
+  .bouton { position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 42px; padding: 7px 16px 8px; font: inherit; font-weight: 600; line-height: 1.25; color: var(--encre);
+    background: linear-gradient(var(--touche), var(--touche-bas)); border: 1px solid var(--ligne); border-bottom-color: var(--arete); border-radius: 11px;
+    box-shadow: 0 2px 0 var(--arete), inset 0 1px 0 var(--eclat); cursor: pointer; overflow-wrap: anywhere; transition: transform .28s cubic-bezier(.3, 1.8, .5, 1), box-shadow .16s, border-color .15s; }
+  .bouton:hover:not(:disabled) { border-color: var(--orange); }
+  .bouton:active:not(:disabled), .bouton[aria-expanded="true"]:not(:disabled) { transform: translateY(2px); box-shadow: 0 0 0 var(--arete), inset 0 1px 4px var(--creux); transition-duration: .06s; }
+  /* l'orange plein : une seule action par écran, la principale */
+  .bouton.principal {
+    --arete: var(--arete-orange); --ligne: var(--arete-orange); --eclat: rgba(255, 255, 255, .45); color: var(--sur-orange); background: linear-gradient(var(--orange-clair), var(--orange)); }
+  /* l'arc de lumière : il fait une fois le tour de l'action principale, au survol comme à l'appui du doigt */
+  .bouton.principal::after { content: ''; position: absolute; inset: -1px; padding: 2px; border-radius: inherit; pointer-events: none; opacity: 0;
+    background: conic-gradient(from var(--tour), transparent 68%, rgba(255, 255, 255, .95) 92%, transparent);
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; }
+  .bouton.principal:not(:disabled):hover::after, .bouton.principal:not(:disabled):active::after { animation: tour .9s ease-out; }
+  @keyframes tour { 0% { --tour: 0deg; opacity: 1; } 75% { opacity: 1; } 100% { --tour: 360deg; opacity: 0; } }
+  .bouton:disabled { color: var(--muet); background: none; border-color: color-mix(in srgb, var(--muet) 40%, transparent); box-shadow: none; cursor: default; }
+  .bouton.petit { min-height: 34px; padding: 4px 11px; font-size: 14px; }
+  .bouton svg, .menu svg, .icone-texte svg { width: 18px; height: 18px; flex: none; }
+  .icone { flex: none; width: 32px; height: 32px; padding: 6px; color: var(--muet); background: none; border: 0; border-radius: 9px; cursor: pointer; }
+  .icone:hover, .icone:active { background: var(--bg); color: var(--encre); }
+  .icone[aria-pressed="true"] { color: var(--encre); }
+  .icone svg { display: block; width: 100%; height: 100%; }
+  :is(button, summary, input, select, textarea, a):focus-visible { outline: 3px solid var(--bleu); outline-offset: 2px; }
+
+  /* un choix entre quelques valeurs : des touches dans une rainure, la choisie en relief, le filament à son pied */
+  .choix2, .choix3 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 3px; padding: 3px; border-radius: 13px; background: var(--bg); box-shadow: inset 0 1px 3px var(--creux); }
+  .choix3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  :is(.choix2, .choix3) .bouton { min-height: 38px; padding: 6px 8px 7px; border-radius: 10px; }
+  :is(.choix2, .choix3) .bouton:not([aria-pressed="true"]):not(:has(input:checked)) { color: var(--encre); background: none; border-color: transparent; box-shadow: none; }
+  :is(.choix2, .choix3) .bouton:not([aria-pressed="true"]):not(:has(input:checked)):hover { background: color-mix(in srgb, var(--carte) 60%, transparent); }
+  :is(.choix2, .choix3) .bouton:is([aria-pressed="true"], :has(input:checked)) { font-weight: 700; box-shadow: 0 1px 0 var(--arete), 0 2px 4px var(--creux), inset 0 1px 0 var(--eclat), inset 0 -3px 0 var(--orange); }
+  .bouton-radio { margin: 0; }
+  .bouton-radio input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+  .bouton-radio:has(input:focus-visible) { outline: 3px solid var(--bleu); outline-offset: 1px; }
+
+  input[type=text], input[type=search], input[type=password], input[type=number], select, textarea { display: block; width: 100%; max-width: 380px; min-height: 42px; margin-top: 5px; font: inherit; color: var(--encre);
+    background-color: var(--bg); border: 1px solid var(--bord); border-radius: 11px; padding: 7px 12px; box-shadow: inset 0 1px 3px var(--creux); }
+  :is(input, textarea)::placeholder { color: var(--muet); opacity: 1; }
+  textarea { max-width: none; resize: vertical; }
+  /* listes à la hauteur des champs : la liste native de WebKit, basse, serrait le texte à 16 px */
+  select { -webkit-appearance: none; appearance: none; padding-right: 34px; background-repeat: no-repeat; background-position: right 13px center; text-overflow: ellipsis;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%237c868b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); }
+  input[type=color] { flex: none; width: 48px; height: 36px; padding: 3px; border: 1px solid var(--ligne); border-radius: 10px; background: var(--bg); cursor: pointer; }
+  input[type=checkbox], input[type=radio] { flex: none; width: 20px; height: 20px; margin: 0; accent-color: var(--orange); }
+  /* oui ou non : un galet qui s'étire d'un bord à l'autre (son bord de devant part le premier) */
+  label.case { display: flex; gap: 11px; align-items: center; margin-top: 12px; cursor: pointer; }
+  :not(.legende, .liste > div) > label.case > input[type=checkbox] { -webkit-appearance: none; appearance: none; position: relative; width: 48px; height: 28px; border: 1px solid var(--bord); border-radius: 14px; background: var(--bg);
+    box-shadow: inset 0 1px 4px var(--creux); cursor: pointer; transition: background .3s, border-color .3s; }
+  :not(.legende, .liste > div) > label.case > input[type=checkbox]::before { content: ''; position: absolute; inset: 3px 23px 3px 3px; border-radius: 11px; background: linear-gradient(var(--touche), var(--touche-bas));
+    border: 1px solid var(--arete); box-shadow: 0 1px 2px var(--creux); transition: left .24s ease-out, right .5s cubic-bezier(.3, 1.4, .5, 1); }
+  :not(.legende, .liste > div) > label.case > input[type=checkbox]:checked { background: var(--orange); border-color: var(--arete-orange); }
+  :not(.legende, .liste > div) > label.case > input[type=checkbox]:checked::before { left: 23px; right: 3px; background: #fffdf9; border-color: var(--arete-orange); transition: right .24s ease-out, left .5s cubic-bezier(.3, 1.4, .5, 1); }
+  label.case > input[type=checkbox]:disabled { opacity: .5; }
+  /* les curseurs : une rainure et une perle de filament */
+  input[type=range] { -webkit-appearance: none; appearance: none; display: block; width: 100%; max-width: 380px; block-size: 28px; margin: 4px 0 0; background: none; cursor: pointer; }
+  input[type=range]::-webkit-slider-runnable-track { block-size: 8px; border-radius: 4px; background: var(--bg); border: 1px solid var(--ligne); box-shadow: inset 0 1px 3px var(--creux); }
+  input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 24px; height: 24px; margin-block-start: -9px; border: 1px solid var(--arete-orange); border-radius: 50%; background: radial-gradient(circle at 35% 28%, #ffc3a6, var(--orange) 55%);
+    box-shadow: 0 1px 3px rgba(0, 0, 0, .35); transition: transform .2s cubic-bezier(.3, 1.8, .5, 1); }
+  input[type=range]:active::-webkit-slider-thumb { transform: scale(1.2); }
+  progress { -webkit-appearance: none; appearance: none; display: block; width: 100%; max-width: 380px; height: 12px; margin-top: 14px; border: 0; border-radius: 6px; overflow: hidden; background: var(--bg); }
+  progress::-webkit-progress-bar { background: var(--bg); box-shadow: inset 0 1px 3px var(--creux); }
+  progress::-webkit-progress-value { background: linear-gradient(var(--orange-clair), var(--orange)); border-radius: 6px; transition: width .3s; }
+
+  /* ---------- Les pages : des zones qui se touchent, un trait fin entre elles ---------- */
+  .vue { flex: 1; min-height: 0; overflow: auto; background: var(--carte); }
+  .colonne { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1px; min-height: 100%; }
+  .carte { padding: 24px max(20px, env(safe-area-inset-right)) 28px max(20px, env(safe-area-inset-left)); background: var(--carte); box-shadow: 0 0 0 1px var(--ligne); }
+  .carte > * { max-width: 620px; }
+  h2 { margin: 0 0 10px; font-size: 23px; line-height: 1.2; font-weight: 700; letter-spacing: -.01em; }
+  h3 { margin: 20px 0 0; font-size: 17px; line-height: 1.3; }
   p { margin: 0 0 12px; }
-  ol, ul { margin: 0 0 10px; padding-left: 20px; }
-  li { margin: 4px 0; }
+  :is(.choix2, .choix3, .position, label.case, label.champ, .ligne) + p { margin-top: 9px; }
+  label.champ + .ligne { margin-top: 14px; }
+  #themesListe:not(:empty) { margin-top: 14px; }
+  ol, ul { margin: 0 0 10px; padding-left: 22px; }
+  li { margin: 6px 0; }
   .muet { color: var(--muet); }
+  .petit { font-size: 15px; margin: 0; }
   .ligne { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
-  .ligne + .ligne, .ligne.espace, label.case + .ligne { margin-top: 12px; }
+  .ligne + .ligne, .ligne.espace, label.case + .ligne { margin-top: 14px; }
   .ligne:empty { display: none; }
-  label.champ { display: block; margin-top: 12px; font-size: 14px; color: var(--muet); }
+  /* les explications : à un toucher, pour que la page ne montre que l'essentiel */
+  details.aide { margin: 0 0 14px; }
+  details.aide > summary, .aide-envoi > summary, details.partie > summary, .legende > summary { display: flex; align-items: center; gap: 9px; width: fit-content; min-height: 32px; cursor: pointer; list-style: none; border-radius: 8px; }
+  details.aide > summary { font-weight: 600; color: var(--orange-2); }
+  summary::-webkit-details-marker { display: none; }
+  :is(details.aide, .aide-envoi, details.partie, .legende) > summary::before { content: ''; flex: none; width: 8px; height: 8px; margin: 0 3px; border-right: 2.5px solid currentColor; border-bottom: 2.5px solid currentColor; border-radius: 1px;
+    transform: rotate(-45deg); transition: transform .25s cubic-bezier(.3, 1.6, .6, 1); }
+  :is(details.aide, .aide-envoi, details.partie, .legende)[open] > summary::before { transform: translateY(-2px) rotate(45deg); }
+  details.aide > :not(summary) { margin-left: 23px; animation: deplier .2s ease-out; }
+  details.aide > summary + * { margin-top: 6px; }
+  @keyframes deplier { from { opacity: 0; transform: translateY(-6px); } }
+  .message { margin: 12px 0 0; overflow-wrap: anywhere; }
+  .message:empty { display: none; }
+  .message.ok { color: var(--ok); font-weight: 600; }
+  .message.ko { color: var(--ko); font-weight: 600; }
+  .alerte { padding: 2px 0 2px 14px; border-left: 4px solid var(--ko); border-radius: 2px; }
+  label.champ { display: block; margin-top: 14px; font-size: 15px; color: var(--muet); }
+
+  /* l'état de l'imprimante : son nom, ce qu'elle fait, et trois cadrans */
+  .face:not(:has(#etat[hidden])) h2 { font-size: 16px; font-weight: 600; color: var(--muet); margin-bottom: 6px; }
+  dl.etat { display: grid; grid-template-columns: repeat(3, minmax(0, 150px)); justify-content: space-between; gap: 18px 12px; margin: 0; max-width: 520px; }
+  dl.etat dt { font-size: 15px; color: var(--muet); }
+  dl.etat dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
+  .etat-nom, .etat-pied { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 14px; }
+  .etat-nom dt { position: absolute; clip-path: inset(50%); }
+  .etat-nom #eNom { font-size: 23px; font-weight: 700; line-height: 1.2; }
+  .etat-nom #eEtat { color: var(--orange-2); }
+  .etat-pied { justify-content: flex-start; padding-top: 14px; border-top: 1px solid var(--ligne); }
+  .cadran { position: relative; container-type: inline-size; display: grid; justify-items: center; text-align: center; }
+  .cadran svg { grid-area: 1 / 1; }
+  .cadran .suite { grid-row: 3; font-size: 15px; }
+  .cadran svg { width: 100%; height: auto; display: block; overflow: visible; }
+  .cadran circle { fill: none; stroke-linecap: round; }
+  .cadran .rainure { stroke: var(--bg); stroke-width: 15; }
+  .cadran .rainure + .rainure { stroke: color-mix(in srgb, var(--bg) 60%, #000); stroke-width: 13; }
+  .cadran .filament { stroke: var(--orange); stroke-width: 7; stroke-dasharray: calc(var(--v) * 270) 360; transition: --v .9s cubic-bezier(.3, .9, .3, 1); }
+  .cadran .perle { fill: var(--orange-clair); stroke: none; transform-origin: 60px 60px; transform: rotate(calc(var(--v) * 270deg)); transition: --v .9s cubic-bezier(.3, .9, .3, 1); }
+  .cadran dd { grid-area: 1 / 1 / 4; width: 100%; display: grid; grid-template-rows: 100cqi 11px auto; place-items: center; font-weight: 400; line-height: 1.3; color: var(--muet); }
+  .cadran dd b { display: block; font-size: 19cqi; line-height: 1.1; color: var(--encre); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .cadran dd small { font-size: max(12.5px, 10.5cqi); font-weight: 600; }
+  .cadran dt { grid-area: 2 / 1; margin-top: -14px; font-size: 16px; font-weight: 600; color: var(--encre); }
+  .lu { position: absolute; clip-path: inset(50%); white-space: pre; }
+  .carte > .dessin { display: block; width: min(300px, 70%); height: auto; margin: 26px auto 6px; color: var(--sur-plaque); }
+  /* la pièce du dessin monte avec l'impression (--p : app.js) */
+  .dessin .piece { fill: var(--orange); stroke: none; transform-box: fill-box; transform-origin: bottom; transform: scaleY(var(--p, 0)); transition: transform .9s ease-out; }
+
+  /* ---------- Listes, tuiles, dépôt, couleurs, sons (Thèmes) ---------- */
+  div.champ { display: grid; grid-template-columns: minmax(0, 1fr) 32px; column-gap: 4px; align-items: end; margin-top: 14px; font-size: 15px; color: var(--muet); }
   /* un réglage : son nom et sa saisie, la flèche « valeur du profil » à droite (place gardée), puis son aide */
-  div.champ { display: grid; grid-template-columns: minmax(0, 1fr) 30px; column-gap: 4px; align-items: end; margin-top: 12px; font-size: 14px; color: var(--muet); }
   div.champ > label { display: block; min-width: 0; }
-  div.champ > label.case { display: flex; gap: 8px; align-items: center; margin: 0; color: var(--encre); font-size: 16px; }
-  div.champ input[type=range] { display: block; width: 100%; margin: 6px 0 0; }
-  div.champ > .retour { margin-bottom: 4px; color: var(--orange-2); }
+  div.champ > label.case { display: flex; margin: 0; color: var(--encre); font-size: 16px; }
+  div.champ input[type=range] { max-width: none; }
+  div.champ > .retour { margin-bottom: 5px; color: var(--orange-2); }
   div.champ > .retour[hidden] { display: block; visibility: hidden; }
-  div.champ > .aide, div.champ > .message { grid-column: 1 / -1; margin: 2px 0 0; }
-  .choix2 { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
-  .choix2 .bouton { padding: 8px 6px; }
-  .choix2 .bouton[aria-pressed="true"] { background: var(--orange); border-color: var(--orange); color: #1b1412; }
-  details.partie { border-top: 1px solid var(--ligne); margin-top: 14px; padding-top: 8px; }
-  details.partie > summary { font-size: 17px; font-weight: 700; cursor: pointer; padding: 4px 0; }
+  div.champ > .aide, div.champ > .message { grid-column: 1 / -1; margin: 3px 0 0; }
+  details.partie { border-top: 1px solid var(--ligne); margin-top: 16px; padding-top: 10px; }
+  details.partie > summary { font-size: 17px; font-weight: 700; }
   .modifie { display: inline-block; border: 1px solid var(--orange); border-radius: 999px; padding: 0 9px; font-size: 14px; font-weight: 600; color: var(--encre); }
-  .actions { margin-top: 8px; }
-  .actions .bouton { padding: 5px 10px; font-size: 15px; }
-  .nom-profil { margin-top: 8px; }
+  .actions { margin-top: 10px; }
+  .nom-profil { margin-top: 10px; }
   .nom-profil input[type=text] { flex: 1; min-width: 140px; margin: 0; }
   dl.limites { display: grid; grid-template-columns: auto 1fr; gap: 2px 12px; margin: 6px 0 0; font-size: 15px; color: var(--muet); }
   dl.limites dd { margin: 0; }
   .aide-bas { margin: 12px 0 0; }
-  label.case { display: flex; gap: 8px; align-items: center; margin-top: 10px; }
-  input[type=text], input[type=search], input[type=password], input[type=number], select, textarea { display: block; width: 100%; max-width: 360px; margin-top: 4px;
-    font: inherit; font-size: 16px; color: var(--encre); background: var(--bg); border: 1px solid var(--ligne); border-radius: 10px; padding: 7px 10px; }
-  textarea { max-width: none; resize: vertical; }
-  /* listes à la hauteur des champs : la liste native de WebKit, basse, serrait le texte à 16 px */
-  select { -webkit-appearance: none; appearance: none; padding-right: 32px; background-repeat: no-repeat; background-position: right 11px center;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%236f6a62' stroke-width='2'/%3E%3C/svg%3E"); }
-  @media (prefers-color-scheme: dark) {
-    select { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23a29d93' stroke-width='2'/%3E%3C/svg%3E"); }
-  }
-  input:focus-visible, select:focus-visible, textarea:focus-visible, .bouton:focus-visible, summary:focus-visible { outline: 2px solid var(--bleu); outline-offset: 1px; }
-  .bouton { font: inherit; font-weight: 600; color: var(--encre); background: var(--carte); border: 1px solid var(--ligne); border-radius: 10px;
-    padding: 8px 14px; cursor: pointer; transition: border-color .15s, background .15s; overflow-wrap: anywhere; }
-  .bouton:hover:not(:disabled) { border-color: var(--orange); }
-  .bouton.principal { background: var(--orange); border-color: var(--orange); color: #1b1412; }
-  .bouton.principal:hover:not(:disabled) { background: var(--orange-2); }
-  .bouton:disabled { opacity: .5; cursor: default; }
-  .message { margin: 10px 0 0; overflow-wrap: anywhere; }
-  .message:empty { display: none; }
-  .message.ok { color: var(--ok); font-weight: 600; }
-  .message.ko { color: var(--ko); font-weight: 600; }
-  progress { display: block; width: 100%; max-width: 360px; margin-top: 12px; accent-color: var(--orange); }
-  .alerte { border-left: 3px solid var(--ko); padding: 6px 10px; background: var(--bg); border-radius: 0 8px 8px 0; }
-  dl.etat { display: grid; grid-template-columns: max-content 1fr; gap: 4px 18px; margin: 0; }
-  dl.etat dt { color: var(--muet); }
-  dl.etat dd { margin: 0; font-weight: 600; }
-  /* Thèmes : bibliothèque en tuiles, éditeur avec l’aperçu de l’écran à l’échelle 1 */
-  h3 { margin: 16px 0 0; font-size: 16px; }
-  .tuiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; margin-top: 10px; }
-  .tuile { display: flex; flex-direction: column; gap: 6px; border: 1px solid var(--ligne); border-radius: 12px; padding: 10px; background: var(--bg); }
+  .tuiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 12px; margin-top: 12px; }
+  .carte > :is(.tuiles, #themesListe, #modelesListe, .liste) { max-width: none; }
+  .tuile { display: flex; flex-direction: column; gap: 8px; border: 1px solid var(--ligne); border-radius: 14px; padding: 10px; background: linear-gradient(var(--touche), var(--touche-bas)); box-shadow: 0 1px 0 var(--arete); }
   .tuile img { display: block; width: 100%; aspect-ratio: 3 / 2; border-radius: 8px; background: #000; }
   .tuile b { overflow-wrap: anywhere; }
-  .tuile .ligne { gap: 6px; margin-top: auto; }
-  .tuile .bouton, .liste .bouton { padding: 5px 10px; font-size: 15px; }
-  .pastilles { display: flex; gap: 4px; }
-  .pastilles span { width: 22px; height: 22px; border-radius: 6px; border: 1px solid var(--ligne); }
-  .liste { display: grid; gap: 6px; margin-top: 10px; }
-  .liste > div { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; padding: 8px 10px; border: 1px solid var(--ligne); border-radius: 10px; }
+  .tuile .ligne { gap: 8px; margin-top: auto; }
+  .tuile .bouton, .liste .bouton { min-height: 38px; padding: 5px 12px 6px; font-size: 15px; }
+  .pastilles { display: flex; gap: 0; border-radius: 8px; overflow: hidden; border: 1px solid var(--ligne); }
+  .pastilles span { flex: 1; height: 34px; }
+  .pastilles span:first-child { flex: 2; }
+  .liste { display: grid; margin-top: 12px; border-top: 1px solid var(--ligne); }
+  .liste:empty { display: none; }
+  .liste > * { margin: 0; padding: 10px 0; border-bottom: 1px solid var(--ligne); }
+  .liste > div { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
   .liste > div > span { flex: 1; min-width: 160px; }
   .liste input[type=text] { display: inline-block; margin: 0; flex: 1; min-width: 160px; }
-  #apercu { display: block; width: 480px; height: 320px; max-width: 100%; border-radius: 10px; background: #000; touch-action: none; cursor: grab; }
-  .depot { margin-top: 10px; padding: 16px; border: 2px solid var(--ligne); border-radius: 12px; text-align: center; }
-  .depot.survol { border-color: var(--orange); background: var(--bg); }
+  #apercu { display: block; width: 480px; height: auto; aspect-ratio: 3 / 2; max-width: 100%; border-radius: 12px; background: #000; box-shadow: 0 0 0 7px var(--bg), 0 0 0 8px var(--ligne); touch-action: none; cursor: grab; }
+  .cadre-apercu { padding: 8px; margin: 4px 0 14px; }
+  .depot { padding: 20px 16px; border: 1px solid var(--ligne); border-radius: 14px; text-align: center; background: var(--bg); box-shadow: inset 0 1px 4px var(--creux); }
+  .depot.survol { border-color: var(--orange); box-shadow: inset 0 0 0 2px var(--orange); }
   .depot + .ligne { margin-top: 10px; }
-  .depot img { display: block; max-width: 100%; max-height: 120px; margin: 0 auto 8px; border-radius: 8px; }
-  .couleurs { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 4px 16px; }
-  .couleurs label { display: flex; gap: 10px; align-items: center; margin-top: 8px; }
-  input[type=color] { flex: none; width: 46px; height: 32px; padding: 2px; border: 1px solid var(--ligne); border-radius: 8px; background: var(--bg); cursor: pointer; }
-  input[type=range] { display: block; width: 100%; max-width: 360px; margin-top: 4px; accent-color: var(--orange); }
-  #contrastes { list-style: none; padding: 0; margin: 12px 0 0; }
-  #contrastes li { margin: 3px 0; }
+  .depot img { display: block; max-width: 100%; max-height: 120px; margin: 0 auto 10px; border-radius: 8px; }
+  .depot .bouton { margin: 8px 4px 2px; }
+  .couleurs { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 4px 16px; }
+  .couleurs label { display: flex; gap: 11px; align-items: center; min-height: 46px; }
+  #contrastes { list-style: none; padding: 0; margin: 14px 0 0; }
+  #contrastes li { margin: 4px 0; }
   #contrastes li.ko { color: var(--ko); font-weight: 600; }
-  .son { display: grid; grid-template-columns: minmax(130px, 170px) 1fr auto auto; gap: 8px; align-items: center; margin-top: 8px; }
+  .son { display: grid; grid-template-columns: minmax(120px, 170px) minmax(0, 1fr) auto auto; gap: 8px; align-items: center; padding: 9px 0; border-top: 1px solid var(--ligne); }
   .son select { margin: 0; max-width: none; }
   .notes { grid-column: 1 / -1; display: grid; gap: 6px; padding: 8px 0 4px 16px; }
   .notes .ligne { margin: 0; flex-wrap: nowrap; }
   .notes select { display: inline-block; width: auto; margin: 0; }
-  /* Stylo : l'atelier (plan « atelier » A1), comme PrusaSlicer 3.0 : outils en haut, scène à gauche, vue au centre,
-     panneau contextuel à droite ; des traits fins entre les zones, des poignées pour régler les largeurs */
-  #stylo.vue { padding: 0; overflow: hidden; }
+
+  /* ---------- Stylo : l'atelier, comme PrusaSlicer 3.0. Les outils en haut, la scène à gauche, la feuille au centre (sur
+     l'ardoise : c'est la machine), le panneau à droite ; tout se touche, des poignées règlent les largeurs ---------- */
+  #stylo.vue { overflow: hidden; }
   .atelier-cadre { height: 100%; min-height: 0; display: flex; flex-direction: column; }
-  .atelier-haut { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; padding: 6px 10px; background: var(--carte); border-bottom: 1px solid var(--ligne); }
-  .bouton.outil { display: inline-flex; align-items: center; gap: 5px; padding: 5px 8px; font-size: 14px; white-space: nowrap; }
-  .bascule { position: absolute; z-index: 5; top: 10px; left: 10px; display: flex; gap: 0; padding: 3px; border-radius: 12px; background: var(--carte); border: 1px solid var(--ligne); }
-  .bascule .bouton { display: inline-flex; align-items: center; gap: 5px; padding: 5px 12px; font-size: 14px; border: 0; border-radius: 9px; background: none; }
-  .bascule .bouton[aria-pressed="true"] { background: var(--orange); color: #1b1412; }
-  .atelier-haut .modifie { font-size: 13px; padding: 0 7px; }
-  .bouton svg, .menu svg, .icone-texte svg { width: 18px; height: 18px; flex: none; }
-  .separateur { width: 1px; align-self: stretch; margin: 2px 4px; background: var(--ligne); }
+  .atelier-haut { flex: none; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; padding: 9px 12px 9px; border-bottom: 1px solid var(--ligne); }
+  .bouton.outil { min-height: 36px; padding: 4px 10px 5px; font-size: 15px; white-space: nowrap; }
+  .bouton.outil:not(.principal, .projet-bouton):not(:hover) { background: none; border-color: transparent; box-shadow: none; }
+  /* « Ajouter » est l'action principale tant que la feuille est vide ; ensuite, c'est « Envoyer » */
+  .atelier-cadre:has(#styloObjets li) .outil.principal { --arete: inherit; --ligne: inherit; --eclat: inherit; color: var(--encre); background: linear-gradient(var(--touche), var(--touche-bas)); }
+  .atelier-cadre:has(#styloObjets li) .outil.principal::after { content: none; }
+  .atelier-cadre:has(#styloObjets li) .outil.principal svg { color: var(--orange-2); }
+  .bouton.outil[aria-pressed="true"] { border-color: var(--orange); box-shadow: inset 0 0 0 1px var(--orange); }
+  .atelier-haut .modifie { font-size: 13px; padding: 0 8px; }
+  .separateur { width: 1px; align-self: stretch; margin: 5px 4px; background: var(--ligne); }
   .atelier-haut .espace { flex: 1; }
-  .projet-bouton { max-width: 230px; }
+  .projet-bouton { max-width: 250px; }
   .projet-nom { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .chevron::after { content: ''; display: inline-block; width: 6px; height: 6px; margin: 0 2px 0 2px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: translateY(-2px) rotate(45deg); }
+  .chevron::after { content: ''; display: inline-block; width: 6px; height: 6px; margin: 0 2px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: translateY(-2px) rotate(45deg); }
   .menu-bloc { position: relative; }
-  .menu { position: fixed; z-index: 30; top: 0; left: 0; min-width: 250px; display: grid; padding: 6px; background: var(--carte);
-    border: 1px solid var(--ligne); border-radius: 10px; box-shadow: 0 10px 28px rgba(0, 0, 0, .2); transform-origin: top left; animation: sortir .14s ease-out; }
+  .menu { position: fixed; z-index: 30; top: 0; left: 0; min-width: 260px; display: grid; padding: 6px; color: var(--encre); background: var(--carte);
+    border: 1px solid var(--ligne); border-radius: 14px; box-shadow: 0 14px 34px rgba(12, 20, 24, .28); transform-origin: top left; animation: sortir .2s cubic-bezier(.3, 1.3, .5, 1); }
   .menu.a-droite { transform-origin: top right; }
   .menu[hidden] { display: none; }
-  .menu button { display: flex; align-items: center; gap: 10px; font: inherit; font-size: 15px; text-align: left; color: var(--encre); background: none; border: 0; border-radius: 8px; padding: 8px 10px; cursor: pointer; }
-  .menu button:hover:not(:disabled), .menu button:focus-visible { background: var(--bg); outline: none; }
+  .menu button { display: flex; align-items: center; gap: 11px; min-height: 42px; font: inherit; text-align: left; color: var(--encre); background: none; border: 0; border-radius: 9px; padding: 7px 11px; cursor: pointer; }
+  .menu button svg { color: var(--muet); }
+  .menu button:is(:hover, :focus-visible, :active):not(:disabled) { background: var(--bg); }
+  .menu button:focus-visible { outline-width: 2px; outline-offset: -2px; }
+  .menu button:is(:hover, :focus-visible):not(:disabled) svg { color: var(--orange-2); }
   .menu button:disabled { color: var(--muet); cursor: default; }
-  .menu hr { border: 0; border-top: 1px solid var(--ligne); margin: 4px 2px; }
-  @keyframes sortir { from { opacity: 0; transform: scale(.96); } to { opacity: 1; transform: none; } }
-  @media (prefers-reduced-motion: reduce) { .menu { animation: none; } }
-  #msgDessin { margin: 0; max-width: none; padding: 0 12px; }
-  #msgDessin:not(:empty) { padding: 6px 12px; background: var(--carte); border-bottom: 1px solid var(--ligne); }
+  .menu hr { width: 100%; border: 0; border-top: 1px solid var(--ligne); margin: 5px 0; }
+  @keyframes sortir { from { opacity: 0; transform: scale(.94); } }
+  #msgDessin { margin: 0; max-width: none; }
+  #msgDessin:not(:empty) { padding: 8px 14px; border-bottom: 1px solid var(--ligne); }
   .atelier { flex: 1; min-height: 0; display: grid; grid-template-columns: var(--g, 240px) 7px minmax(0, 1fr) 7px var(--d, 340px); }
   .atelier.scene-repliee { --g: 44px; }
   .atelier.panneau-replie { --d: 44px; }
   .scene, .panneau { min-width: 0; min-height: 0; display: flex; flex-direction: column; background: var(--carte); }
-  .panneau-tete { display: flex; align-items: center; gap: 6px; min-height: 44px; padding: 6px 8px 6px 12px; border-bottom: 1px solid var(--ligne); }
-  .panneau .panneau-tete { padding: 6px 12px 6px 8px; }
-  .panneau-tete h2 { flex: 1; min-width: 0; margin: 0; font-size: 16px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .panneau-tete { flex: none; display: flex; align-items: center; gap: 6px; height: 50px; padding: 0 8px 0 14px; border-bottom: 1px solid var(--ligne); }
+  .panneau .panneau-tete { padding: 0 14px 0 8px; }
+  .panneau-tete h2 { flex: 1; min-width: 0; margin: 0; font-size: 18px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .panneau-corps { flex: 1; min-height: 0; display: flex; flex-direction: column; }
-  .scene .panneau-corps { overflow: auto; padding: 8px; }
+  .scene .panneau-corps { overflow: auto; padding: 8px 6px; }
   .replie .panneau-corps, .replie .panneau-tete h2 { display: none; }
-  .replie .panneau-tete { justify-content: center; padding: 6px 4px; border-bottom: 0; }
+  .replie .panneau-tete { justify-content: center; padding: 0 4px; border-bottom: 0; }
   .replie .repli svg { transform: rotate(180deg); }
-  .poignee { position: relative; cursor: col-resize; touch-action: none; background: var(--bg); }
+  .poignee { position: relative; cursor: col-resize; touch-action: none; background: var(--carte); }
   .poignee::before { content: ''; position: absolute; top: 0; bottom: 0; left: 3px; width: 1px; background: var(--ligne); }
   .poignee:hover::before, .poignee:focus-visible::before, .poignee.tiree::before { left: 2px; width: 3px; background: var(--orange); }
   .poignee:focus-visible { outline: none; }
   .poignee[aria-disabled="true"] { cursor: default; }
   .poignee[aria-disabled="true"]::before { left: 3px; width: 1px; background: var(--ligne); }
-  /* la scène : le plateau, puis ses objets du dessus au dessous */
-  .plateau-noeud { display: flex; align-items: center; gap: 8px; padding: 6px 8px; font-weight: 650; border-radius: 8px; }
+  /* la scène : chaque plateau, puis ses objets du dessus au dessous */
+  .plateau-noeud { display: flex; align-items: center; gap: 4px; padding: 3px 3px 3px 9px; font-weight: 650; border-radius: 10px; border: 1px solid transparent; }
+  .plateau-noeud[aria-current="true"] { background: var(--bg); box-shadow: inset 0 1px 3px var(--creux); }
+  .plateau-noeud.dessus { border-color: var(--orange); }
   .plateau-icone svg { width: 18px; height: 18px; display: block; }
-  .objets { list-style: none; padding: 0 0 0 6px; margin: 6px 0 0; display: grid; gap: 4px; }
-  .objets li { min-width: 0; max-width: none; display: flex; align-items: center; gap: 1px; border: 1px solid var(--ligne); border-radius: 10px; padding: 2px; background: var(--carte); }
-  .objets li .icone { width: 24px; height: 24px; padding: 4px; }
+  .objets { list-style: none; padding: 0; margin: 4px 0 0; display: grid; }
+  .objets li { min-width: 0; max-width: none; margin: 0; display: flex; align-items: center; gap: 1px; padding: 3px 0 3px 2px; border-bottom: 1px solid var(--ligne); }
+  .objets li:last-child { border-bottom-color: transparent; }
+  .objets li .icone { width: 26px; height: 26px; padding: 4px; }
+  .arbre > .objets + .plateau-noeud { margin-top: 10px; }
+  .scene .ligne { margin-top: 10px; }
   /* le nom d'abord (une douzaine de lettres au moins à la largeur d'origine) : ⋯ ne vient qu'au survol ou au focus de la
      ligne, ou menu ouvert ; toujours là sur un écran tactile */
   @media (hover: hover) {
@@ -197,103 +315,122 @@
   .objets li.tire { opacity: .5; }
   .objets li.dessus { border-color: var(--orange); }
   .objets li.cache .objet-nom { color: var(--muet); text-decoration: line-through; }
-  .objet-type svg { width: 16px; height: 16px; display: block; color: var(--muet); }
+  .objet-type svg { width: 20px; height: 20px; display: block; color: var(--muet); }
   .objets .objet-type { padding: 0 0 0 4px; }
-  .objet-nom { flex: 1 1 0; min-width: 0; font: inherit; font-size: 15px; text-align: left; color: var(--encre); background: none; border: 0; border-radius: 8px; padding: 6px 4px 6px 5px;
+  .objets .objet-type svg { width: 17px; height: 17px; }
+  .objet-nom { flex: 1 1 0; min-width: 0; min-height: 34px; font: inherit; text-align: left; color: var(--encre); background: none; border: 0; border-radius: 9px; padding: 5px 6px 6px 7px;
     cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .objet-nom[aria-pressed="true"] { background: var(--orange); color: #1b1412; font-weight: 650; }
+  .plateau-noeud .objet-nom { font-weight: 650; }
+  .objet-nom:hover:not([aria-pressed="true"]) { background: var(--bg); }
+  .objet-nom[aria-pressed="true"] { padding-left: 12px; font-weight: 650; background: linear-gradient(90deg, var(--orange) 5px, var(--bg) 5px); }
+  .plateau-noeud[aria-current="true"] .objet-nom[aria-pressed="true"] { background: linear-gradient(90deg, var(--orange) 5px, transparent 5px); }
   .objet-pastilles { display: flex; flex: none; padding: 0 3px 0 6px; }
-  .objet-pastilles .pastille { width: 11px; height: 11px; margin-left: -3px; border-radius: 4px; border: 1px solid var(--carte); }
-  .icone { flex: none; width: 26px; height: 26px; padding: 4px; color: var(--muet); background: none; border: 0; border-radius: 8px; cursor: pointer; }
-  .icone:hover, .objet-nom:hover:not([aria-pressed="true"]) { background: var(--bg); color: var(--encre); }
-  .icone[aria-pressed="true"] { color: var(--encre); }
-  .icone svg { display: block; width: 100%; height: 100%; }
-  .petit { font-size: 14px; margin: 0; }
-  /* au centre : la feuille (Préparer) ou le tracé (Aperçu), à toute la place */
-  .centre { position: relative; min-width: 0; min-height: 0; background: var(--plaque-2); }
-  .centre.survol { outline: 3px solid var(--orange); outline-offset: -3px; }
-  .vue-centre { position: absolute; inset: 0; display: flex; flex-direction: column; }
+  .objet-pastilles .pastille { width: 12px; height: 12px; margin-left: -3px; border-radius: 50%; border: 1px solid var(--bord); }
+  /* au centre : une barre (Préparer ou Aperçu, le zoom), puis la feuille ou le tracé sur l'ardoise */
+  .centre { position: relative; min-width: 0; min-height: 0; display: flex; flex-direction: column; background: var(--carte); }
+  .centre.survol::after { content: ''; position: absolute; z-index: 8; inset: 0; border: 3px solid var(--orange); pointer-events: none; }
+  /* la place du zoom est gardée à droite, même quand les panneaux serrent le centre */
+  .bascule { flex: none; max-width: 260px; margin: 6px 190px 6px 8px; }
+  .bascule .bouton { padding-inline: 4px; }
+  .vue-centre { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; background: var(--plaque-2); border-top: 1px solid var(--ligne); }
   .vue-centre[hidden] { display: none; }
-  #styloFeuille, #styloApercu { flex: 1; min-height: 0; width: 100%; display: block; background: var(--plaque-2); touch-action: none; }
+  #styloFeuille, #styloApercu { display: block; background: var(--plaque-2); touch-action: none; }
   .feuille-toile { position: relative; flex: 1; min-height: 0; }
-  .feuille-toile #styloFeuille { position: absolute; inset: 0; width: 100%; height: 100%; }
-  #styloFeuille:focus-visible, #styloApercu:focus-visible { outline: 2px solid var(--bleu); outline-offset: -2px; }
-  .coin { position: absolute; top: 10px; right: 10px; display: flex; gap: 4px; }
-  .coin .bouton { padding: 4px 10px; }
-  /* A2 : la liste des plateaux défile d'elle-même ; l'avis « En rouge : hors zone » reste entier à côté (sur une ligne
-     à 1 000 px ; sur deux s'il manque de place, jamais coupé) */
-  .plateaux-liste { position: relative; display: flex; gap: 6px; flex: 0 1 auto; min-width: 0; overflow-x: auto; overflow-y: hidden; scrollbar-width: thin; }
+  .feuille-toile #styloFeuille { position: absolute; top: 0; left: 78px; width: calc(100% - 78px); height: 100%; }
+  #styloFeuille:focus-visible, #styloApercu:focus-visible { outline: 3px solid var(--bleu); outline-offset: -3px; }
+  .coin { position: absolute; z-index: 2; bottom: calc(100% + 11px); right: 10px; display: flex; gap: 6px; }
+  .coin .bouton { min-height: 36px; min-width: 40px; padding: 4px 12px 5px; font-size: 15px; }
+  /* A5 : la barre des outils, l'avis d'un outil, Miroir, Aligner */
+  .outils { position: absolute; left: 0; top: 0; bottom: 0; z-index: 2; width: 78px; display: grid; align-content: start; gap: 4px; padding: 8px 6px; overflow: auto; scrollbar-width: none; background: var(--carte); border-right: 1px solid var(--ligne); }
+  .outils .outil { display: grid; justify-items: center; align-content: center; gap: 3px; min-height: 58px; padding: 6px 1px; font: inherit; font-size: 13.5px; line-height: 1.15; color: var(--encre);
+    background: none; border: 1px solid transparent; border-radius: 11px; cursor: pointer; transition: transform .28s cubic-bezier(.3, 1.8, .5, 1); }
+  .outils .outil svg { width: 23px; height: 23px; }
+  .outils .outil:hover { background: var(--bg); }
+  .outils .outil:active { transform: translateY(2px); transition-duration: .06s; }
+  .outils .outil[aria-pressed="true"] { background: linear-gradient(var(--touche), var(--touche-bas)); border-color: var(--ligne); box-shadow: 0 1px 0 var(--arete), 0 2px 4px var(--creux), inset 0 1px 0 var(--eclat), inset 0 -3px 0 var(--orange); font-weight: 700; }
+  .avis-outil { position: absolute; left: 88px; right: 10px; bottom: 10px; z-index: 2; margin: 0; padding: 9px 14px; font-size: 15px; background: var(--carte); border: 1px solid var(--ligne); border-radius: 12px; }
+  .avis-outil.ko { border-color: var(--ko); }
+  .miroirs { display: flex; gap: 6px; grid-column: 1 / -1; margin-top: 8px; }
+  .miroirs .bouton { flex: 1; min-height: 38px; padding: 5px 8px 6px; font-size: 15px; }
+  .aligner { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+  .aligner .bouton, [data-repartir] { min-height: 38px; padding: 5px 4px 6px; font-size: 15px; }
+  /* A2 : la liste des plateaux défile d'elle-même ; l'avis « En rouge : hors zone » reste entier à côté */
+  .plateaux { flex: none; display: flex; gap: 8px; padding: 8px 10px 9px; overflow-x: auto; overflow-y: hidden; background: var(--carte); border-top: 1px solid var(--ligne); }
+  .plateaux-liste { position: relative; display: flex; gap: 8px; flex: 0 1 auto; min-width: 0; overflow-x: auto; overflow-y: hidden; scrollbar-width: thin; padding: 1px 1px 2px; }
   /* une carte coupée par le bord l'est nettement : elle s'efface en fondu (classes posées par stylo.js) */
   .plateaux-liste.fondu-d { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 40px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 40px), transparent); }
   .plateaux-liste.fondu-g { -webkit-mask-image: linear-gradient(to left, #000 calc(100% - 40px), transparent); mask-image: linear-gradient(to left, #000 calc(100% - 40px), transparent); }
   .plateaux-liste.fondu-g.fondu-d { -webkit-mask-image: linear-gradient(to right, transparent, #000 40px, #000 calc(100% - 40px), transparent);
     mask-image: linear-gradient(to right, transparent, #000 40px, #000 calc(100% - 40px), transparent); }
-  .avis-ligne { flex: 0 1 auto; min-width: 150px; align-self: center; margin: 0 0 0 auto; padding-left: 4px; font-size: 14px; font-weight: 600; color: var(--ko); }
-  .plateaux { flex: none; display: flex; gap: 6px; padding: 6px 8px; overflow-x: auto; overflow-y: hidden; background: var(--carte); border-top: 1px solid var(--ligne); }
-  .plateau-carte { flex: none; display: grid; grid-template-columns: 38px auto; grid-template-rows: auto auto; gap: 0 8px; align-items: center; padding: 4px 10px 4px 4px;
-    font: inherit; font-size: 14px; text-align: left; color: var(--encre); background: var(--carte); border: 1px solid var(--ligne); border-radius: 10px; cursor: pointer; }
-  .plateau-carte[aria-current="true"] { border-color: var(--orange); box-shadow: inset 0 0 0 1px var(--orange); }
-  .plateau-carte canvas { grid-row: 1 / 3; width: 38px; height: 54px; border-radius: 4px; background: #fff; }
-  .plateau-carte b { font-size: 15px; }
-  .plateau-carte span { color: var(--muet); }
+  .avis-ligne { flex: 0 1 auto; min-width: 150px; align-self: center; margin: 0 0 0 auto; padding-left: 4px; font-size: 15px; font-weight: 600; line-height: 1.3; color: var(--ko); }
+  .plateau-carte { flex: none; display: grid; grid-template-columns: 38px auto; grid-template-rows: auto auto; gap: 0 9px; align-items: center; padding: 4px 13px 4px 5px; font: inherit; font-size: 14px; line-height: 1.3; text-align: left;
+    color: var(--encre); background: linear-gradient(var(--touche), var(--touche-bas)); border: 1px solid var(--ligne); border-radius: 11px; box-shadow: 0 1px 0 var(--arete); cursor: pointer; }
+  .plateau-carte[aria-current="true"] { border-color: var(--orange); box-shadow: inset 0 0 0 1px var(--orange); background: var(--carte); }
+  .plateau-carte canvas { grid-row: 1 / 3; width: 38px; height: 54px; border-radius: 6px; background: #fff; }
+  .plateau-carte b { align-self: end; font-size: 16px; }
+  .plateau-carte span { align-self: start; color: var(--muet); }
+  .plateau-carte.dessus { border-color: var(--orange); }
+  .plateau-plus { flex: none; width: 40px; align-self: stretch; margin: 1px 0 2px; display: grid; place-items: center; color: var(--muet); background: none; border: 1px solid var(--ligne); border-radius: 11px; cursor: pointer; }
+  .plateau-plus:hover { color: var(--encre); border-color: var(--orange); }
+  .plateau-plus svg { width: 20px; height: 20px; }
   .apercu-corps { flex: 1; min-height: 0; display: flex; }
   /* la toile posée en absolu : changer sa taille en pixels ne change pas la mise en page (pas de boucle de ResizeObserver) */
   .apercu-toile { position: relative; flex: 1; min-width: 0; }
   .apercu-toile #styloApercu { position: absolute; inset: 0; width: 100%; height: 100%; }
-  .couches { flex: none; width: 44px; display: flex; flex-direction: column; align-items: center; padding: 14px 0; background: var(--carte); border-left: 1px solid var(--ligne); }
-  #styloCouche { flex: 1; width: 30px; margin: 0; writing-mode: vertical-lr; direction: rtl; accent-color: var(--orange); }
-  /* la légende, compacte comme celle de PrusaSlicer : la feuille se pose à côté ou au-dessous (stylo-apercu.js) */
-  .legende { position: absolute; top: 58px; left: 10px; width: max-content; max-width: min(230px, calc(100% - 20px)); max-height: calc(100% - 140px); overflow: auto;
-    padding: 4px 10px 6px; font-size: 14px; background: color-mix(in srgb, var(--carte) 94%, transparent); border: 1px solid var(--ligne); border-radius: 10px; }
-  .legende summary { cursor: pointer; font-weight: 650; }
-  .legende label.case { margin-top: 2px; font-size: 14px; gap: 6px; }
-  .lecture { flex: none; display: flex; gap: 8px; align-items: center; padding: 8px 10px; background: var(--carte); border-top: 1px solid var(--ligne); }
-  .lecture .bouton { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; flex: none; white-space: nowrap; }
-  #styloCurseur { flex: 1; min-width: 100px; width: auto; max-width: none; margin: 0; accent-color: var(--orange); }
-  #styloVitesse { display: inline-block; width: auto; margin: 0; }
-  .temps { flex: none; display: grid; font-size: 14px; line-height: 1.35; font-variant-numeric: tabular-nums; }
-  #styloCoucheNom { max-width: 160px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
-  #styloBilan { list-style: none; padding: 0; margin: 4px 0 2px; display: grid; gap: 0; }
-  #styloBilan li { display: flex; gap: 8px; align-items: center; margin: 0; max-width: none; font-size: 14px; line-height: 1.6; }
-  #styloBilan label { flex: 1; min-width: 0; display: flex; gap: 6px; align-items: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; }
+  .couches { flex: none; width: 48px; display: flex; flex-direction: column; align-items: center; padding: 14px 0; background: var(--carte); border-left: 1px solid var(--ligne); }
+  #styloCouche { flex: 1; width: 30px; height: auto; min-height: 0; margin: 0; writing-mode: vertical-lr; direction: rtl; }
+  /* la légende, compacte comme celle de PrusaSlicer, dans le coin sous la barre : la feuille se pose à côté ou au-dessous
+     (stylo-apercu.js) */
+  .legende { position: absolute; z-index: 2; top: 0; left: 0; width: max-content; max-width: min(250px, 100%); max-height: calc(100% - 140px); overflow: auto;
+    padding: 4px 14px 8px 10px; font-size: 15px; background: var(--carte); border: solid var(--ligne); border-width: 0 1px 1px 0; border-radius: 0 0 14px 0; }
+  .legende > summary { font-weight: 650; }
+  .legende label.case { margin-top: 4px; font-size: 15px; gap: 8px; }
+  /* le nom du stylo et le temps passent sur leur ligne quand le centre est serré */
+  .lecture { flex: none; display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; padding: 9px 12px 10px; background: var(--carte); border-top: 1px solid var(--ligne); }
+  .lecture .bouton { flex: none; white-space: nowrap; }
+  #styloCurseur { flex: 1000 1 120px; min-width: 100px; width: auto; max-width: none; margin: 0; }
+  #styloVitesse { flex: none; display: inline-block; width: auto; margin: 0; }
+  .temps { flex: 1 0 auto; max-width: 100%; display: flex; justify-content: space-between; gap: 12px; font-size: 15px; line-height: 1.35; font-variant-numeric: tabular-nums; }
+  #styloCoucheNom { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+  #styloBilan { list-style: none; padding: 0; margin: 2px 0; display: grid; gap: 0; }
+  #styloBilan li { display: flex; gap: 8px; align-items: center; margin: 0; max-width: none; font-size: 15px; line-height: 1.7; }
+  #styloBilan label { flex: 1; min-width: 0; display: flex; gap: 7px; align-items: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; }
   #styloBilan .duree { flex: none; color: var(--muet); font-variant-numeric: tabular-nums; }
-  #styloBilan li.total { display: block; margin-top: 2px; padding-top: 2px; border-top: 1px solid var(--ligne); white-space: nowrap; }
+  #styloBilan li.total { display: block; margin-top: 3px; padding-top: 3px; border-top: 1px solid var(--ligne); white-space: nowrap; }
   #styloBilan input { flex: none; margin: 0; }
-  #styloBilan .pastille { flex: none; width: 12px; height: 12px; border-radius: 4px; }
+  #styloBilan .pastille { flex: none; width: 13px; height: 13px; border-radius: 50%; }
   /* à droite : le plateau (feuille, stylos, tracé, favoris) ou l'objet choisi ; le pied reste en bas */
-  .panneau-defile { flex: 1; min-height: 0; overflow: auto; padding: 4px 14px 12px; }
-  .groupe { padding: 10px 0 12px; border-bottom: 1px solid var(--ligne); }
+  .panneau-defile { flex: 1; min-height: 0; overflow: auto; padding: 4px 16px 14px; }
+  .groupe { padding: 14px 0 16px; border-bottom: 1px solid var(--ligne); }
+  .groupe:last-child { border-bottom: 0; }
+  .groupe h3, .objet-tete h3 { margin: 0 0 8px; }
+  .groupe .ligne { margin-top: 10px; }
+  .groupe > .bouton { width: 100%; }
+  .groupe-tete { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .groupe-tete h3 { margin: 0; }
+  /* une fenêtre basse (clavier du téléphone ouvert, téléphone couché) : le pied défile avec les réglages */
+  @media (max-height: 560px) { .panneau-corps { display: block; overflow: auto; } .panneau-defile { overflow: visible; } }
   /* un message du panneau (« Stylo retiré. Annuler ») reste en vue, même quand on a défilé jusqu'aux stylos */
-  #msgReglages:not(:empty) { position: sticky; z-index: 2; top: 0; margin: 0 0 4px; padding: 8px 10px; background: var(--carte); border: 1px solid var(--ligne); border-radius: 10px; }
-  .couleurs-svg { display: grid; gap: 4px; margin-top: 6px; }
+  #msgReglages:not(:empty) { position: sticky; z-index: 2; top: 0; margin: 0 0 4px; padding: 9px 12px; background: var(--carte); border: 1px solid var(--ligne); border-radius: 12px; }
+  .couleurs-svg { display: grid; gap: 6px; margin-top: 8px; }
   .couleurs-svg > div { display: grid; grid-template-columns: 22px auto minmax(0, 1fr); gap: 8px; align-items: center; }
   .couleurs-svg select { width: 100%; max-width: none; margin: 0; }
-  .groupe:last-child { border-bottom: 0; }
-  .groupe h3, .objet-tete h3 { margin: 0 0 6px; font-size: 16px; }
-  .groupe .ligne { margin-top: 8px; }
-  .bouton-radio { position: relative; justify-content: center; margin: 0; padding: 8px 6px; border: 1px solid var(--ligne); border-radius: 10px; cursor: pointer; font-weight: 600; }
-  .bouton-radio input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
-  .bouton-radio:has(input:checked) { background: var(--orange); border-color: var(--orange); color: #1b1412; }
-  .bouton-radio:has(input:focus-visible) { outline: 2px solid var(--bleu); outline-offset: 1px; }
-  .objet-tete { display: flex; align-items: center; gap: 8px; padding: 10px 0 6px; }
+  .objet-tete { display: flex; align-items: center; gap: 9px; padding: 12px 0 6px; }
   .objet-tete h3 { flex: 1; min-width: 0; margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .objet-type svg { width: 20px; height: 20px; }
   .position { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 8px; align-items: end; }
-  .position label.champ { margin-top: 6px; }
-  .position input { max-width: none; }
-  .tourner { grid-column: 3; display: flex; gap: 4px; align-self: end; margin-bottom: 2px; }
-  .tourner .bouton { flex: 1; min-width: 0; padding: 7px 2px; font-size: 14px; white-space: nowrap; }
-  .pied { flex: none; display: grid; gap: 6px; padding: 8px 12px 10px; border-top: 1px solid var(--ligne); background: var(--carte); }
-  .pied-boutons { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
-  .pied-boutons .menu-bloc > .bouton { width: 100%; }
-  .pied-boutons .bouton { justify-content: center; padding: 7px 4px; font-size: 14px; white-space: nowrap; }
-  .aide-envoi summary { cursor: pointer; font-size: 14px; color: var(--muet); }
+  .position label.champ { margin-top: 8px; }
+  .position input { max-width: none; padding: 7px 8px; }
+  .tourner { grid-column: 3; display: flex; gap: 6px; align-self: end; margin-bottom: 2px; }
+  .tourner .bouton { flex: 1; min-width: 0; min-height: 40px; padding: 5px 2px 6px; font-size: 15px; white-space: nowrap; }
+  .pied { flex: none; display: grid; gap: 9px; padding: 12px 16px 14px; border-top: 1px solid var(--ligne); background: var(--carte); }
+  .pied-boutons { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .pied-boutons .bouton { width: 100%; padding: 7px 6px 8px; white-space: nowrap; }
+  .aide-envoi > summary { font-size: 15px; color: var(--muet); }
   .aide-envoi p { margin-top: 4px; }
   .pied .ligne { margin: 0; }
   .pied .ligne:empty, .pied .ligne:not(:has(> :not([hidden]))) { display: none; }
-  .pied .bouton { display: inline-flex; align-items: center; gap: 6px; padding: 7px 10px; }
   .pied .message { margin: 0; }
-  .estimation { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 12px; font-size: 14px; line-height: 1.45; }
+  .estimation { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 12px; font-size: 15px; line-height: 1.4; }
   .estimation li { margin: 0; }
   .estimation li.seance { grid-column: 1 / -1; }
   .estimation li.seance > * { display: block; }
@@ -301,249 +438,251 @@
   .reglages { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 0 12px; align-items: end; }
   .reglages input, .reglages select { max-width: none; }
   .ligne.bas { align-self: end; }
-  .champ-titre { margin: 12px 0 4px; font-size: 14px; color: var(--muet); }
+  .champ-titre { margin: 14px 0 5px; font-size: 15px; color: var(--muet); }
   .bornes { display: flex; justify-content: space-between; font-size: 14px; color: var(--muet); }
-  .choix3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
-  .choix3 .bouton { padding: 10px 6px; }
-  .choix3 .bouton[aria-pressed="true"] { background: var(--orange); border-color: var(--orange); color: #1b1412; }
   h2.espace { margin-top: 18px; }
   /* un stylo du plateau : couleur, nom, « Retirer » ; puis son type (et la poubelle d'un profil à soi), monter, descendre */
-  .stylo { border: 1px solid var(--ligne); border-radius: 10px; padding: 8px; margin-top: 8px; }
-  .tete-stylo { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; gap: 6px; align-items: center; }
-  .type-stylo { display: flex; gap: 6px; align-items: center; margin-top: 6px; }
+  .stylo { padding: 11px 0 12px; border-top: 1px solid var(--ligne); }
+  .couleurs-svg:not(:empty) + div > .stylo:first-child { margin-top: 10px; }
+  .tete-stylo { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; gap: 7px; align-items: center; }
+  .type-stylo { display: flex; gap: 7px; align-items: center; margin-top: 8px; }
   .type-stylo select { flex: 1; min-width: 0; }
   .stylo input[type=text] { display: block; width: 100%; max-width: none; margin: 0; }
-  .stylo input[type=color] { width: 40px; height: 34px; padding: 2px; border: 1px solid var(--ligne); border-radius: 8px; background: var(--bg); }
+  .stylo input[type=color] { width: 44px; height: 42px; }
   .stylo select, #styloCouleurs select { display: inline-block; width: auto; margin: 0; }
-  .stylo .bouton { padding: 5px 10px; }
-  .stylo .bouton.retirer { display: inline-flex; align-items: center; gap: 4px; padding: 5px 8px; font-size: 14px; }
-  .stylo .bouton.fleche { padding: 5px 8px; }
+  .stylo .bouton { min-height: 38px; padding: 5px 10px 6px; font-size: 15px; }
+  .stylo .bouton.fleche { padding: 5px 9px 6px; }
   .stylo .icone.danger:hover { color: var(--ko); }
   .stylo .choix3 { margin-top: 8px; }
-  .stylo .choix3 .bouton { padding: 7px 4px; }
   /* les favoris : un réglage du tracé, ou une ligne par stylo pour un réglage des stylos */
-  .favori-stylo { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0 8px; align-items: center; margin-top: 8px; }
-  .favori-stylo > b { font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .favori-stylo { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0 8px; align-items: center; margin-top: 12px; }
+  .favori-stylo > b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .favori-stylo .reglages { grid-column: 1 / -1; }
-  .message .annuler, .message .message-action { margin-left: 8px; padding: 2px 10px; font-size: 14px; }
+  .message .annuler, .message .message-action { min-height: 32px; margin-left: 8px; padding: 3px 11px 4px; font-size: 15px; }
   #styloQuestionTexte, #msgGcode { white-space: pre-line; } /* des étapes, une par ligne */
   /* A4 : les modes de tracé d'une image (grille de petites images), ses couleurs, les palettes */
-  .modes { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 6px; margin: 4px 0 8px; }
-  .modes .mode { display: grid; justify-items: center; gap: 2px; padding: 6px 4px; font: inherit; font-size: 13px; line-height: 1.2; text-align: center; color: var(--encre);
-    background: var(--carte); border: 1px solid var(--ligne); border-radius: 10px; cursor: pointer; }
-  .modes .mode:hover { border-color: var(--orange); }
+  .modes { display: grid; grid-template-columns: repeat(auto-fill, minmax(88px, 1fr)); gap: 8px; margin: 6px 0 10px; }
+  .modes .mode, .palette-item { display: grid; justify-items: center; align-content: start; gap: 4px; padding: 8px 4px; font: inherit; font-size: 14px; line-height: 1.2; text-align: center; color: var(--encre);
+    background: linear-gradient(var(--touche), var(--touche-bas)); border: 1px solid var(--ligne); border-radius: 12px; box-shadow: 0 1px 0 var(--arete); cursor: pointer; transition: transform .28s cubic-bezier(.3, 1.8, .5, 1), border-color .15s; }
+  :is(.modes .mode, .palette-item, .test-carte, .numero):is(:hover, :focus-visible) { border-color: var(--orange); }
+  :is(.modes .mode, .palette-item, .test-carte, .numero):active { transform: translateY(2px); box-shadow: none; transition-duration: .06s; }
   .modes .mode[aria-pressed="true"] { border-color: var(--orange); box-shadow: inset 0 0 0 1px var(--orange); font-weight: 650; }
-  .mode-image { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 6px; background: #fff; color: #222; }
+  .mode-image { display: grid; place-items: center; width: 54px; height: 54px; border-radius: 8px; background: #fff; color: #222; }
   .mode-image svg { width: 48px; height: 48px; }
   ul.couches-image { list-style: none; margin: 4px 0 0; padding: 0; }
-  ul.couches-image li { padding: 8px 0; border-top: 1px solid var(--ligne); }
+  ul.couches-image li { padding: 10px 0; border-top: 1px solid var(--ligne); }
   ul.couches-image li label.champ { margin-top: 6px; }
   ul.couches-image li select { max-width: none; }
-  ul.couches-image li .bouton { margin-top: 6px; }
+  ul.couches-image li .bouton { margin-top: 8px; }
   .couche-tete { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
-  .couche-tete b { font-size: 15px; }
   ul.couches-image li.cache .couche-tete b { color: var(--muet); }
 
-  /* A5 : la barre des outils, l'avis d'un outil, Miroir, Aligner */
-  .outils { position: absolute; left: 10px; top: 58px; z-index: 2; display: grid; gap: 4px; padding: 4px; background: var(--carte); border: 1px solid var(--ligne); border-radius: 12px; }
-  .outils .outil { display: grid; justify-items: center; gap: 2px; width: 64px; padding: 6px 2px; font: inherit; font-size: 12px; line-height: 1.15; color: var(--encre);
-    background: none; border: 1px solid transparent; border-radius: 9px; cursor: pointer; }
-  .outils .outil svg { width: 22px; height: 22px; }
-  .outils .outil:hover { border-color: var(--ligne); }
-  .outils .outil[aria-pressed="true"] { background: var(--orange); border-color: var(--orange); color: #1b1412; font-weight: 650; }
-  .avis-outil { position: absolute; left: 86px; right: 10px; bottom: 10px; z-index: 2; margin: 0; padding: 6px 10px; font-size: 14px; background: var(--carte);
-    border: 1px solid var(--ligne); border-radius: 10px; }
-  .avis-outil.ko { border-color: var(--ko); }
-  .miroirs { display: flex; gap: 4px; grid-column: 1 / -1; margin-top: 6px; }
-  .miroirs .bouton { flex: 1; justify-content: center; padding: 6px 8px; font-size: 14px; }
-  .aligner { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; }
-  .aligner .bouton, [data-repartir] { justify-content: center; padding: 6px 4px; font-size: 14px; }
-
   /* A4 (D) : la police d'un texte, la palette des formes et des icônes */
-  .champ-police { margin-top: 12px; }
-  .champ-police .champ-titre { display: block; margin: 0 0 4px; }
-  .choix-police { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; }
-  .menu-police { max-height: 60vh; overflow: auto; min-width: 260px; }
+  .champ-police { margin-top: 14px; }
+  .champ-police .champ-titre { display: block; margin: 0 0 5px; }
+  .choix-police { justify-content: space-between; width: 100%; }
+  .menu-police { max-height: 60vh; overflow: auto; min-width: 270px; }
   .menu-police button svg.police { height: 22px; width: auto; max-width: 220px; color: var(--encre); }
-  .menu-police .titre { padding: 6px 10px 2px; font-size: 13px; color: var(--muet); }
-  .palette { width: min(760px, calc(100vw - 40px)); max-width: none; }
+  .menu-police .titre { padding: 8px 11px 2px; font-size: 14px; color: var(--muet); }
+  .palette { width: min(780px, calc(100vw - 40px)); }
   .palette-haut { display: flex; align-items: center; gap: 10px; }
-  .palette-haut h2 { margin: 0 auto 0 0; }
   .palette-haut input { flex: 1; max-width: 240px; min-width: 120px; margin: 0; }
+  .palette .palette-haut h2 { margin: 0 auto 0 0; }
   .palette-haut .bouton { flex: none; white-space: nowrap; }
-  .palette-categories { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0; }
-  .palette-categories .bouton { padding: 5px 10px; font-size: 14px; }
-  .palette-categories .bouton[aria-pressed="true"] { border-color: var(--orange); box-shadow: inset 0 0 0 1px var(--orange); }
-  .palette-grille { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; max-height: 52vh; overflow: auto; padding: 2px; }
-  .palette-item { display: grid; justify-items: center; gap: 4px; padding: 8px 4px; font: inherit; font-size: 13px; line-height: 1.2; text-align: center; color: var(--encre);
-    background: var(--carte); border: 1px solid var(--ligne); border-radius: 10px; cursor: pointer; }
-  .palette-item:hover, .palette-item:focus-visible { border-color: var(--orange); }
+  .palette-categories { display: flex; flex-wrap: wrap; gap: 6px; margin: 14px 0; }
+  .palette-categories .bouton { min-height: 36px; padding: 4px 12px 5px; font-size: 15px; }
+  .palette-categories .bouton[aria-pressed="true"], .niveaux .bouton[aria-pressed="true"], .bandes .bouton[aria-pressed="true"] { border-color: var(--orange); box-shadow: inset 0 0 0 1px var(--orange); }
+  .palette-grille { display: grid; grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: 8px; max-height: 52vh; overflow: auto; padding: 2px 2px 4px; }
   .palette-image { display: grid; place-items: center; width: 56px; height: 56px; color: var(--encre); }
   .palette-image svg { max-width: 52px; max-height: 52px; width: 100%; height: 100%; }
 
   /* A3 : les pages de réglages, par-dessus la vue et le panneau de droite (la scène reste à gauche) */
   .atelier > * { grid-row: 1; }
   #styloScene { grid-column: 1; } #styloPoigneeScene { grid-column: 2; } #styloPlan { grid-column: 3; } #styloPoigneePanneau { grid-column: 4; } #styloPanneau { grid-column: 5; }
-  .pages { grid-column: 3 / 6; z-index: 5; min-width: 0; min-height: 0; display: flex; flex-direction: column; background: var(--carte); border-left: 1px solid var(--ligne); }
+  .pages { grid-column: 3 / 6; z-index: 5; min-width: 0; min-height: 0; display: flex; flex-direction: column; background: var(--carte); }
   .pages[hidden] { display: none; }
-  .pages-haut { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 10px 14px; border-bottom: 1px solid var(--ligne); }
-  .pages-haut h2 { margin: 0 auto 0 0; font-size: 18px; }
-  .niveaux { display: flex; gap: 4px; }
-  .niveaux .bouton { display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; font-size: 14px; }
-  .niveaux .bouton[aria-pressed="true"] { border-color: var(--orange); box-shadow: inset 0 0 0 1px var(--orange); }
+  .pages-haut { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 9px 16px; border-bottom: 1px solid var(--ligne); }
+  .pages-haut h2 { margin: 0 auto 0 0; font-size: 20px; }
+  @media (max-width: 1119px) { #styloPagesFermer { order: 1; } .niveaux { order: 2; } .pages-haut .recherche { order: 3; flex-grow: 1; } }
+  .niveaux { display: flex; gap: 6px; }
+  .niveaux .bouton { min-height: 38px; padding: 5px 12px 6px; font-size: 15px; }
   .point { width: 10px; height: 10px; border-radius: 50%; flex: none; }
   .point.simple { background: #3ba55c; } .point.avance { background: #e0b000; } .point.expert { background: #e5484d; }
   .recherche { position: relative; display: flex; align-items: center; min-width: 200px; flex: 0 1 280px; }
-  .recherche-icone { position: absolute; left: 8px; display: flex; color: var(--muet); pointer-events: none; }
+  .recherche-icone { position: absolute; left: 11px; display: flex; color: var(--muet); pointer-events: none; }
   .recherche-icone svg { width: 18px; height: 18px; }
-  .recherche input { width: 100%; max-width: none; margin: 0; padding-left: 34px; -webkit-appearance: none; appearance: none; }
+  .recherche input { width: 100%; max-width: none; margin: 0; padding-left: 37px; -webkit-appearance: none; appearance: none; }
   .recherche input::-webkit-search-decoration { -webkit-appearance: none; }
-  .trouves { position: absolute; top: calc(100% + 4px); left: 0; right: 0; z-index: 6; max-height: 50vh; overflow: auto; margin: 0; padding: 4px; list-style: none;
-    background: var(--carte); border: 1px solid var(--ligne); border-radius: 10px; box-shadow: 0 10px 30px rgba(0, 0, 0, .2); }
+  .trouves { position: absolute; top: calc(100% + 5px); left: 0; right: 0; z-index: 6; max-height: 50vh; overflow: auto; margin: 0; padding: 5px; list-style: none;
+    background: var(--carte); border: 1px solid var(--ligne); border-radius: 14px; box-shadow: 0 14px 34px rgba(12, 20, 24, .28); }
+  .trouves li { margin: 0; }
   .trouves li.muet { padding: 8px; }
-  .trouves button { display: grid; width: 100%; padding: 6px 8px; text-align: left; font: inherit; color: var(--encre); background: none; border: 0; border-radius: 8px; cursor: pointer; }
+  .trouves button { display: grid; width: 100%; padding: 7px 10px; text-align: left; font: inherit; color: var(--encre); background: none; border: 0; border-radius: 9px; cursor: pointer; }
   .trouves button:hover, .trouves button:focus-visible { background: var(--bg); }
-  #msgPages { margin: 0; max-width: none; padding: 0 14px; }
-  #msgPages:not(:empty) { padding: 6px 14px; border-bottom: 1px solid var(--ligne); }
-  .pages-corps { flex: 1; min-height: 0; display: grid; grid-template-columns: 210px minmax(0, 1fr); }
-  .pages-liste { overflow: auto; padding: 8px; border-right: 1px solid var(--ligne); }
-  .pages-liste .famille + .famille { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--ligne); }
-  .pages-liste h3 { display: flex; align-items: center; gap: 8px; margin: 4px 6px 4px; font-size: 16px; }
+  #msgPages { margin: 0; max-width: none; padding: 0 16px; }
+  #msgPages:not(:empty) { padding: 8px 16px; border-bottom: 1px solid var(--ligne); }
+  .pages-corps { flex: 1; min-height: 0; display: grid; grid-template-columns: 230px minmax(0, 1fr); }
+  .pages-liste { overflow: auto; padding: 10px 0; border-right: 1px solid var(--ligne); }
+  .pages-liste .famille + .famille { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--ligne); }
+  .pages-liste h3 { display: flex; align-items: center; gap: 9px; margin: 4px 16px 6px; }
   .pages-liste h3 svg { width: 18px; height: 18px; }
   .pages-liste ul { list-style: none; margin: 0; padding: 0; }
-  .pages-liste button { display: flex; align-items: center; gap: 8px; width: 100%; padding: 6px 8px; font: inherit; font-size: 15px; color: var(--encre); text-align: left;
-    background: none; border: 1px solid transparent; border-radius: 8px; cursor: pointer; }
-  .pages-liste button svg { width: 16px; height: 16px; color: var(--muet); flex: none; }
+  .pages-liste li { margin: 0; }
+  /* la page ouverte : le filament le long du bord */
+  .pages-liste button { position: relative; display: flex; align-items: center; gap: 10px; width: 100%; min-height: 40px; padding: 6px 16px; font: inherit; color: var(--encre); text-align: left; background: none; border: 0; cursor: pointer; }
+  .pages-liste button svg { width: 17px; height: 17px; color: var(--muet); flex: none; }
   .pages-liste button:hover { background: var(--bg); }
-  .pages-liste button[aria-current="page"] { background: var(--bg); border-color: var(--orange); font-weight: 650; }
-  .page { overflow: auto; padding: 12px 20px 24px; }
-  .page > * { max-width: 620px; }
-  .page h2 { margin: 0 0 4px; font-size: 20px; }
+  .pages-liste button[aria-current="page"] { background: var(--bg); font-weight: 650; }
+  .pages-liste button[aria-current="page"]::before { content: ''; position: absolute; left: 0; top: 5px; bottom: 5px; width: 5px; border-radius: 0 4px 4px 0; background: var(--orange); }
+  .page { overflow: auto; padding: 16px 24px 28px; }
+  .page > * { max-width: 640px; }
+  .page h2 { margin: 0 0 4px; }
   .page h2:focus { outline: none; }
   .page > p.muet.petit:first-child { margin: 0; }
-  .tete-famille { display: flex; flex-wrap: wrap; align-items: end; gap: 4px 12px; padding: 8px 0 12px; border-bottom: 1px solid var(--ligne); }
+  .tete-famille { display: flex; flex-wrap: wrap; align-items: end; gap: 4px 14px; padding: 8px 0 16px; border-bottom: 1px solid var(--ligne); }
   .tete-famille label.champ { margin-top: 4px; }
-  .tete-famille .actions { flex-basis: 100%; margin-top: 4px; }
+  .tete-famille .actions { flex-basis: 100%; margin-top: 6px; }
   .ligne-stylo { display: flex; align-items: center; gap: 6px; }
-  .verrou { display: inline-flex; align-items: center; gap: 4px; padding-bottom: 8px; font-size: 14px; }
+  .verrou { display: inline-flex; align-items: center; gap: 4px; padding-bottom: 10px; font-size: 15px; }
   .verrou svg { width: 16px; height: 16px; }
-  .groupe-page { padding: 10px 0 14px; border-bottom: 1px solid var(--ligne); }
-  .groupe-page h3 { margin: 0 0 2px; font-size: 16px; }
-  .page div.champ { position: relative; grid-template-columns: minmax(0, 380px) 30px 30px; justify-content: start; }
-  .page div.champ > .etoile { margin-bottom: 4px; }
+  .groupe-page { padding: 16px 0 18px; border-bottom: 1px solid var(--ligne); }
+  .groupe-page:last-child { border-bottom: 0; }
+  .groupe-page h3 { margin: 0 0 4px; }
+  .page div.champ { position: relative; grid-template-columns: minmax(0, 390px) 32px 32px; justify-content: start; }
+  .page div.champ > .etoile { margin-bottom: 5px; }
   .etoile[aria-pressed="true"] { color: var(--orange); }
-  .page div.champ.halo::after { content: ''; position: absolute; inset: -6px -8px; border: 2px solid var(--orange); border-radius: 10px; pointer-events: none;
-    animation: halo 1.8s ease-out forwards; }
+  .page div.champ.halo::after { content: ''; position: absolute; inset: -6px -8px; border: 2px solid var(--orange); border-radius: 12px; pointer-events: none; animation: halo 1.8s ease-out forwards; }
   @keyframes halo { 0% { opacity: 0; } 15% { opacity: 1; } 70% { opacity: 1; } 100% { opacity: 0; } }
   ul.profils { list-style: none; margin: 6px 0 0; padding: 0; }
-  ul.profils li { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding: 8px 0; border-top: 1px solid var(--ligne); }
+  ul.profils li { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; max-width: none; margin: 0; padding: 10px 0; border-top: 1px solid var(--ligne); }
   ul.profils li:first-child { border-top: 0; }
   ul.profils li > svg { width: 18px; height: 18px; color: var(--muet); flex: none; }
   ul.profils li > span { display: grid; flex: 1 1 200px; }
   ul.profils li > .pastille { flex: none; }
   /* P10 : tester un stylo (Ma trousse) : le choix du test, la feuille, puis le numéro le plus beau */
-  .test-stylo { flex-basis: 100%; margin: 2px 0 4px; padding: 12px 14px 14px; background: var(--bg); border: 1px solid var(--ligne); border-radius: 12px; }
-  .test-stylo h4 { margin: 0 0 10px; font-size: 18px; }
+  .test-stylo { flex-basis: 100%; margin: 4px 0 6px; padding: 16px; background: var(--bg); border-radius: 16px; box-shadow: inset 0 1px 4px var(--creux); }
+  .test-stylo h4 { margin: 0 0 12px; font-size: 19px; }
   .test-stylo h4:focus { outline: none; }
-  .test-stylo .ligne { margin-top: 12px; }
-  .tests { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-  .test-carte, .numero { display: grid; justify-items: center; align-content: start; gap: 4px; padding: 12px 8px; font: inherit; text-align: center; color: var(--encre);
-    background: var(--carte); border: 1px solid var(--ligne); border-radius: 12px; cursor: pointer; }
-  .test-carte:hover, .test-carte:focus-visible, .numero:hover, .numero:focus-visible { border-color: var(--orange); box-shadow: inset 0 0 0 1px var(--orange); }
+  .test-stylo .ligne { margin-top: 14px; }
+  .tests { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .test-carte, .numero { display: grid; justify-items: center; align-content: start; gap: 5px; padding: 14px 8px; font: inherit; line-height: 1.3; text-align: center; color: var(--encre);
+    background: linear-gradient(var(--touche), var(--touche-bas)); border: 1px solid var(--ligne); border-radius: 14px; box-shadow: 0 2px 0 var(--arete); cursor: pointer; transition: transform .28s cubic-bezier(.3, 1.8, .5, 1), border-color .15s; }
   .test-carte svg { width: 44px; height: 44px; }
   .test-carte b { font-size: 17px; }
-  .test-carte span { font-size: 16px; }
   .test-feuille { display: grid; grid-template-columns: 110px minmax(0, 1fr); gap: 16px; align-items: start; }
-  .test-feuille canvas { width: 110px; height: 156px; border-radius: 6px; background: #fff; border: 1px solid var(--ligne); }
+  .test-feuille canvas, .envoi-plateau canvas { width: 110px; height: 156px; border-radius: 8px; background: #fff; border: 1px solid var(--ligne); }
   .test-feuille p { margin: 0 0 6px; }
   .bandes { display: flex; gap: 6px; }
   .bandes .bouton { padding: 5px 7px; }
-  .bandes .bouton[aria-pressed="true"] { border-color: var(--orange); box-shadow: inset 0 0 0 1px var(--orange); color: var(--orange-2); }
+  .bandes .bouton[aria-pressed="true"] { color: var(--orange-2); }
   .bandes svg { display: block; width: 20px; height: 28px; }
   .numeros { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; }
   .numero { padding: 10px 2px; }
   .numero b { font-size: 34px; line-height: 1.1; }
-  .numero span { font-size: 16px; color: var(--muet); }
-  /* 3.2 : régler un stylo, les bandes de la feuille ; des cibles de 44 px au doigt */
+  .numero span { color: var(--muet); }
+  .numero .actuel { color: var(--orange-2); font-weight: 650; }
+  /* 3.2 : régler un stylo, les bandes de la feuille */
   .reglage-bandes { list-style: none; margin: 0 0 8px; padding: 0; display: grid; gap: 6px; }
-  .reglage-bandes li { display: flex; align-items: center; gap: 10px; font-size: 16px; }
+  .reglage-bandes li { display: flex; align-items: center; gap: 10px; }
   .reglage-bandes svg { width: 24px; height: 24px; flex: none; }
   .test-stylo .bouton, #styloTrousseStylos > li > .bouton { min-height: 44px; }
-  /* 3.1 : ajouter un stylo — trois grands choix, puis les autres types ; texte de 16 px, cibles de 44 px */
-  .nouveau-stylo { width: min(540px, calc(100vw - 40px)); }
+  /* 3.1 : ajouter un stylo — trois grands choix, puis les autres types */
+  .nouveau-stylo { width: min(560px, calc(100vw - 40px)); }
   .nouveau-champs { align-items: end; }
   .nouveau-champs label.champ { flex: 1; margin-top: 4px; font-size: 16px; }
   .nouveau-champs label.champ:last-child { flex: none; }
-  .nouveau-champs input[type=color] { display: block; width: 72px; height: 44px; padding: 3px; }
-  .nouveau-bases { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 16px; }
+  .nouveau-champs input[type=color] { display: block; width: 72px; height: 44px; margin-top: 5px; }
+  .nouveau-bases { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 18px; }
   .nouveau-bases .test-carte[aria-expanded="true"] { border-color: var(--orange); box-shadow: inset 0 0 0 1px var(--orange); }
-  .nouveau-autres { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 10px; }
+  .nouveau-autres { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 12px; }
   .nouveau-autres .champ-titre { grid-column: 1 / -1; margin: 6px 0 0; font-size: 16px; }
-  .nouveau-autres .bouton, .nouveau-stylo .fenetre-boutons .bouton, #styloQuestion .bouton { min-height: 44px; }
-  .numero .actuel { color: var(--orange-2); font-weight: 650; }
-  .groupe-tete { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-  .groupe-tete h3 { margin: 0; }
-  .bouton.petit { padding: 4px 10px; font-size: 14px; }
-  ol.ranger { list-style: none; margin: 6px 0 0; padding: 0; }
-  ol.ranger li { display: flex; align-items: center; gap: 4px; padding: 4px 0; border-top: 1px solid var(--ligne); }
+  .nouveau-autres .bouton, .fenetre-boutons .bouton { min-height: 44px; }
+  ol.ranger { list-style: none; margin: 8px 0 0; padding: 0; }
+  ol.ranger li { display: flex; align-items: center; gap: 4px; margin: 0; padding: 5px 0; border-top: 1px solid var(--ligne); }
   ol.ranger li:first-child { border-top: 0; }
   ol.ranger li > span { display: grid; flex: 1; min-width: 0; }
-  ol.ranger .icone[aria-label^="Retirer"], ol.ranger .icone[aria-label^="Remove"] { color: var(--orange); }
+  ol.ranger .icone[aria-label^="Retirer"], ol.ranger .icone[aria-label^="Remove"] { color: var(--orange-2); }
 
-  /* A2 : l'arbre des plateaux, la bande des plateaux, les fenêtres */
-  .bouton[data-icone] { display: inline-flex; align-items: center; gap: 6px; }
-  .plateau-noeud { display: flex; align-items: center; gap: 4px; padding: 2px 2px 2px 8px; font-weight: 650; border-radius: 8px; border: 1px solid transparent; }
-  .plateau-noeud[aria-current="true"] { background: var(--bg); }
-  .plateau-noeud.dessus { border-color: var(--orange); }
-  .plateau-noeud .objet-nom { font-weight: 650; }
-  .arbre > .objets + .plateau-noeud { margin-top: 8px; }
-  .plateau-plus { flex: none; width: 32px; align-self: stretch; display: grid; place-items: center; color: var(--muet); background: var(--carte); border: 1px solid var(--ligne); border-radius: 10px; cursor: pointer; }
-  .plateau-plus:hover { color: var(--encre); border-color: var(--orange); }
-  .plateau-plus svg { width: 20px; height: 20px; }
-  .plateau-carte.dessus { border-color: var(--orange); }
+  /* A2 : les menus groupés, les fenêtres */
   .menu-groupe:empty { display: none; }
-  .menu-groupe .titre { padding: 6px 10px 2px; font-size: 13px; color: var(--muet); }
-  .menu-groupe button span.chemin { color: var(--muet); font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 220px; }
-  .fenetre { max-width: min(560px, calc(100vw - 40px)); padding: 18px 20px; color: var(--encre); background: var(--carte); border: 1px solid var(--ligne); border-radius: 14px;
-    box-shadow: 0 18px 48px rgba(0, 0, 0, .3); }
-  .fenetre[open] { animation: sortir .16s ease-out; }
-  .fenetre::backdrop { background: rgba(0, 0, 0, .35); }
-  .fenetre h2 { margin: 0 0 8px; }
-  .fenetre-boutons { justify-content: flex-end; margin-top: 14px; }
-  .envoi-plateau { display: grid; grid-template-columns: 110px minmax(0, 1fr); gap: 4px 14px; align-items: start; margin-top: 6px; }
-  .envoi-plateau canvas { width: 110px; height: 156px; border-radius: 6px; background: #fff; border: 1px solid var(--ligne); }
+  .menu-groupe .titre { padding: 8px 11px 2px; font-size: 14px; color: var(--muet); }
+  .menu-groupe button span.chemin { color: var(--muet); font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 220px; }
+  .fenetre { width: fit-content; max-width: min(580px, calc(100vw - 40px)); padding: 24px; color: var(--encre); background: var(--carte); border: 1px solid var(--ligne); border-radius: 20px; box-shadow: 0 24px 60px rgba(12, 20, 24, .4); }
+  .fenetre.palette { max-width: none; }
+  .fenetre[open] { animation: sortir .22s cubic-bezier(.3, 1.3, .5, 1); }
+  .fenetre::backdrop { background: rgba(12, 20, 24, .5); }
+  .fenetre h2 { margin: 0 0 10px; }
+  .fenetre-boutons { justify-content: flex-end; margin-top: 18px; }
+  .envoi-plateau { display: grid; grid-template-columns: 110px minmax(0, 1fr); gap: 4px 16px; align-items: start; margin-top: 8px; }
   .envoi-plateau.petit canvas { width: 54px; height: 76px; }
   .envoi-plateau.petit { grid-template-columns: 54px minmax(0, 1fr); }
   .envoi-stylos { list-style: none; padding: 0; margin: 4px 0; }
-  .envoi-stylos li { display: flex; gap: 8px; align-items: center; margin: 2px 0; }
-  .envoi-infos { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 0 10px; font-size: 15px; }
+  .envoi-stylos li { display: flex; gap: 8px; align-items: center; margin: 3px 0; }
+  .envoi-infos { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 0 12px; }
   .envoi-infos dt { color: var(--muet); }
   .envoi-infos dd { margin: 0; overflow-wrap: anywhere; }
   .envoi-liste { max-height: 46vh; overflow: auto; }
-  .pastille, .liste > div > .pastille { flex: none; min-width: 0; width: 22px; height: 22px; border-radius: 6px; border: 1px solid var(--ligne); }
+  .pastille, .liste > div > .pastille { flex: none; min-width: 0; width: 22px; height: 22px; border-radius: 50%; border: 1px solid var(--ligne); }
   [hidden] { display: none !important; }
   /* Android : ce qui demande un ordinateur (clé USB, câble du MMU) laisse la place à une ligne qui le dit */
   .android .ordinateur-seul, html:not(.android) .android-seul { display: none !important; }
   .android .menu-groupe button span.chemin { display: none; } /* le dossier privé de l'application n'apprend rien */
   /* Android : l'avis de la touche Retour pendant un envoi, au-dessus des onglets */
   .avis-retour { position: fixed; z-index: 40; left: 50%; bottom: calc(80px + env(safe-area-inset-bottom)); transform: translateX(-50%); width: max-content;
-    max-width: min(92vw, 440px); margin: 0; padding: 10px 16px; color: #fff; background: var(--plaque); border-radius: 12px; box-shadow: 0 8px 24px rgba(0, 0, 0, .3); }
-  @media (max-width: 999px) { .marque span, #versionApp { display: none; } .selecteur button { font-size: 14px; } }
-  /* fenêtre étroite, pliant ouvert (Z Fold 8 Ultra : 904 px) : les cinq onglets tiennent sans déborder */
-  @media (max-width: 999px) { header { gap: 10px; } .selecteur { gap: 3px; } .selecteur button { padding: 6px 7px; } #majVerifier { padding: 7px 8px; } }
-  @media (max-width: 780px) { .marque b { display: none; } }
+    max-width: min(92vw, 440px); margin: 0; padding: 12px 18px; color: #fff; background: var(--plaque); border-radius: 14px; box-shadow: 0 10px 28px rgba(12, 20, 24, .4); }
+  :is(.atelier-haut .bouton, .pages-liste button):focus-visible { outline-offset: -3px; }
 
   /* ---------- Écrans (§4.6) : téléphone sous 600 px (Z Flip, Z Fold fermé), pliant ouvert ou petite tablette de 600 à
-     999 px (Z Fold ouvert), tablette et ordinateur à 1 000 px et plus : la disposition d'origine. Au doigt : cibles de
-     44 px. Pli : API Viewport Segments, en plus, sans en dépendre. ---------- */
-  .selecteur svg { display: none; }
+     999 px (Z Fold ouvert), tablette et ordinateur à 1 000 px et plus. Au doigt : cibles de 44 px. Pli : API Viewport
+     Segments, en plus, sans en dépendre. ---------- */
   .tiroirs { display: none; }
+  /* à partir de 840 px, deux colonnes qui remplissent la fenêtre : à gauche ce qu'on choisit, à droite ce qu'on en fait */
+  @media (min-width: 840px) {
+    .colonne { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+    .carte { padding: 28px max(32px, env(safe-area-inset-right)) 32px max(32px, env(safe-area-inset-left)); }
+    .carte.large { grid-column: 1 / -1; }
+    #firmware .colonne { grid-template-rows: auto 1fr; }
+    #firmware .choix-version { grid-row: 1 / 3; }
+    #bibliotheque { grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); grid-template-rows: auto auto 1fr; }
+    #bibliotheque > :is(.vos-themes, .modeles) { grid-column: 1; }
+    #bibliotheque > .vos-themes { grid-row: 1; } #bibliotheque > .modeles { grid-row: 2 / 4; }
+    #bibliotheque > :not(.vos-themes, .modeles) { grid-column: 2; }
+    /* l'éditeur : l'aperçu reste en vue pendant qu'on règle les couleurs */
+    #editeur > * { grid-column: 2; }
+    #editeur > .nom-theme { grid-column: 1; grid-row: 1; }
+    #editeur > .apercu-theme { grid-column: 1; grid-row: 2 / 5; }
+    #editeur > .barre-editeur { grid-column: 1 / -1; }
+    .colle { position: sticky; top: 28px; }
+    .face { padding-top: 34px; }
+    .face .dessin { width: min(400px, 74%); margin-top: 6vh; }
+    dl.etat { max-width: 540px; }
+    .etat-nom #eNom { font-size: 28px; }
+  }
+  @media (max-width: 839px) { .face:not(:has(#etat[hidden])) .dessin { display: none; } }
+  .barre-editeur { border-top: 1px solid var(--ligne); position: sticky; z-index: 3; bottom: 0; padding-top: 12px; padding-bottom: max(12px, env(safe-area-inset-bottom)); }
+  .barre-editeur .message { margin-top: 8px; }
+  .barre-editeur .ligne { flex-wrap: nowrap; }
+  #themes { scroll-padding-bottom: 150px; }
+  @media (max-width: 1199px) { header { gap: 10px; } .selecteur button { gap: 6px; padding-inline: 7px; } .selecteur { margin-left: 0; } #majVerifier { padding-inline: 11px; } header > button + button { margin-left: -4px; } }
+  @media (max-width: 1239px) { .atelier-haut { gap: 2px; } .bouton.outil { padding-inline: 7px; font-size: 14px; } .projet-bouton { max-width: 210px; } }
+  /* fenêtre étroite, pliant ouvert (Z Fold 8 Ultra : 904 px) : les cinq onglets tiennent sans déborder */
+  @media (max-width: 999px) { .marque div, #versionApp { display: none; } .selecteur svg { display: none; } #majVerifier { padding-inline: 10px; } }
+  @media (min-width: 600px) and (max-width: 659px) { .marque { display: none; } }
+  @media (max-width: 779px) { header { gap: 6px; padding-inline: 10px; } .selecteur button { padding-inline: 7px; } header > button + button { margin-left: 0; } header > button { font-size: 14px; } }
   @media (pointer: coarse) {
-    .bouton, .selecteur button, #majVerifier, #langue, .menu button, .pages-liste button, .plateau-carte, .objet-nom, .trouves button { min-height: 44px; }
-    .icone { width: 44px; height: 44px; padding: 11px; }
-    .objets li .icone { width: 40px; height: 40px; padding: 10px; }
-    input[type=checkbox], input[type=radio] { width: 22px; height: 22px; }
-    input[type=range] { min-height: 44px; }
+    .bouton, .bouton.petit, .bouton.outil, .coin .bouton, header > button, .menu button, .pages-liste button, .plateau-carte, .objet-nom, .trouves button, :is(.choix2, .choix3) .bouton,
+    .tuile .bouton, .liste .bouton, .stylo .bouton, .tourner .bouton, .miroirs .bouton, .aligner .bouton, [data-repartir], .niveaux .bouton, .palette-categories .bouton, label.case, #styloBilan label, .message .annuler, .message .message-action,
+    :is(details.aide, .aide-envoi, details.partie, .legende) > summary { min-height: 44px; }
+    label.case, label.case + .ligne { margin-top: 6px; }
+    .stylo .bouton.fleche, .coin .bouton { min-width: 44px; }
+    .tourner { grid-column: 1 / -1; margin-top: 8px; }
+    .plateau-plus, #styloCouche { width: 44px; }
+    .icone, .objets li .icone { width: 44px; height: 44px; padding: 11px; }
+    .page div.champ { grid-template-columns: minmax(0, 390px) 44px 44px; }
+    div.champ { grid-template-columns: minmax(0, 1fr) 44px; }
+    input[type=checkbox], input[type=radio] { width: 24px; height: 24px; }
+    input[type=range] { block-size: 44px; }
+    input[type=text], input[type=search], input[type=password], input[type=number], select, textarea { min-height: 46px; }
     /* les poignées entre les panneaux : 7 px à l'écran, 27 px sous le doigt */
     .poignee::after { content: ''; position: absolute; z-index: 3; top: 0; bottom: 0; left: -10px; right: -10px; }
   }
@@ -551,65 +690,114 @@
      dépliée, elle passe par-dessus la feuille au lieu de la pousser */
   @media (min-width: 600px) and (max-width: 999px) {
     .atelier { grid-template-columns: 44px 7px minmax(0, 1fr) 7px var(--d, 340px); }
-    .atelier:not(.scene-repliee) #styloScene { position: relative; z-index: 9; width: min(300px, 70vw); box-shadow: 14px 0 30px rgba(0, 0, 0, .22); }
+    .atelier:not(.scene-repliee) #styloScene { position: relative; z-index: 9; width: min(300px, 70vw); box-shadow: 14px 0 30px rgba(12, 20, 24, .3); }
   }
+  /* téléphone, pliant : une bande d'outils en haut, l'icône et le nom, avec ce qui sert maintenant (une commande éteinte
+     se retire) ; le zoom dans la bande des plateaux, à droite (place gardée), pas sur la feuille */
+  @media (max-width: 999px) {
+    /* elle défile si tout ne tient pas : son bord droit s'efface alors sur la commande coupée */
+    .atelier-haut { flex-wrap: nowrap; gap: 0; padding: 0 0 0 4px; overflow-x: auto; scrollbar-width: none; }
+    .atelier-haut::after { content: ''; position: sticky; z-index: 1; right: 0; flex: none; align-self: stretch; width: 20px; background: linear-gradient(to right, transparent, var(--carte) 90%); pointer-events: none; } /* pas un masque : il cacherait les menus */
+    .atelier-haut :is(.separateur, .espace) { display: none; }
+    .atelier-haut .modifie { flex: none; width: 10px; height: 10px; padding: 0; font-size: 0; background: var(--orange); } /* une perle ; son mot reste lu */
+    .atelier-haut .menu-bloc { flex: none; }
+    .atelier-haut .menu-bloc:first-child { flex: 1 1 84px; min-width: 84px; }
+    .bouton.outil.projet-bouton { width: 100%; max-width: none; justify-content: flex-start; gap: 4px; padding: 6px 4px; font-size: 17px; font-weight: 700; background: none; border-color: transparent; box-shadow: none; }
+    .projet-bouton svg { display: none; }
+    .atelier-haut .bouton.outil:not(.projet-bouton) { flex: none; flex-direction: column; gap: 2px; min-width: 56px; max-width: 78px; min-height: 58px; padding: 5px; font-size: 13px; line-height: 1.1; white-space: normal; overflow-wrap: normal; }
+    .atelier-haut .bouton.outil:not(.projet-bouton) svg { width: 22px; height: 22px; }
+    .atelier-haut .bouton.outil.principal { margin: 4px 3px 7px; min-height: 48px; padding: 3px 8px 4px; }
+    .atelier-haut .principal .chevron { display: none; }
+    #styloVuePreparer .coin { bottom: 14px; right: 10px; gap: 4px; }
+    .plateaux { padding-right: 186px; }
+    .bascule { max-width: none; margin-right: 8px; }
+    #styloVueApercu .coin { bottom: auto; top: 10px; right: 58px; }
+    /* l'avis « hors zone » en haut de la feuille : la bande est trop courte, et rien ne bouge quand il arrive */
+    .avis-ligne { position: absolute; z-index: 3; top: 0; left: 0; right: 0; margin: 0; padding: 8px 14px; background: var(--carte); border-bottom: 1px solid var(--ligne); }
+  }
+  /* un centre très étroit (petit pliant) : le zoom sous les plateaux */
+  @media (max-width: 719px) { #styloCurseur { flex-basis: 70px; min-width: 70px; } }
+  @media (min-width: 600px) and (max-width: 999px) { .avis-ligne { left: 78px; } }
+  @media (min-width: 600px) and (max-width: 719px) { .plateaux { padding-right: 10px; padding-bottom: 62px; } }
   @media (max-width: 599px) {
-    /* les onglets en barre du bas, icône et nom */
-    header { gap: 8px; }
-    .marque div { display: none; }
-    #majVerifier, #langue { font-size: 14px; }
-    body { padding-bottom: calc(66px + env(safe-area-inset-bottom)); }
-    .selecteur { position: fixed; z-index: 20; left: 0; right: 0; bottom: 0; max-width: none; display: flex; gap: 2px; border-radius: 0; background: var(--plaque);
-      padding: 4px max(4px, env(safe-area-inset-right)) max(4px, env(safe-area-inset-bottom)) max(4px, env(safe-area-inset-left)); border-top: 1px solid var(--plaque-2); }
-    .selecteur button { flex: 1 1 auto; min-width: 0; display: grid; justify-items: center; align-content: center; gap: 2px; min-height: 58px; padding: 4px 2px; font-size: 14px; line-height: 1.2; white-space: nowrap; }
-    .selecteur svg { display: block; width: 24px; height: 24px; }
-    /* cartes pleine largeur */
-    .vue { padding: 12px max(10px, env(safe-area-inset-right)) 20px max(10px, env(safe-area-inset-left)); }
-    .carte { padding: 14px 14px; border-radius: 12px; }
-    input[type=text], input[type=search], input[type=password], input[type=number], select { max-width: none; }
-    .tuiles { grid-template-columns: minmax(0, 1fr); }
-    /* l'atelier : la feuille en grand, la barre d'outils défile, la scène et les réglages en tiroirs du bas */
-    .atelier-haut { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+    /* les onglets en barre du bas : l'icône et le nom, le filament au-dessus, la goutte sur l'onglet ouvert */
+    header { min-height: 54px; padding: env(safe-area-inset-top) max(14px, env(safe-area-inset-right)) 0 max(14px, env(safe-area-inset-left)); border-bottom: 0; }
+    .marque { margin-right: auto; }
+    .marque img { width: 32px; height: 32px; }
+    .marque div { display: block; }
+    .marque b { font-size: 18px; }
+    .marque :is(.long, .sous) { display: none; }
+    header > button { min-height: 44px; padding-inline: 12px; }
+    body { padding-bottom: calc(64px + env(safe-area-inset-bottom)); }
+    .selecteur { position: fixed; z-index: 20; left: 0; right: 0; bottom: 0; display: flex; gap: 0; margin: 0; background: var(--plaque); border-top: 2px solid var(--orange);
+      padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+    .selecteur button { flex: 1 1 auto; display: grid; justify-items: center; align-content: end; gap: 1px; min-width: 0; min-height: 62px; padding: 12px 0 6px; font-size: 14px; line-height: 1.25; }
+    .selecteur button svg { display: block; width: 25px; height: 25px; }
+    .selecteur::after { top: -1px; height: 9px; }
+    /* les zones pleine largeur, l'une sous l'autre */
+    .colonne { align-content: start; }
+    h2 { font-size: 22px; }
+    input[type=text], input[type=search], input[type=password], input[type=number], select, input[type=range], progress { max-width: none; }
+    .carte > .ligne:has(> .bouton.principal:only-child) > .bouton, #enregistrer { width: 100%; }
+    .tuiles { grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); }
+    .son { grid-template-columns: minmax(0, 1fr) auto auto; }
+    .son select { grid-column: 1 / -1; grid-row: 2; }
+    .face { padding-top: 14px; }
+    /* l'atelier : l'en-tête laisse sa place à la feuille ; la scène et les réglages montent du bas */
+    body:has(#stylo:not([hidden])) header { min-height: env(safe-area-inset-top); }
+    body:has(#stylo:not([hidden])) header > :not(.selecteur) { display: none; }
     .atelier { position: relative; grid-template-columns: minmax(0, 1fr); }
     #stylo.vue, .atelier { overflow: hidden; overflow: clip; }
     /* le bouton de repli d'un tiroir le ferme : sa flèche pointe vers le bas */
     #styloScene .repli svg { transform: rotate(-90deg); } #styloPanneau .repli svg { transform: rotate(90deg); }
-    /* les outils en bas de la feuille, qui garde toute la largeur */
-    .outils { top: auto; left: 8px; right: 8px; bottom: 8px; grid-auto-flow: column; justify-content: center; }
-    .outils .outil { width: 60px; }
-    .avis-outil { left: 10px; bottom: 86px; }
+    .bascule { margin: 4px 8px; }
+    .atelier-haut .bouton.outil:disabled { display: none; } /* 8 commandes ne tiennent pas : celles qui ne servent pas maintenant se retirent */
+    /* les outils sous la feuille, sur toute la largeur */
+    .outils { top: auto; right: 0; width: auto; height: 62px; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); align-content: stretch; gap: 3px; padding: 4px 5px 5px; border-right: 0; border-top: 1px solid var(--ligne); }
+    .outils .outil { min-height: 0; padding: 3px 0; font-size: 13px; }
+    .feuille-toile #styloFeuille { left: 0; width: 100%; height: calc(100% - 62px); }
+    .avis-outil { left: 10px; bottom: 72px; }
+    .plateaux { padding: 6px 178px 7px 8px; border-top: 1px solid var(--ligne); }
+    #styloVuePreparer .coin { bottom: 13px; right: 8px; }
+    .coin .bouton { padding-inline: 7px; }
+    .plateau-plus { width: 44px; }
     #styloPlan, .pages { grid-column: 1; }
     .poignee { display: none; }
-    #styloScene, #styloPanneau { position: absolute; z-index: 9; left: 0; right: 0; bottom: 0; height: min(80%, 680px); grid-column: 1;
-      border-top: 1px solid var(--ligne); border-radius: 16px 16px 0 0; box-shadow: 0 -12px 32px rgba(0, 0, 0, .25);
-      transform: translateY(105%); visibility: hidden; transition: transform .22s ease-out, visibility 0s linear .22s; }
-    .atelier.tiroir-scene #styloScene, .atelier.tiroir-panneau #styloPanneau { transform: none; visibility: visible; transition: transform .22s ease-out; }
-    .tiroirs { display: flex; gap: 8px; padding: 6px 10px; background: var(--carte); border-top: 1px solid var(--ligne); }
-    .tiroirs .bouton { flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; }
-    .tiroirs .bouton[aria-expanded="true"] { border-color: var(--orange); box-shadow: inset 0 0 0 1px var(--orange); }
-    /* les pages de réglages : tout l'écran (la place manque en hauteur) ; le titre et « Fermer » sur une ligne, la liste
-       des pages courte et qui défile, la page dessous */
-    .pages { position: fixed; z-index: 25; inset: 0; border-left: 0;
-      padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+    #styloScene, #styloPanneau { position: absolute; z-index: 9; left: 0; right: 0; bottom: 0; height: min(82%, 700px); grid-column: 1; border-top: 2px solid var(--orange); border-radius: 18px 18px 0 0; overflow: hidden;
+      box-shadow: 0 -14px 34px rgba(12, 20, 24, .35); transform: translateY(105%); visibility: hidden; transition: transform .24s ease-in, visibility 0s linear .24s; }
+    .atelier.tiroir-scene #styloScene, .atelier.tiroir-panneau #styloPanneau { transform: none; visibility: visible; transition: transform .34s cubic-bezier(.2, 1.15, .4, 1); }
+    .tiroirs { flex: none; display: grid; grid-template-columns: 1fr 1fr; gap: 1px; background: var(--ligne); border-top: 1px solid var(--ligne); }
+    .tiroirs .bouton { min-height: 48px; border: 0; border-radius: 0; box-shadow: none; background: var(--carte); }
+    .tiroirs .bouton:active, .tiroirs .bouton[aria-expanded="true"] { transform: none; background: var(--bg); box-shadow: inset 0 3px 0 var(--orange); }
+    /* les pages de réglages : tout l'écran ; le titre et « Fermer » sur une ligne, puis les pages côte à côte */
+    .pages { position: fixed; z-index: 25; inset: 0; padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
     .pages-haut h2 { flex: 1 1 0; }
-    #styloPagesFermer { order: 1; }
-    .niveaux { order: 2; }
-    .pages-haut .recherche { order: 3; flex: 1 1 100%; }
+    .niveaux { flex: 1 1 100%; }
+    .niveaux .bouton { flex: 1; padding-inline: 6px; }
+    .pages-haut .recherche { flex: 1 1 100%; }
     .pages-corps { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
-    .pages-liste { max-height: 24vh; border-right: 0; border-bottom: 1px solid var(--ligne); }
-    .page { padding: 12px 12px 24px; }
-    .page div.champ { grid-template-columns: minmax(0, 1fr) 30px 30px; }
-    .test-feuille, .envoi-plateau { grid-template-columns: minmax(0, 1fr); }
+    .pages-liste { display: flex; padding: 0; overflow: auto hidden; scrollbar-width: none; border-right: 0; border-bottom: 1px solid var(--ligne); }
+    .pages-liste .famille { flex: none; display: flex; align-items: center; }
+    .pages-liste .famille + .famille { margin: 0; padding: 0; border-top: 0; border-left: 1px solid var(--ligne); }
+    .pages-liste h3 { margin: 0 2px 0 14px; font-size: 15px; color: var(--muet); }
+    .pages-liste ul { display: flex; }
+    .pages-liste button { min-height: 50px; padding: 0 12px; white-space: nowrap; scroll-margin-inline: 44px; }
+    .pages-liste button svg { display: none; }
+    .pages-liste button[aria-current="page"]::before { left: 8px; right: 8px; top: auto; bottom: 0; width: auto; height: 4px; border-radius: 4px 4px 0 0; }
+    .page { padding: 14px 16px 28px; }
+    .page div.champ { grid-template-columns: minmax(0, 1fr) 44px 44px; }
+    .test-feuille, .envoi-plateau { grid-template-columns: 84px minmax(0, 1fr); }
+    .test-feuille canvas, .envoi-plateau:not(.petit) canvas { width: 84px; height: 119px; }
     .numeros { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    /* les fenêtres montent du bas, sous le pouce */
+    .fenetre, .fenetre.palette { width: 100%; max-width: none; max-height: 92dvh; margin: auto 0 0; padding: 20px 18px max(18px, env(safe-area-inset-bottom)); border: 0; border-top: 2px solid var(--orange); border-radius: 20px 20px 0 0; }
+    .fenetre[open] { animation: monter .32s cubic-bezier(.2, 1.1, .4, 1); }
+    .fenetre-boutons .bouton { flex: 1 1 40%; }
     .palette-haut { flex-wrap: wrap; }
+    .palette-haut input { order: 3; flex: 1 1 100%; max-width: none; }
   }
-  /* téléphone, pliant, petite fenêtre : le zoom dans la bande des plateaux, à droite (place gardée), pas sur la feuille :
-     il n'y cache plus « Hors d'atteinte du stylo » ni le haut de la zone tracée */
-  @media (max-width: 999px) {
-    #styloVuePreparer .coin { top: auto; bottom: 12px; right: 8px; }
-    .plateaux { padding-right: 176px; }
-  }
-  @media (max-width: 599px) and (prefers-reduced-motion: reduce) { #styloScene, #styloPanneau { transition: none !important; } }
+  @keyframes monter { from { transform: translateY(60%); opacity: 0; } }
+  @media (max-width: 379px) { .selecteur button { font-size: 13px; } .plateau-carte { grid-template-columns: auto; padding-left: 12px; } .plateau-carte canvas { display: none; } .carte { padding-inline: 16px; } }
   /* pli vertical (deux pans côte à côte) : la feuille sur le pan de gauche, les réglages sur celui de droite */
   @media (horizontal-viewport-segments: 2) {
     .atelier { grid-template-columns: 44px 0 calc(env(viewport-segment-right 0 0) - 44px) calc(env(viewport-segment-left 1 0) - env(viewport-segment-right 0 0)) minmax(0, 1fr); }
@@ -623,15 +811,17 @@
     .pages { grid-column: 2; grid-row: 1 / 3; }
     /* le pan du haut est court : la barre d'outils sur une ligne qui défile, les outils en bas de la feuille */
     .atelier-haut { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
-    .outils { top: auto; left: 8px; right: 8px; bottom: 8px; grid-auto-flow: column; justify-content: center; }
-    .outils .outil { width: 60px; }
-    .avis-outil { left: 10px; bottom: 86px; }
+    .outils { top: auto; right: 0; width: auto; height: 62px; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); padding: 4px 5px 5px; border-right: 0; border-top: 1px solid var(--ligne); }
+    .outils .outil { min-height: 0; padding: 3px 0; }
+    .feuille-toile #styloFeuille { left: 0; width: 100%; height: calc(100% - 62px); }
+    .avis-outil { left: 10px; bottom: 72px; }
   }
+  @media (prefers-reduced-motion: reduce) { *, ::before, ::after { transition-duration: .01ms !important; animation-duration: .01ms !important; } }
 </style>
 </head>
 <body>
 <header>
-  <div class="marque"><img src="icone.png" alt=""><div><b>OneDrop PrintForge</b><span data-en="for Prusa CORE One">pour Prusa CORE One</span></div></div>
+  <div class="marque"><img src="icone.png" alt=""><div><b><span class="long">OneDrop </span>PrintForge</b><span class="sous" data-en="for Prusa CORE One">pour Prusa CORE One</span></div></div>
   <nav class="selecteur" role="tablist" aria-label="Parties de l’application" data-en-aria-label="App sections">
     <button role="tab" id="onglet-imprimante" aria-controls="imprimante" data-vue="imprimante" data-icone="onglet-imprimante" title="Cmd/Ctrl + 1" data-en="Printer">Imprimante</button>
     <button role="tab" id="onglet-firmware" aria-controls="firmware" data-vue="firmware" data-icone="onglet-firmware" title="Cmd/Ctrl + 2">Firmware</button>
@@ -639,14 +829,14 @@
     <button role="tab" id="onglet-themes" aria-controls="themes" data-vue="themes" data-icone="onglet-themes" title="Cmd/Ctrl + 4" data-en="Themes">Thèmes</button>
     <button role="tab" id="onglet-stylo" aria-controls="stylo" data-vue="stylo" data-icone="stylo" title="Cmd/Ctrl + 5" data-en="Pen">Stylo</button>
   </nav>
-  <button id="majVerifier" title="Rechercher une mise à jour de l’application" data-en-title="Look for an app update"><span data-en="Updates">Mises à jour</span><span id="versionApp"></span></button>
-  <button id="langue" title="Switch to English" data-en-title="Passer en français" data-en="FR">EN</button>
+  <button class="bouton" id="majVerifier" title="Rechercher une mise à jour de l’application" data-en-title="Look for an app update"><span data-en="Updates">Mises à jour</span><span id="versionApp"></span></button>
+  <button class="bouton" id="langue" title="Switch to English" data-en-title="Passer en français" data-en="FR">EN</button>
 </header>
 
 <div class="bandeau" id="bandeau" role="region" aria-label="Mise à jour de l’application" hidden data-en-aria-label="App update">
   <div>
     <b id="majTitre"></b>
-    <details id="majDetails"><summary data-en="What’s new">Nouveautés</summary><div id="majNotes"></div></details>
+    <details class="aide" id="majDetails"><summary data-en="What’s new">Nouveautés</summary><div id="majNotes"></div></details>
     <label class="case"><input type="checkbox" id="majBeta" aria-describedby="majBetaAide"><span data-en="Receive beta versions">Recevoir les versions bêta</span></label>
     <p class="muet" id="majBetaAide" data-en="Beta versions arrive before the others, so you can try them. They may contain bugs.">Les versions bêta arrivent avant les autres, pour les essayer. Elles peuvent contenir des erreurs.</p>
     <progress id="majProgression" max="100" value="0" hidden aria-label="Téléchargement de la mise à jour" data-en-aria-label="Update download"></progress>
@@ -660,25 +850,30 @@
 
 <main class="vue" id="imprimante" role="tabpanel" aria-labelledby="onglet-imprimante" hidden>
   <div class="colonne">
-    <section class="carte">
+    <section class="carte ardoise face">
       <h2 data-en="Your printer">Votre imprimante</h2>
-      <p class="muet" id="sansImprimante" data-en="No printer linked: search for it on the network or enter its address below.">Aucune imprimante reliée : cherchez-la sur le réseau ou saisissez son adresse ci-dessous.</p>
+      <p class="muet" id="sansImprimante" data-en="No printer linked: search for it on the network or enter its address.">Aucune imprimante reliée : cherchez-la sur le réseau ou saisissez son adresse.</p>
       <dl class="etat" id="etat" hidden>
-        <dt data-en="Name">Nom</dt><dd id="eNom"></dd>
-        <dt>Firmware</dt><dd id="eFirmware"></dd>
-        <dt data-en="State">État</dt><dd id="eEtat"></dd>
-        <dt data-en="Nozzle">Buse</dt><dd id="eBuse"></dd>
-        <dt data-en="Bed">Plateau</dt><dd id="ePlateau"></dd>
-        <dt class="travail" data-en="Print">Impression</dt><dd class="travail" id="eTravail"></dd>
+        <div class="etat-nom"><dt data-en="Name">Nom</dt><dd id="eNom"></dd><dt data-en="State">État</dt><dd id="eEtat"></dd></div>
+        <div class="cadran"><svg viewBox="0 0 120 120" aria-hidden="true"><g transform="rotate(135 60 60)"><circle class="rainure" cx="60" cy="60" r="50" pathLength="360" stroke-dasharray="270 360"/><circle class="rainure" cx="60" cy="60" r="50" pathLength="360" stroke-dasharray="270 360"/><circle class="filament" cx="60" cy="60" r="50" pathLength="360"/><circle class="perle" cx="110" cy="60" r="7.5"/></g></svg><dt data-en="Nozzle">Buse</dt><dd id="eBuse"></dd></div>
+        <div class="cadran"><svg viewBox="0 0 120 120" aria-hidden="true"><g transform="rotate(135 60 60)"><circle class="rainure" cx="60" cy="60" r="50" pathLength="360" stroke-dasharray="270 360"/><circle class="rainure" cx="60" cy="60" r="50" pathLength="360" stroke-dasharray="270 360"/><circle class="filament" cx="60" cy="60" r="50" pathLength="360"/><circle class="perle" cx="110" cy="60" r="7.5"/></g></svg><dt data-en="Bed">Plateau</dt><dd id="ePlateau"></dd></div>
+        <div class="cadran travail"><svg viewBox="0 0 120 120" aria-hidden="true"><g transform="rotate(135 60 60)"><circle class="rainure" cx="60" cy="60" r="50" pathLength="360" stroke-dasharray="270 360"/><circle class="rainure" cx="60" cy="60" r="50" pathLength="360" stroke-dasharray="270 360"/><circle class="filament" cx="60" cy="60" r="50" pathLength="360"/><circle class="perle" cx="110" cy="60" r="7.5"/></g></svg><dt data-en="Print">Impression</dt><dd id="eTravail"></dd></div>
+        <div class="etat-pied"><dt>Firmware</dt><dd id="eFirmware"></dd></div>
       </dl>
       <p class="message" id="msgEtat" role="status"></p>
       <div class="ligne"><button class="bouton" id="chercherEncore" hidden data-en="Search again">Chercher encore</button></div>
+      <svg class="dessin" viewBox="0 0 300 260" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">
+        <rect x="24" y="14" width="252" height="222" rx="20"/><rect x="44" y="34" width="212" height="164" rx="12"/><path d="M40 236v10M260 236v10M44 68h212"/><rect x="190" y="208" width="58" height="18" rx="6"/>
+        <rect x="124" y="54" width="52" height="34" rx="7"/><path d="M138 88h24l-7 13h-10zM78 176h144M96 176v14M204 176v14"/><rect class="piece" x="118" y="136" width="64" height="38"/><path d="M118 174v-38h64v38" opacity=".5"/>
+        <path d="M150 103c4 7 8 11 8 16a8 8 0 0 1-16 0c0-5 4-9 8-16Z" fill="#fa6831" stroke="none"/></svg>
     </section>
 
     <section class="carte">
       <h2 data-en="Link the printer">Relier l’imprimante</h2>
+      <details class="aide" id="aideRelier"><summary data-en="How to link it">Comment la relier</summary>
       <p class="muet" data-en="The printer and this computer must be on the same network, with PrusaLink enabled on the printer (<b>Settings › Network › PrusaLink</b>). To link it, show a code on the printer: <b>Settings › OneDrop3D Features › Pair PrintForge</b>, then enter it here. With the official firmware, enter the PrusaLink password instead.">L’imprimante et cet ordinateur doivent être sur le même réseau, avec PrusaLink activé sur l’imprimante (<b>Réglages › Réseau › PrusaLink</b>). Pour la relier, affichez un code sur l’imprimante : <b>Réglages › Fonctions OneDrop3D › Associer PrintForge</b>, puis saisissez-le ici. Avec le firmware officiel, saisissez plutôt le mot de passe de PrusaLink.</p>
       <p class="muet" data-en="If the printer’s address changes, PrintForge finds it again by itself. For an address that never changes: in your router’s settings, reserve an address for the printer.">Si l’adresse de l’imprimante change, PrintForge la retrouve tout seul. Pour une adresse qui ne change plus : dans les réglages de votre box, réservez une adresse pour l’imprimante.</p>
+      </details>
       <div class="ligne"><button class="bouton" id="chercher" data-en="Search the network">Chercher sur le réseau</button></div>
       <div class="ligne" id="trouvees"></div>
       <p class="message" id="msgChercher" role="status"></p>
@@ -692,9 +887,11 @@
 
 <main class="vue" id="firmware" role="tabpanel" aria-labelledby="onglet-firmware" hidden>
   <div class="colonne">
-    <section class="carte">
+    <section class="carte choix-version">
       <h2 data-en="Version to install">Version à installer</h2>
+      <details class="aide"><summary data-en="Which version to choose">Quelle version choisir</summary>
       <p class="muet" data-en="The OneDrop3D firmware starts from Prusa’s latest official firmware and adds our features. The “Official Prusa” versions are for going back. Each printer has its own file: choose yours (a printer you link is chosen by itself).">Le firmware OneDrop3D part du dernier firmware officiel de Prusa et y ajoute nos fonctions. Les versions « Officiel Prusa » servent à revenir en arrière. Chaque imprimante a son propre fichier : choisissez la vôtre (une imprimante que vous reliez est choisie d’elle-même).</p>
+      </details>
       <label class="champ"><span data-en="Printer">Imprimante</span><select id="modele">
         <option value="coreone">CORE One (One+, One+ Gen2)</option>
         <option value="coreonel">CORE One L</option>
@@ -710,7 +907,9 @@
 
     <section class="carte">
       <h2 data-en="By USB drive">Par clé USB</h2>
+      <details class="aide"><summary data-en="What PrintForge does">Ce que fait PrintForge</summary>
       <p class="muet" data-en="Choose the version, then plug in a USB drive. PrintForge asks before writing anything. Then it downloads the file, checks its checksum, puts it alone at the root of the drive (other .bbf files are removed), and ejects the drive.">Choisissez la version, puis branchez une clé USB. PrintForge vous demande votre accord avant d’écrire. Puis il télécharge le fichier, vérifie son empreinte, le met seul à la racine de la clé (les autres .bbf sont retirés) et éjecte la clé.</p>
+      </details>
       <div class="ligne ordinateur-seul"><span id="cle" data-en="Looking for a USB drive…">Recherche d’une clé USB…</span><button class="bouton principal" id="copier" hidden data-en="Copy to this drive">Copier sur cette clé</button></div>
       <p class="alerte android-seul" data-en="On Android, PrintForge cannot prepare a USB drive: install over the network (below), or prepare the drive from a computer.">Sur Android, PrintForge ne peut pas préparer de clé USB : installez par le réseau (plus bas), ou préparez la clé depuis un ordinateur.</p>
       <p class="message" id="msgCle" role="status"></p>
@@ -726,6 +925,7 @@
     <section class="carte">
       <h2 data-en="First installation of the OneDrop3D firmware">Première installation du firmware OneDrop3D</h2>
       <p class="alerte" data-en="Once, you must break the appendix on the xBuddy board: without that, the printer refuses any unofficial firmware. This is irreversible and it is your decision. Official versions install without it.">Une seule fois, il faut casser l’appendice de la carte xBuddy : sans cela, l’imprimante refuse tout firmware non officiel. Ce geste est irréversible et c’est votre décision. Les versions officielles s’installent sans lui.</p>
+      <details class="aide"><summary data-en="The steps">Les étapes</summary>
       <ol>
         <li data-en="With the printer off and unplugged, open the electronics box and break the middle part of the small seal marked “!” (flat screwdriver or fine pliers). The printer shows nothing special afterwards: that’s normal.">Imprimante éteinte et débranchée, ouvrez le boîtier de l’électronique et cassez la partie centrale du petit sceau marqué « ! » (tournevis plat ou pince fine). L’imprimante n’affiche rien de particulier ensuite : c’est normal.</li>
         <li data-en="Plug the prepared drive into the printer, press reset, then choose <b>FLASH</b>.">Branchez la clé préparée sur l’imprimante, appuyez sur reset, puis choisissez <b>FLASH</b>.</li>
@@ -734,17 +934,20 @@
       </ol>
       <p class="muet" data-en="The drive must be FAT32 with the MBR scheme. On Mac: Disk Utility › View › Show All Devices, choose the drive itself, then Erase, with “MS-DOS (FAT)” and “Master Boot Record”. On Windows: right-click the drive › Format › FAT32 (32 GB drive at most). On Linux: in Disks, choose the drive, ⋮ › Format Disk with “Compatible with all systems and devices (MBR/DOS)”, then + › “For use with all systems and devices (FAT)”.">La clé doit être en FAT32 avec le schéma MBR. Sur Mac : Utilitaire de disque › Présentation › Afficher tous les appareils, choisissez la clé elle-même puis Effacer, avec « MS-DOS (FAT) » et « Master Boot Record ». Sur Windows : clic droit sur la clé › Formater › FAT32 (clé de 32 Go au plus). Sous Linux : dans Disques, choisissez la clé, ⋮ › Formater le disque avec « Compatible avec tous les systèmes et périphériques (MBR/DOS) », puis + › « Pour tous les systèmes et périphériques (FAT) ».</p>
       <div class="ligne"><button class="bouton" data-lien="https://help.prusa3d.com/article/flashing-custom-firmware-core-one-l-core-one-mk4-s-mk3-9-s-mk3-5-s_814967" data-en="Prusa article, with a photo of the seal">Article Prusa, avec la photo du sceau</button></div>
+      </details>
     </section>
 
     <section class="carte">
       <h2 data-en="MMU3 firmware">Firmware du MMU3</h2>
       <p class="muet" data-en="The OneDrop3D MMU firmware enables the pulley controls (MMU axes). The “Official Prusa” versions are for going back. PrintForge installs it through the MMU’s USB port, like PrusaSlicer, then reads back everything it wrote.">Le firmware OneDrop3D du MMU active les commandes de la poulie (Axes du MMU). Les versions « Officiel Prusa » servent à revenir en arrière. PrintForge l’installe par le port USB du MMU, comme PrusaSlicer, puis relit tout ce qu’il a écrit.</p>
+      <details class="aide"><summary data-en="The steps">Les étapes</summary>
       <ol>
         <li data-en="Leave the MMU connected to the printer, which must be on and idle: the printer powers it. On CORE One, first enable Workshop › MMU › Settings › “Prepare MMU USB update” (OneDrop3D firmware 8.0.2.27 or newer): the printer stops talking to the MMU during the installation.">Laissez le MMU branché sur l’imprimante, allumée et au repos : c’est elle qui l’alimente. Sur CORE One, activez d’abord Atelier › MMU › Réglages › « Préparer la mise à jour USB du MMU » (firmware OneDrop3D 8.0.2.27 ou plus récent) : l’imprimante cesse de parler au MMU pendant l’installation.</li>
         <li data-en="Connect the micro-USB port of the MMU board to this computer, with a cable that carries data (not a charge-only cable).">Reliez le port micro-USB de la carte du MMU à cet ordinateur, avec un câble qui transmet les données (pas un câble de charge seule).</li>
         <li data-en="Choose the version, then “Install on the MMU”. Don’t unplug anything before the end, less than a minute.">Choisissez la version, puis « Installer sur le MMU ». Ne débranchez rien avant la fin, moins d’une minute.</li>
         <li data-en="On CORE One, then touch “Finish” on the printer: the MMU restarts and its new version is shown.">Sur CORE One, touchez ensuite « Terminer » sur l’imprimante : le MMU redémarre et sa nouvelle version s’affiche.</li>
       </ol>
+      </details>
       <p class="alerte android-seul" data-en="The MMU is updated through its USB cable, from a computer only: PrintForge on Android cannot do it.">Le MMU se met à jour par son câble USB, depuis un ordinateur seulement : PrintForge sur Android ne peut pas le faire.</p>
       <label class="champ ordinateur-seul">Version<select id="versionMmu"><option data-en="Reading the versions on GitHub…">Lecture des versions sur GitHub…</option></select></label>
       <div class="ligne ordinateur-seul"><button class="bouton" id="actualiserMmu" data-en="Refresh the list">Actualiser la liste</button></div>
@@ -767,7 +970,9 @@
 
     <section class="carte">
       <h2 data-en="Music">Musique</h2>
+      <details class="aide"><summary data-en="How it plays">Comment ça joue</summary>
       <p class="muet" data-en="A MIDI file becomes a G-code played in three voices: the melody and a second voice on the two top motors, the bass on the bed, which moves up and down. The printer homes first: keep the bed clear. On a USB drive, the MIDI file goes too: the printer can also play it from Control › Motor music. For more volume, turn off stealth mode.">Un fichier MIDI devient un G-code joué à trois voix : la mélodie et une 2e voix sur les deux moteurs du haut, la basse sur le plateau, qui monte et descend. L’imprimante fait d’abord sa mise à l’origine : plateau dégagé. Sur une clé USB, le fichier MIDI est copié aussi : l’imprimante peut le jouer depuis Contrôle › Musique des moteurs. Pour plus de volume, coupez le mode furtif.</p>
+      </details>
       <div class="ligne"><button class="bouton" id="choisirMidi" data-en="Choose a MIDI file…">Choisir un fichier MIDI…</button><span class="muet" id="nomMidi" data-en="No file chosen">Aucun fichier choisi</span></div>
       <label class="champ"><span data-en="Full steps per millimetre on the X axis">Pas complets par millimètre de l’axe X</span><input type="number" id="pas" min="0.1" max="10000" step="any" value="6.25" aria-describedby="aidePas"></label>
       <p class="muet" id="aidePas" data-en="6.25 for the CORE One. Tune it by ear: too high, increase the value; too low, decrease it (doubling the value drops one octave and halves the moves).">6,25 pour la CORE One. À régler à l’oreille : trop aigu, augmentez la valeur ; trop grave, diminuez-la (doubler la valeur fait descendre d’une octave et réduit les mouvements de moitié).</p>
@@ -777,7 +982,7 @@
       <p class="message" id="msgMidi" role="status"></p>
     </section>
 
-    <section class="carte">
+    <section class="carte large">
       <h2 data-en="Coming soon">Bientôt</h2>
       <p class="muet" data-en="TigerTag spools: the filament set automatically on the printer through PrusaLink, and the inventory kept in sync.">Les bobines TigerTag : le filament réglé tout seul sur l’imprimante par PrusaLink, et l’inventaire synchronisé.</p>
     </section>
@@ -786,7 +991,7 @@
 
 <main class="vue" id="themes" role="tabpanel" aria-labelledby="onglet-themes" hidden>
   <div class="colonne" id="bibliotheque">
-    <section class="carte">
+    <section class="carte vos-themes">
       <h2 data-en="Your themes">Vos thèmes</h2>
       <p class="muet" data-en="A theme changes the colours, the background image, the start-up image and the sounds of the printer (OneDrop3D firmware). Your themes are kept on this computer.">Un thème change les couleurs, l’image de fond, l’image de démarrage et les sons de l’imprimante (firmware OneDrop3D). Vos thèmes sont gardés sur cet ordinateur.</p>
       <div class="ligne"><button class="bouton principal" id="themeNouveau" data-en="New theme">Nouveau thème</button><button class="bouton" id="themeImporter" data-en="Import a .od3t file…">Importer un fichier .od3t…</button></div>
@@ -797,19 +1002,21 @@
 
     <section class="carte">
       <h2 data-en="Categories">Catégories</h2>
+      <details class="aide"><summary data-en="What they are for">À quoi elles servent</summary>
       <p class="muet" data-en="On the printer, each category becomes a tile after ours (5 at most, 12 themes in each). A theme without a category goes into “My themes”.">Sur l’imprimante, chaque catégorie devient une tuile après les nôtres (5 au plus, 12 thèmes dans chacune). Un thème sans catégorie va dans « Mes thèmes ».</p>
+      </details>
       <div class="liste" id="categoriesListe"></div>
       <div class="ligne"><input type="text" id="categorieNouvelle" maxlength="23" autocomplete="off" placeholder="Nouvelle catégorie" data-en-placeholder="New category" aria-label="Nouvelle catégorie" data-en-aria-label="New category"><button class="bouton" id="categorieAjouter" data-en="Add">Ajouter</button></div>
       <p class="message" id="msgCategories" role="status"></p>
     </section>
 
-    <section class="carte">
+    <section class="carte modeles">
       <h2 data-en="Templates to complete">Modèles à compléter</h2>
       <p class="muet" data-en="Colours and sounds are ready, without an image: add yours. “Search for an image” opens an image search in your browser; download the image you like yourself, then drop it into the editor. PrintForge never downloads an image for you.">Couleurs et sons prêts, sans image : ajoutez la vôtre. « Chercher une image » ouvre une recherche d’images dans votre navigateur ; téléchargez vous-même l’image qui vous plaît, puis glissez-la dans l’éditeur. PrintForge ne télécharge jamais d’image à votre place.</p>
       <div id="modelesListe"></div>
     </section>
 
-    <section class="carte">
+    <section class="carte ardoise">
       <h2 data-en="On the printer">Sur l’imprimante</h2>
       <p class="muet" data-en="Over the network, with the key saved in the Printer tab. “Synchronise” sends the themes the printer doesn’t have yet, or has in an older version.">Par le réseau, avec la clé enregistrée dans l’onglet Imprimante. « Synchroniser » envoie les thèmes que l’imprimante n’a pas encore, ou dans une ancienne version.</p>
       <div class="ligne"><button class="bouton" id="imprimanteLire" data-en="Read the printer’s themes">Lire les thèmes de l’imprimante</button><button class="bouton principal" id="synchroniser" data-en="Synchronise">Synchroniser</button></div>
@@ -829,23 +1036,23 @@
   </div>
 
   <div class="colonne" id="editeur" hidden>
-    <section class="carte">
+    <section class="carte nom-theme">
       <h2 id="editeurTitre"></h2>
       <label class="champ"><span data-en="Name (shown on the printer)">Nom (affiché sur l’imprimante)</span><input type="text" id="edNom" autocomplete="off"></label>
       <label class="champ"><span data-en="Category">Catégorie</span><select id="edCategorie"></select></label>
       <p class="message" id="msgNom" role="status"></p>
     </section>
 
-    <section class="carte">
+    <section class="carte ardoise apercu-theme"><div class="colle">
       <h2 data-en="Preview at real size">Aperçu en taille réelle</h2>
-      <canvas id="apercu" width="480" height="320" role="img" aria-label="Aperçu de l’écran de l’imprimante" data-en-aria-label="Preview of the printer’s screen"></canvas>
-      <div class="ligne">
-        <label class="case"><input type="radio" name="vueApercu" value="accueil" checked><span data-en="Home screen">Accueil</span></label>
-        <label class="case"><input type="radio" name="vueApercu" value="demarrage"><span data-en="Start-up">Démarrage</span></label>
-        <label class="case"><input type="checkbox" id="voirZones"><span data-en="Show the calm zones">Montrer les zones calmes</span></label>
+      <div class="cadre-apercu"><canvas id="apercu" width="480" height="320" role="img" aria-label="Aperçu de l’écran de l’imprimante" data-en-aria-label="Preview of the printer’s screen"></canvas></div>
+      <div class="choix2" role="radiogroup" aria-label="Écran montré" data-en-aria-label="Screen shown">
+        <label class="bouton bouton-radio"><input type="radio" name="vueApercu" value="accueil" checked><span data-en="Home screen">Accueil</span></label>
+        <label class="bouton bouton-radio"><input type="radio" name="vueApercu" value="demarrage"><span data-en="Start-up">Démarrage</span></label>
       </div>
-      <p class="muet" data-en="Drag the preview to move the image. The calm zones are where the home screen writes text: the image is darkened there so the text stays readable.">Glissez l’aperçu pour déplacer l’image. Les zones calmes sont les endroits où l’accueil écrit du texte : l’image y est assombrie pour que le texte reste lisible.</p>
-    </section>
+      <label class="case"><input type="checkbox" id="voirZones"><span data-en="Show the calm zones">Montrer les zones calmes</span></label>
+      <p class="muet aide-apercu" data-en="Drag the preview to move the image. The calm zones are where the home screen writes text: the image is darkened there so the text stays readable.">Glissez l’aperçu pour déplacer l’image. Les zones calmes sont les endroits où l’accueil écrit du texte : l’image y est assombrie pour que le texte reste lisible.</p>
+    </div></section>
 
     <section class="carte">
       <h2 data-en="Background image">Image de fond</h2>
@@ -885,7 +1092,7 @@
       <div id="sons"></div>
     </section>
 
-    <section class="carte">
+    <section class="carte barre-editeur">
       <div class="ligne"><button class="bouton principal" id="edEnregistrer" data-en="Save">Enregistrer</button><button class="bouton" id="edFermer" data-en="Close without saving">Fermer sans enregistrer</button></div>
       <p class="message" id="msgEditeur" role="status"></p>
     </section>
@@ -1102,8 +1309,8 @@
               <div class="groupe">
                 <h3 data-en="Sheet">Feuille</h3>
                 <div class="choix2" role="radiogroup" aria-label="Sens" data-en-aria-label="Orientation">
-                  <label class="case bouton-radio"><input type="radio" name="styloSens" value="portrait" checked><span data-en="Portrait">Portrait</span></label>
-                  <label class="case bouton-radio"><input type="radio" name="styloSens" value="paysage"><span data-en="Landscape">Paysage</span></label>
+                  <label class="bouton bouton-radio"><input type="radio" name="styloSens" value="portrait" checked><span data-en="Portrait">Portrait</span></label>
+                  <label class="bouton bouton-radio"><input type="radio" name="styloSens" value="paysage"><span data-en="Landscape">Paysage</span></label>
                 </div>
                 <p class="muet petit" data-en="A5, always laid upright on the base. “Landscape” turns the drawing.">A5, toujours posée en hauteur sur la base. « Paysage » tourne le dessin.</p>
               </div>
@@ -1233,22 +1440,8 @@
 
 <p class="avis-retour" id="avisRetour" role="status" hidden></p>
 <script src="app.js"></script>
-<script src="od3t.js"></script>
-<script src="themes.js"></script>
-<script src="stylo-police.js"></script>
-<script src="stylo-geo.js"></script>
-<script src="stylo-temps.js"></script>
-<script src="stylo-modes.js"></script>
-<script src="stylo-couleurs.js"></script>
-<script src="stylo-vignette.js"></script>
-<script src="stylo-polices.js"></script>
-<script src="stylo-formes.js"></script>
-<script src="stylo-icones.js"></script>
-<script src="stylo-3d.js"></script>
-<script src="stylo-outils.js"></script>
-<script src="stylo-editeur.js"></script>
 <script src="stylo-atelier.js"></script>
-<script src="stylo-apercu.js"></script>
-<script src="stylo.js"></script>
+<!-- le moteur de calcul (moteur/, en Rust), puis, une fois prêt, les fichiers qui s'en servent -->
+<script src="moteur.js" data-moteur="moteur.wasm" data-suite="themes.js stylo-polices.js stylo-editeur.js stylo-apercu.js stylo.js"></script>
 </body>
 </html>

@@ -279,7 +279,7 @@
   }
   $('#modelesListe').replaceChildren(...GROUPES.flatMap((g) => [el('h3', { textContent: g.titre }), el('div', { className: 'tuiles' },
     ...g.modeles.map(([nom, accent, mots]) => el('article', { className: 'tuile' }, pastilles({ accent, ...g.fond }), el('b', { textContent: nom }),
-      el('div', { className: 'ligne' }, bouton(L('Utiliser ce modèle', 'Use this template'), () => depuisModele(g, nom, accent, mots), true),
+      el('div', { className: 'ligne' }, bouton(L('Utiliser ce modèle', 'Use this template'), () => depuisModele(g, nom, accent, mots)),
         bouton(L('Chercher une image', 'Search for an image'), () => chercherImage(mots))))))]));
 
   /* ---------- Sur l’imprimante ---------- */

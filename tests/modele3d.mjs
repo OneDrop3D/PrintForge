@@ -5,12 +5,12 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import vm from 'node:vm';
 import zlib from 'node:zlib';
 import { fileURLToPath } from 'node:url';
+import { chargerMoteur } from './charger.mjs';
 
 const ici = path.dirname(fileURLToPath(import.meta.url)), ui = path.join(ici, '..', 'ui');
-for (const f of ['stylo-police.js', 'stylo-geo.js', 'stylo-3d.js']) vm.runInThisContext(fs.readFileSync(path.join(ui, f), 'utf8'), { filename: f });
+chargerMoteur();
 const G = globalThis.StyloGeo, S = globalThis.Stylo3D;
 const BASE = process.env.BASE || path.join(os.homedir(), 'Documents/core one Ecriture/outils palteau/Base plateau.stl');
 const PLANCHE = process.env.PLANCHE || path.join(os.homedir(), 'Desktop/Prusa Firmware/maquettes/printforge-atelier/modele3d');

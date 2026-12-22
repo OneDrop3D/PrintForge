@@ -31,6 +31,8 @@ jobs:
       - name: Tests
         working-directory: src-tauri
         run: cargo test
+      - name: Moteur de calcul (ui/moteur.wasm est celui des sources de moteur/)
+        run: node tests/moteur.mjs
       # Identité de signature STABLE si les secrets existent (même procédé que SecondMonitor). Sans elle, signature
       # ad hoc : macOS redemande l'accès au réseau local à chaque nouvelle version.
       - name: Identité de signature Mac (facultative)
@@ -76,13 +78,12 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
         with: { workspaces: src-tauri }
-      - name: Outil Tauri
-        run: cargo install tauri-cli --version '^2' --locked
       - name: Tests
         working-directory: src-tauri
         run: cargo test
+      # l'outil Tauri déjà compilé (npm) : « cargo install tauri-cli » prenait 5 à 11 min dès que son cache expirait
       - name: Construction
-        run: cargo tauri build --bundles nsis
+        run: npx --yes @tauri-apps/cli@2 build --bundles nsis
       - uses: actions/upload-artifact@v4
         with:
           name: printforge-windows
@@ -109,15 +110,14 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
         with: { workspaces: src-tauri }
-      - name: Outil Tauri
-        run: cargo install tauri-cli --version '^2' --locked
       - name: Tests
         working-directory: src-tauri
         run: cargo test
+      # l'outil Tauri déjà compilé (npm) : « cargo install tauri-cli » prenait 5 à 11 min dès que son cache expirait
       - name: Construction
         env:
           APPIMAGE_EXTRACT_AND_RUN: 1   # linuxdeploy sans FUSE
-        run: cargo tauri build --bundles deb,rpm,appimage
+        run: npx --yes @tauri-apps/cli@2 build --bundles deb,rpm,appimage
       - name: Envoi des paquets (release provisoire)
         # l'archive garde les sous-dossiers deb/, rpm/ et appimage/ attendus par le Publieur
         working-directory: src-tauri/target/release/bundle

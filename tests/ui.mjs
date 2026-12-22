@@ -108,18 +108,19 @@ const navigateur = await webkit.launch();
 async function ouvrir(scenario, sombre = false) {
   const contexte = await navigateur.newContext({ viewport: { width: 1000, height: 720 }, colorScheme: sombre ? 'dark' : 'light' });
   const p = await contexte.newPage();
-  // Un rechargement (changement de langue) coupe le chargement en cours des scripts du fil de calcul de l'onglet Stylo :
-  // WebKit l'écrit « Cannot load …/stylo-*.js due to access control checks ». Ce message-là, et seulement dans les 3 s
+  // Un rechargement (changement de langue) coupe le chargement en cours du moteur ou du fil de calcul de l'onglet Stylo :
+  // WebKit l'écrit « Cannot load …/moteur.js due to access control checks ». Ce message-là, et seulement dans les 3 s
   // qui suivent un rechargement, n'est pas une erreur ; au premier chargement, il en reste une.
   let chargements = 0, dernier = 0;
   p.on('request', (r) => { if (r.isNavigationRequest() && r.frame() === p.mainFrame()) { chargements++; dernier = Date.now(); } });
   // (le serveur de fichiers coupé au milieu d'un chargement par le rechargement : « The network connection was lost »)
   const coupure = (t) => chargements > 1 && Date.now() - dernier < 3000
-    && (/^Cannot load \S+\/stylo-[a-z0-9]+\.js due to access control checks\.$/.test(t) || t === 'Failed to load resource: The network connection was lost.'); // stylo-3d.js aussi
+    && (/^Cannot load \S+\/(?:stylo-[a-z0-9]+|moteur)\.(?:js|wasm) due to access control checks\.$/.test(t) || t === 'Failed to load resource: The network connection was lost.');
   p.on('pageerror', (e) => erreurs.push(String(e)));
   p.on('console', (m) => { if (m.type() === 'error' && !coupure(m.text())) erreurs.push(m.text()); });
   await p.addInitScript(pont, { ...BASE, ...scenario });
   await p.goto(url);
+  await p.evaluate(() => Moteur.pret); // le moteur chargé, puis les fichiers qui s'en servent
   return p;
 }
 const texte = (p, s) => p.locator(s).innerText();
@@ -138,9 +139,9 @@ try {
     assert.equal(await texte(p, '#eNom'), 'coreone-atelier');
     assert.equal(await texte(p, '#eFirmware'), '8.0.2-OD3D+11843');
     assert.equal(await texte(p, '#eEtat'), 'Impression en cours');
-    assert.equal(await texte(p, '#eBuse'), '215 °C → 215 °C');
-    assert.equal(await texte(p, '#ePlateau'), '59,9 °C → 60 °C');
-    assert.equal(await texte(p, '#eTravail'), '42 %, encore 1 h 05');
+    assert.equal(await p.textContent('#eBuse'), '215 °C → 215 °C');
+    assert.equal(await p.textContent('#ePlateau'), '59,9 °C → 60 °C');
+    assert.equal(await p.textContent('#eTravail'), '42 %, encore 1 h 05');
     assert.equal(await p.inputValue('#adresse'), '192.168.1.50');
     assert.match(await p.getAttribute('#motDePasse', 'placeholder'), /Enregistré/);
     assert.ok(await p.locator('#bandeau').isHidden(), 'pas de bandeau sans mise à jour');
@@ -168,7 +169,7 @@ try {
     await p.waitForFunction(() => document.querySelector('#msgEtat').textContent === 'Imprimante retrouvée à 192.168.1.80.', null, { timeout: 6000 });
     assert.ok(await p.locator('#chercherEncore').isHidden());
     // le conseil pour une adresse fixe
-    assert.match(await texte(p, '#imprimante'), /réservez une adresse pour l’imprimante/);
+    assert.match(await p.textContent('#imprimante'), /réservez une adresse pour l’imprimante/);
     await p.context().close();
   });
 
@@ -282,6 +283,7 @@ try {
     await p.click('#reseau');
     await p.waitForFunction(() => document.querySelector('#msgReseau').className.includes('ok'));
     assert.equal(await texte(p, '#msgReseau'), 'Installé : l’imprimante a maintenant le firmware 8.0.3-OD3D+11900.');
+    await p.locator('details.aide', { has: p.locator('[data-lien]') }).locator('summary').click(); // « Les étapes »
     await p.click('[data-lien]');
     assert.match((await appels(p, 'openUrl'))[0], /^https:\/\/help\.prusa3d\.com\//);
     await p.context().close();
@@ -758,10 +760,11 @@ try {
     await p.mouse.up();
     assert.ok(Number(await p.inputValue('#styloX')) > x0 + 1, 'déplacée');
     // hachures : leurs réglages s'ouvrent, le tracé change ; plus de blanc retiré : moins d'encre
+    const bilan = await p.textContent('#styloBilan'); // lu avant : le nouveau tracé peut arriver tout de suite
     await p.click('[data-mode="hachures"]');
     assert.ok(await p.locator('#styloReglagesMode').getByLabel('Écart des lignes (mm)', { exact: true }).isVisible(), 'les réglages du mode choisi');
     assert.equal(await p.locator('#styloModes .mode').count(), 13, 'tous les modes, Plusieurs couleurs et CMJN');
-    await p.waitForFunction((n) => document.querySelector('#styloBilan').textContent !== n, await texte(p, '#styloBilan'));
+    await p.waitForFunction((n) => document.querySelector('#styloBilan').textContent !== n, bilan);
     assert.notEqual(await gcodeEnregistre(p), g1);
     await capture(p, 'stylo-image');
     // un SVG glissé sur la feuille : posé de même
@@ -1599,7 +1602,7 @@ try {
     await importerSvg(p);
     // trois zones, et la barre du haut sur une seule ligne, dans la fenêtre d'origine (1 000 × 720)
     for (const s of ['#styloScene', '#styloPlan', '#styloPanneau']) assert.ok((await p.locator(s).boundingBox()).width >= 220, s);
-    assert.ok((await p.locator('.atelier-haut').boundingBox()).height < 52, 'barre des outils sur une ligne');
+    assert.ok((await p.locator('.atelier-haut').boundingBox()).height < 60, 'barre des outils sur une ligne');
     // la poignée de la scène : flèches, bornes (220 px → 45 % de la fenêtre), double-clic
     const pg = p.locator('#styloPoigneeScene');
     assert.deepEqual([await pg.getAttribute('role'), await pg.getAttribute('aria-valuenow')], ['separator', '250']);
@@ -2100,10 +2103,10 @@ try {
     await menu(p, '#styloMenuAjouter', '#styloAjoutForme');
     await p.locator('#styloPalette .palette-item', { hasText: 'Cœur' }).click();
     const [cx, cy] = [Number(await p.inputValue('#styloX')), Number(await p.inputValue('#styloY'))];
-    // du cadre (mm, y vers le haut) à l'écran : la feuille posée comme StyloEditeur.ajuster, à droite de la barre des outils
+    // du cadre (mm, y vers le haut) à l'écran : la feuille posée comme StyloEditeur.ajuster
     const ecran = async ([a, b]) => p.evaluate(([a, b]) => {
-      const r = document.querySelector('#styloFeuille').getBoundingClientRect(), c = StyloGeo.cadre('portrait', StyloGeo.MARGES), g = 86, m = 24;
-      const k = Math.min((r.width - g - 2 * m) / c.l, (r.height - 2 * m) / c.h), ox = g + (r.width - g - c.l * k) / 2, oy = (r.height + c.h * k) / 2;
+      const r = document.querySelector('#styloFeuille').getBoundingClientRect(), c = StyloGeo.cadre('portrait', StyloGeo.MARGES), m = r.width < 600 ? 12 : 24;
+      const k = Math.min((r.width - 2 * m) / c.l, (r.height - 2 * m) / c.h), ox = (r.width - c.l * k) / 2, oy = (r.height + c.h * k) / 2;
       return [r.left + ox + a * k, r.top + oy - b * k];
     }, [a, b]);
     const outil = (id) => p.click(`#styloOutils [data-outil="${id}"]`);

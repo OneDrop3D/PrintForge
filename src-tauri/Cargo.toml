@@ -1,6 +1,6 @@
 [package]
 name = "printforge"
-version = "0.1.32"
+version = "0.1.33"
 description = "OneDrop PrintForge: firmware, files and music for the Prusa CORE One"
 edition = "2021"
 
@@ -49,5 +49,6 @@ tauri-plugin-fs = "2"
 
 [profile.release]
 opt-level = "s"
-lto = true
+# mesuré sur OneDrop3D le 21/12 : deux fois plus rapide à construire que « true », pour 3 Mo de plus
+lto = "thin"
 strip = true
