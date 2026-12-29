@@ -1,0 +1,12 @@
+# Le site de PrintForge
+
+<https://onedrop3d.github.io/PrintForge/> : la branche `gh-pages`, à part du code de l’application. PrintForge est l’application, PrintForge OS le firmware de l’imprimante.
+
+- `site.js` lit la dernière version dans [mises-a-jour](https://github.com/OneDrop3D/mises-a-jour), `firmware.js` les versions publiées sur GitHub. Les liens écrits dans la page servent si GitHub ne répond pas.
+- `scenes/` : les démonstrations, refaites par `node outils/captures.mjs http://127.0.0.1:8741/index.html --avant outils/faux-tauri.js --parametres x=1`, avec `ui/` de PrintForge servi à cette adresse.
+- `trois.js` : la 3D, regroupée depuis `trois/` par `esbuild trois/index.js --bundle --minify --format=esm --outfile=trois.js` (three.js 0.187, meshoptimizer, licence MIT).
+- `modele/core-one.bin` : l’imprimante, dérivée des fichiers CORE One de Prusa Research, sous [Open Community License](modele/LICENCE.txt). `outils/pieces-stylo.mjs` y ajoute le porte-stylo, sa vis et la base A5.
+- `outils/photos.mjs` (stylo, façade) et `outils/heros.mjs` (la machine la nuit) refont les images dans cette 3D.
+- `ecrans.js` : la place de chaque bouton sur les écrans de l’imprimante.
+
+La police est [Atkinson Hyperlegible Next](https://www.brailleinstitute.org/freefont/) (licence SIL OFL 1.1).

@@ -1,0 +1,14 @@
+core-one.bin : la CORE One en 3D de la page du site
+
+Ce modèle est dérivé des fichiers CAO de la CORE One, de Prusa Research, publiés sous Open Community License (OCL) :
+https://www.printables.com/model/1524540-prusa-core-one-full-cad-assembly-english-color-v2
+https://www.printables.com/model/1520379-prusa-core-one-l-full-cad-assembly
+
+Ce qui a changé : pièces invisibles retirées, formes allégées, couleurs refaites, pièces de la One+ Gen2 ajoutées.
+Le fichier core-one.bin est distribué sous la même licence OCL :
+https://github.com/OpenCommunityLicence/OpenCommunityLicence
+
+Usage commercial : la licence demande l'accord de Prusa Research.
+Dessinés par OneDrop3D, donc approximatifs : le stylo, les courroies, les vis du plateau, les décors de l'écran.
+Pièces de OneDrop3D, ajoutées au modèle : le porte-stylo, sa vis et la base A5.
+Prusa et CORE One sont des marques de Prusa Research. Ce site n'est pas un site de Prusa Research.
