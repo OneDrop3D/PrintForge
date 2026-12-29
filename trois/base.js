@@ -40,7 +40,7 @@ export function monter(zone, { fov = 26, ombre = 13, fond = null } = {}) {
   // la boucle : elle tourne tant que « vivre » le demande, et seulement à l'écran
   let id = 0, avant = 0, mesures = [];
   const tour = (n) => {
-    id = 0; const brut = n - avant; avant = n; const dt = Math.min(brut / 1000, .05); m.t += dt;
+    id = 0; const brut = n - avant; avant = n; const dt = borne(brut / 1000, 0, .05); m.t += dt;
     const encore = m.vivre(dt, m.t); rendu.render(scene, oeil);
     if (brut < 400) mesures.push(brut);
     if (mesures.length > 50) { const med = mesures.sort((a, b) => a - b)[25]; mesures = []; if (med > 23 && m.niveau < 2) { m.niveau++; m.taille(); } }

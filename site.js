@@ -216,6 +216,13 @@ enVue($('#imprimante3d .vue3d'), async () => {
   const [M, trace] = await Promise.all([import('./trois.js'), lire('pf-trace.json', 15000), ecran.decode()]);
   const vue = await M.imprimante(zone, { trace, ecran: M.texture(ecran), modele: 'modele/core-one.bin' }); vue.m.perdu = () => V3D.remove('v3d'); zone.classList.add('vive');
 });
+
+/* ---- PrintForge : on descend dans la page, la machine s'ouvre et montre les pièces du stylo ---- */
+if (!calme) enVue($('.vue-visite'), async () => {
+  const zone = $('.vue-visite'), ecran = new Image(); ecran.src = 'images/imprimante/themes-ambiances.webp';
+  const [M, trace] = await Promise.all([import('./trois.js'), lire('pf-trace.json', 15000), ecran.decode()]);
+  const vue = await M.visite(zone, $('.visite'), { trace, ecran: M.texture(ecran), modele: 'modele/core-one.bin' }); vue.m.perdu = () => V3D.remove('v3d'); zone.classList.add('vive');
+});
 if ('IntersectionObserver' in window && Element.prototype.animate) for (const fig of $$('.fenetre[data-scene]')) {
   const f = new Fenetre(fig), sec = fig.closest('.chapitre'); if (fig.closest('.matin')) accueil(f); if (!sec) continue;
   const boutons = $$('.fonctions button', sec); f.actif = boutons.find((b) => b.getAttribute('aria-pressed') === 'true');
@@ -235,6 +242,8 @@ function incliner(zone, objet, [x0, y0], force) {
   zone.addEventListener('pointermove', (e) => { const r = zone.getBoundingClientRect(), x = (e.clientX - r.left) / r.width - .5, y = (e.clientY - r.top) / r.height - .5; objet.style.setProperty('--ry', y0 + x * force + 'deg'); objet.style.setProperty('--rx', x0 - y * force + 'deg'); });
   zone.addEventListener('pointerleave', () => { objet.style.removeProperty('--ry'); objet.style.removeProperty('--rx'); });
 }
+
+for (const a of $$('.relief article')) incliner(a, $('img', a), [0, 0], 16);
 
 /* ---- les aides à la lecture, à essayer sur la page ---- */
 const essai = $('#essai');

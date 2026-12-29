@@ -4,20 +4,27 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>PrintForge : personnaliser votre Prusa CORE One</title>
-<meta name="description" content="L’application PrintForge et le firmware PrintForge OS changent l’écran, les thèmes, les sons et l’entretien de votre Prusa CORE One. Gratuit et libre, pour Mac, Windows et Linux.">
+<meta name="description" content="Thèmes, sons, écran et dessin au stylo pour votre Prusa CORE One : l’application PrintForge et son firmware, gratuits et libres. Mac, Windows, Linux.">
 <link rel="canonical" href="https://onedrop3d.github.io/PrintForge/">
 <link rel="icon" href="icone-printforge.png">
+<link rel="apple-touch-icon" href="icone-printforge.png">
+<link rel="preload" href="images/printforge/nuit.webp" as="image" type="image/webp" fetchpriority="high">
 <link rel="preload" href="atkinson-next.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
 <script>try{if(document.createElement('canvas').getContext('webgl2',{failIfMajorPerformanceCaveat:true}))document.documentElement.classList.add('v3d')}catch(e){}</script>
 <meta name="theme-color" content="#16171a">
 <meta property="og:type" content="website">
+<meta property="og:site_name" content="OneDrop3D">
 <meta property="og:title" content="PrintForge : personnaliser votre Prusa CORE One">
-<meta property="og:description" content="L’application PrintForge et le firmware PrintForge OS changent l’écran, les thèmes, les sons et l’entretien de votre Prusa CORE One. Gratuit et libre, pour Mac, Windows et Linux.">
+<meta property="og:description" content="Thèmes, sons, écran et dessin au stylo pour votre Prusa CORE One : l’application PrintForge et son firmware, gratuits et libres. Mac, Windows, Linux.">
 <meta property="og:url" content="https://onedrop3d.github.io/PrintForge/">
 <meta property="og:image" content="https://onedrop3d.github.io/PrintForge/partage-printforge.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Une Prusa CORE One dessine au stylo sur une feuille">
 <meta property="og:locale" content="fr_FR">
 <meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://onedrop3d.github.io/#onedrop3d","name":"OneDrop3D","url":"https://onedrop3d.github.io/","logo":"https://onedrop3d.github.io/logo.png","sameAs":["https://github.com/OneDrop3D"]},{"@type":"SoftwareApplication","@id":"https://onedrop3d.github.io/PrintForge/#app","name":"PrintForge","url":"https://onedrop3d.github.io/PrintForge/","description":"Application gratuite et libre pour personnaliser une Prusa CORE One : thèmes, sons, dessin au stylo, envoi de fichiers et entretien.","applicationCategory":"UtilitiesApplication","operatingSystem":"macOS, Windows, Linux","inLanguage":["fr","en"],"isAccessibleForFree":true,"license":"https://opensource.org/license/mit","image":"https://onedrop3d.github.io/PrintForge/partage-printforge.jpg","offers":{"@type":"Offer","price":"0","priceCurrency":"EUR"},"author":{"@id":"https://onedrop3d.github.io/#onedrop3d"},"sameAs":"https://github.com/OneDrop3D/PrintForge"},{"@type":"SoftwareApplication","@id":"https://onedrop3d.github.io/PrintForge/#os","name":"PrintForge OS","url":"https://onedrop3d.github.io/PrintForge/","description":"Firmware libre et non officiel pour Prusa CORE One : écran tactile refait, thèmes, sons, suivi des bobines du MMU3 et calibrations.","applicationCategory":"UtilitiesApplication","operatingSystem":"Prusa CORE One, CORE One L","isAccessibleForFree":true,"license":"https://www.gnu.org/licenses/gpl-3.0.html","image":"https://onedrop3d.github.io/PrintForge/partage-printforge.jpg","offers":{"@type":"Offer","price":"0","priceCurrency":"EUR"},"author":{"@id":"https://onedrop3d.github.io/#onedrop3d"},"sameAs":"https://github.com/OneDrop3D/Prusa-Firmware-Buddy"},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"OneDrop3D","item":"https://onedrop3d.github.io/"},{"@type":"ListItem","position":2,"name":"PrintForge","item":"https://onedrop3d.github.io/PrintForge/"}]}]}</script>
 <script src="ecrans.js" defer></script>
 </head>
 <body class="imprimante-page forge">
@@ -31,7 +38,7 @@
 
   <section class="matin forge-tete">
     <div class="cadre tete">
-      <div><h1>Personnaliser votre CORE One</h1>
+      <div><h1>Personnaliser votre Prusa CORE One</h1>
       <p class="chapeau">PrintForge est l’application, sur votre ordinateur. PrintForge OS est le firmware, dans l’imprimante. Ensemble, ils changent son écran, ses sons et ses lumières, et la font même dessiner au stylo.</p></div>
       <div class="prendre"><a class="bouton grand" id="prendre" href="#telecharger" data-app="PrintForge"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0 5-5m-5 5-5-5M4 20h16"/></svg><span>Télécharger PrintForge</span></a>
       <p class="detail" id="detail">Version 0.1.37, pour Mac, Windows et Linux. Gratuit et libre.</p></div>
@@ -114,8 +121,8 @@
       <p class="detail"><a id="notes-bbf" href="https://github.com/OneDrop3D/Prusa-Firmware-Buddy/releases/tag/od3d-9.2.1.55">Lire les nouveautés de cette version</a></p></div></div>
   </div></section>
   <div class="cadre large">
-    <div class="titre-bloc"><h2>Ce qui change à l’écran</h2><p>Ces écrans sont dessinés par le code du firmware, avec des données d’exemple. Ils viennent de la dernière bêta.</p></div>
-    <div class="planche">
+    <div class="titre-bloc"><h2>Ce qui change à l’écran de la CORE One</h2><p>Ces écrans sont dessinés par le code du firmware, avec des données d’exemple. Ils viennent de la dernière bêta.</p></div>
+    <div class="planche relief">
       <article><img src="images/imprimante/atelier.webp" width="960" height="640" alt="Atelier : cinq bobines avec leur matière et leur poids restant" loading="lazy"><h3>Vos cinq bobines d’un coup d’œil</h3><p>La matière, la couleur et les grammes qui restent. Un triangle prévient avant la fin.</p></article>
       <article><img src="images/imprimante/avant-impression-deux-bobines.webp" width="960" height="640" alt="Avant l’impression : les bobines du fichier et celles du MMU" loading="lazy"><h3>Les bobines se choisissent toutes seules</h3><p>Même matière et même couleur que dans le fichier. Vous pouvez encore changer avant de lancer.</p></article>
       <article><img src="images/imprimante/impression.webp" width="960" height="640" alt="Impression en cours : 1 h 23 restantes, 47 %" loading="lazy"><h3>Le temps qui reste, en grand</h3><p>L’heure de fin, la hauteur, la bobine en cours, et la pièce qui se remplit.</p></article>
@@ -141,13 +148,13 @@
     </div>
   </section>
 
-  <div class="cadre large" id="stylo">
+  <section class="visite" id="stylo"><div class="vue-visite" aria-hidden="true"></div><div class="cadre large">
     <div class="titre-bloc"><h2>Le stylo sur la CORE One</h2><p>Trois pièces imprimées en 3D : le porte-stylo, sa vis et la base pour la feuille.</p></div>
     <div class="planche photos">
       <article><img src="images/printforge/stylo-monte.webp" width="1600" height="1100" alt="Le porte-stylo orange entoure la tête d’impression ; un stylo passe dans sa bague, serré par une vis noire" loading="lazy"><h3>Le porte-stylo se fixe sur la tête</h3><p>Le stylo passe dans la bague. La vis le serre, sa pointe plus bas que la buse.</p></article>
       <article><img src="images/printforge/stylo-base.webp" width="1600" height="1100" alt="La base blanche posée sur le plateau tient une feuille A5" loading="lazy"><h3>La base tient la feuille</h3><p>Elle se pose sur le plateau. La feuille A5 est toujours à la même place.</p></article>
       <article><img src="images/printforge/stylo-dessine.webp" width="1600" height="1100" alt="Le stylo dessine un gâteau et « Merci Mamie ! » sur la feuille" loading="lazy"><h3>La machine dessine</h3><p>Une couleur après l’autre : l’écran de l’imprimante dit quand changer de stylo.</p></article>
-    </div></div>
+    </div></div></section>
 
   <div class="cadre titre-bloc" id="questions"><h2>Questions</h2></div>
   <div class="cadre partage questions"><section><h3 class="grand">PrintForge</h3>

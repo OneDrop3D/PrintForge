@@ -36,10 +36,10 @@ export async function coreOne(url, image) {
   M.add(G.base, G.lit, G.portique, droit(facade(T)), ecran(image)); G.portique.add(G.tete); G.tete.add(droit(bras(T)), G.porteStylo, G.visStylo); G.lit.add(G.baseA5);
   porte.position.copy(V(...GOND, 0)); dedans.position.copy(porte.position).negate(); dedans.add(G.porte); porte.add(dedans); M.add(porte);
   // les courroies suivent la tête : seuls leurs points accrochés au portique bougent
-  const C = courroies(T, { ...TRAJET.one, pas: 1.5 }), suivies = []; M.add(droit(C));
+  const C = courroies(T, { ...TRAJET.one, pas: 1.5 }), suivies = [], tendues = droit(C); M.add(tendues);
   C.traverse((o) => { const p = o.geometry?.attributes.position; if (p) { o.frustumCulled = false; suivies.push([p, p.array.slice()]); } });
   let ax = 0, ay = 0;
-  return { M, G, porte: (a) => { porte.rotation.y = a; }, lit: (h) => { G.lit.position.y = h; }, tete: (dx, dy) => {
+  return { M, G, courroies: tendues, porte: (a) => { porte.rotation.y = a; }, lit: (h) => { G.lit.position.y = h; }, tete: (dx, dy) => {
     G.portique.position.z = -dy; G.tete.position.x = dx; if (Math.abs(dx - ax) + Math.abs(dy - ay) < .05) return; ax = dx; ay = dy;
     for (const [p, d] of suivies) { const a = p.array; for (let i = 0; i < a.length; i += 3) if (Math.abs(d[i + 1] + 7) < 24) { a[i + 1] = d[i + 1] + dy; if (Math.abs(d[i]) < 60) a[i] = d[i] + dx; } p.needsUpdate = true; }
   } };
