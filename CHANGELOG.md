@@ -1,5 +1,12 @@
 # Journal des versions
 
+## Version 0.1.36
+
+- **Vos pièces** : dans Réglages, activez ou désactivez ce que possède chaque imprimante (essuie-buse, courroies, joints, capot, aération, filtre). L’image 3D suit. Une CORE One simple peut recevoir les pièces de la Gen 2.
+- **Barre de gauche** : elle a maintenant la même largeur sur toutes les pages.
+
+---
+
 ## Version 0.1.35
 
 - **Nouvelle interface** : les pages sont rangées dans une barre à gauche (en bas sur téléphone), avec un accueil qui montre votre imprimante en 3D, son état et la suite.
