@@ -1,6 +1,6 @@
 [package]
 name = "printforge"
-version = "0.1.36"
+version = "0.1.37"
 description = "OneDrop PrintForge: firmware, files and music for the Prusa CORE One"
 edition = "2021"
 
