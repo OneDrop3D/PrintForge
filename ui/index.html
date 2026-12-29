@@ -230,8 +230,10 @@
   .fiche :is(label.champ, p, h3) { margin: 0; }
   .fiche .choix2 { max-width: 380px; }
   .fiche h3 + * { margin-top: 8px; }
-  #pieceTexte { min-height: 1.5em; margin-top: 8px; }
-  .pieces { display: flex; flex-wrap: wrap; gap: 8px; }
+  .pieces { border-top: 1px solid var(--ligne); }
+  .piece { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 12px; align-items: center; padding: 9px 0; border-bottom: 1px solid var(--ligne); }
+  .piece label.case { margin: 0; }
+  .piece p { grid-column: 1 / -1; margin: 6px 0 2px; }
   .bouton[aria-pressed="true"] { color: var(--sur-orange); background: var(--orange); border-color: var(--orange); }
   a { color: var(--orange-2); }
 
@@ -699,12 +701,13 @@
   .barre-editeur .message { margin-top: 8px; }
   .barre-editeur .ligne { flex-wrap: nowrap; }
   #themes { scroll-padding-bottom: 150px; }
-  /* la barre réduite à ses icônes et leur nom : sous 1 200 px, et dans le Stylo, qui a besoin de la place (app.js) */
+  /* la barre : une icône et son nom, la même sur toutes les pages */
   @media (min-width: 600px) {
     body.rail { grid-template-columns: calc(82px + env(safe-area-inset-left)) minmax(0, 1fr); }
     .rail header { padding-inline: calc(5px + env(safe-area-inset-left)) 5px; scrollbar-width: none; }
     .rail .marque { justify-content: center; padding: 0 0 12px; }
-    .rail .marque div, .rail .celle { display: none; }
+    .rail .marque div, .rail .celle small { display: none; }
+    .rail .pied-barre > .celle { font-size: 13px; font-weight: 650; overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
     .rail .selecteur button:not(.pied-barre *) { display: grid; justify-items: center; align-content: center; gap: 3px; min-height: 52px; padding: 5px 0; font-size: 13px; line-height: 1.15; text-align: center; }
     .rail .selecteur svg { width: 22px; height: 22px; }
     .rail .selecteur .afaire::after { top: 7px; right: 20px; }
@@ -864,7 +867,7 @@
   @media (prefers-reduced-motion: reduce) { *, ::before, ::after { transition-duration: .01ms !important; animation-duration: .01ms !important; } }
 </style>
 </head>
-<body>
+<body class="rail">
 <header>
   <div class="marque"><img src="icone.png" alt=""><div><b>PrintForge</b><span class="sous" data-en="for Prusa CORE One">pour Prusa CORE One</span></div></div>
   <nav class="selecteur" aria-label="Menu principal" data-en-aria-label="Main menu">
@@ -960,10 +963,9 @@
       <label class="champ"><span data-en="Name">Nom</span><input type="text" id="ficheNom" maxlength="40" autocomplete="off" spellcheck="false"></label>
       <label class="champ"><span data-en="Group (optional)">Groupe (facultatif)</span><input type="text" id="ficheGroupe" maxlength="40" autocomplete="off" list="groupesConnus" placeholder="Atelier" data-en-placeholder="Workshop"></label><datalist id="groupesConnus"></datalist>
       <label class="champ"><span data-en="Model">Modèle</span><select id="ficheModele"></select></label>
-      <div data-pour="plus gen2 l lplus"><h3 data-en="Spool holder">Porte-bobine</h3><div class="choix2" id="ficheBobine" role="group" aria-label="Porte-bobine" data-en-aria-label="Spool holder"><button class="bouton" data-v="" data-en="3D printed">Imprimé en 3D</button><button class="bouton" data-v="1" data-en="Moulded">Moulé</button></div></div>
-      <label class="case"><input type="checkbox" id="ficheFiltre"><span data-en="Air filter fitted">Filtre à air installé</span></label>
+      <div><h3 data-en="Spool holder">Porte-bobine</h3><div class="choix2" id="ficheBobine" role="group" aria-label="Porte-bobine" data-en-aria-label="Spool holder"><button class="bouton" data-v="" data-en="3D printed">Imprimé en 3D</button><button class="bouton" data-v="1" data-en="Moulded">Moulé</button></div></div>
       <p class="message" id="msgFiche" role="status"></p>
-      <div id="voirPieces"><h3 data-en="See a part on the picture">Voir une pièce sur l’image</h3><div class="pieces" id="pieces"></div><p id="pieceTexte" role="status"></p></div>
+      <div><h3 data-en="What it has">Ce qu’elle possède</h3><p class="muet" data-en="Switch off what yours does not have, or switch on a part you added.">Désactivez ce que la vôtre n’a pas, ou activez une pièce que vous avez ajoutée.</p><div class="pieces" id="pieces"></div></div>
       <div class="ligne"><button class="bouton" id="ficheRetirer" data-en="Remove this printer…">Retirer cette imprimante…</button></div>
     </div>
     <div data-place3d="reglages"></div>

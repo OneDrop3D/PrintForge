@@ -42,7 +42,7 @@ function parGroupes(reglages) {
     creer('div', { className: 'parc-liste' }, ...parc.liste.filter((f) => (f.groupe || '') === g).map((f) => carteImprimante(f, reglages)))));
 }
 function montrerParc() {
-  const f = laFiche(), m = modele();
+  const f = laFiche();
   $('#eNom').textContent = $('#ficheTitre').textContent = nomImprimante(f);
   $('#eModele').textContent = f.modele ? NOMS[f.modele] : '';
   $('#demanderModele').hidden = !!f.modele || !reliee;
@@ -58,14 +58,26 @@ function montrerParc() {
   $('#ficheModele').replaceChildren(...(f.modele ? [] : [new Option(P('À choisir', 'To choose'), '')]), ...Object.entries(NOMS).map(([k, n]) => new Option(n, k)));
   $('#ficheModele').value = f.modele || '';
   for (const b of $('#ficheBobine').children) b.setAttribute('aria-pressed', String(!!b.dataset.v === !!f.bobine));
-  $('#ficheFiltre').checked = !!f.filtre;
-  const pieces = MANUEL.pieces.filter(([k, , , pour]) => pour.split(' ').includes(m) && (k !== 'filtre' || f.filtre));
-  $('#voirPieces').hidden = !pieces.length;
-  $('#pieces').replaceChildren(...pieces.map(([k, nom, info]) => creer('button', { type: 'button', className: 'bouton petit', textContent: phraseManuel(nom), onclick: () => montrerPiece(montree === k ? null : k, info) })));
-  [...$('#pieces').children].forEach((b, i) => { b.dataset.piece = pieces[i][0]; });
+  montrerPieces(f);
   destinations();
   pourModele(document.body);
   poser3d();
+}
+// Ce qu'elle possède : l'équipement d'usine de son modèle (guides.js), sauf ce qui a été retiré ou ajouté (fiche.pieces) ;
+// le filtre s'achète à part : jamais d'office
+const possede = (f, k) => (k === 'filtre' ? !!f.filtre : f.pieces?.[k] ?? MANUEL.pieces.find((p) => p[0] === k)[3].split(' ').includes(modele()));
+const PIECES = () => MANUEL.pieces.filter(([k]) => k !== 'bobine' && !(k === 'joints' && grande(modele())));
+function montrerPieces(f) {
+  const ouvert = document.activeElement?.closest?.('.piece')?.dataset.piece;
+  $('#pieces').replaceChildren(...PIECES().map(([k, nom, info]) => {
+    const la = possede(f, k), c = creer('input', { type: 'checkbox', checked: la, onchange: () => changerFiche(k === 'filtre' ? { filtre: c.checked } : { pieces: { ...laFiche().pieces, [k]: c.checked } }) });
+    const voir = creer('button', { type: 'button', className: 'bouton petit', textContent: P('Voir', 'Show'), disabled: !la, onclick: () => montrerPiece(montree === k ? null : k) });
+    voir.setAttribute('aria-label', `${P('Voir', 'Show')} : ${phraseManuel(nom)}`);
+    const d = creer('div', { className: 'piece' }, creer('label', { className: 'case' }, c, creer('span', { textContent: phraseManuel(nom) })), voir, creer('p', { className: 'muet', textContent: phraseManuel(info), hidden: true }));
+    d.dataset.piece = k;
+    return d;
+  }));
+  if (ouvert) $(`#pieces [data-piece="${ouvert}"] input`)?.focus();
 }
 // les passages propres à certains modèles
 function pourModele(racine) {
@@ -115,14 +127,13 @@ $('#parcAjouter').onclick = async () => {
 };
 $('#ficheNom').onchange = () => changerFiche({ nom: $('#ficheNom').value.trim() });
 $('#ficheGroupe').onchange = () => changerFiche({ groupe: $('#ficheGroupe').value.trim() });
-$('#ficheFiltre').onchange = () => changerFiche({ filtre: $('#ficheFiltre').checked });
 for (const b of $('#ficheBobine').children) b.onclick = () => changerFiche({ bobine: !!b.dataset.v });
 $('#ficheModele').onchange = async () => {
   const m = $('#ficheModele').value;
   if (!m) return;
   // le firmware proposé suit : One ou L, en gardant INDX
   if ($('#modele').value.startsWith('coreonel') !== grande(m)) choisirModele((grande(m) ? 'coreonel' : 'coreone') + ($('#modele').value.endsWith('_indx') ? '_indx' : ''));
-  await changerFiche({ modele: m });
+  await changerFiche({ modele: m, pieces: {} }); // l'équipement d'usine du nouveau modèle
 };
 $('#ficheRetirer').onclick = async () => {
   const f = laFiche(), id = f.id;
@@ -144,19 +155,18 @@ v3dToile.setAttribute('role', 'img');
 const script = (u) => new Promise((ok, ko) => document.head.append(creer('script', { src: u, onload: ok, onerror: () => ko(new Error(u)) })));
 const pris = {}, objet3d = (n) => (pris[n] ??= script(`modeles-3d/${n}.js`).then(() => window.M3D[n]));
 let v3d = null, montree = null, v3dPosee = '';
-function montrerPiece(k, info = '') {
+function montrerPiece(k) {
   montree = k;
-  for (const b of $('#pieces').children) b.setAttribute('aria-pressed', String(b.dataset.piece === k));
-  $('#pieceTexte').textContent = k ? phraseManuel(info) : '';
+  for (const d of $('#pieces').children) { d.querySelector('button').setAttribute('aria-pressed', String(d.dataset.piece === k)); d.lastChild.hidden = d.dataset.piece !== k; }
   v3d?.montrer(k);
 }
 async function poser3d() {
-  const f = laFiche(), m = modele(), voulue = `${m} ${!!f.bobine} ${!!f.filtre}`;
+  const f = laFiche(), m = modele(), pieces = Object.fromEntries(PIECES().map(([k]) => [k, possede(f, k)])), voulue = `${m} ${!!f.bobine} ${JSON.stringify(pieces)}`;
   if (v3dImage.dataset.m !== m) { v3dImage.dataset.m = m; v3dImage.src = `img/machine-${m}.webp`; v3dImage.alt = NOMS[m]; v3dToile.setAttribute('aria-label', NOMS[m]); }
   if (!v3d || v3dPosee === voulue) return;
   v3dPosee = voulue;
   montrerPiece(null);
-  await v3d.modele(m, { bobine: f.bobine ? 'injecte' : 'imprime', filtre: !!f.filtre });
+  await v3d.modele(m, { bobine: f.bobine ? 'injecte' : 'imprime', filtre: pieces.filtre, pieces });
 }
 let v3dLancee = false;
 async function charger3d() {

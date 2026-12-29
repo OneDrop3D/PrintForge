@@ -107,7 +107,6 @@ function duree(s) {
 /* ---------- Vues ---------- */
 // dans l'ordre des raccourcis Cmd/Ctrl + 1 à 8 : les cinq premiers sont ceux des touches du ClickDeck, à ne pas changer
 const VUES = ['accueil', 'firmware', 'envoyer', 'themes', 'stylo', 'manuel', 'entretien', 'reglages'];
-const large = matchMedia('(min-width: 1200px)');
 const menuPlus = (ouvert) => { $('header').classList.toggle('ouvert', ouvert); $('#ongletPlus').setAttribute('aria-expanded', String(ouvert)); };
 $('#ongletPlus').onclick = () => menuPlus(!$('header').classList.contains('ouvert'));
 document.addEventListener('pointerdown', (e) => { if (!e.target.closest('header')) menuPlus(false); });
@@ -115,7 +114,6 @@ function ouvrir(vue) {
   for (const b of document.querySelectorAll('[data-vue]')) { if (b.dataset.vue === vue) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); }
   for (const v of VUES) $('#' + v).hidden = v !== vue;
   menuPlus(false);
-  reduire();
   memoire.ecrire('pf-vue', vue);
   lireEtat();
   montrerVue(vue); // accueil.js
@@ -124,9 +122,6 @@ function ouvrir(vue) {
   // Une nouvelle version a pu sortir depuis l'ouverture de l'application : liste relue si elle a plus de 5 min
   if (vue === 'firmware' && Date.now() - versionsLues > 5 * 60e3) actualiserVersions();
 }
-// la barre de gauche ne garde que ses icônes quand la place manque, et toujours pour l'atelier du Stylo
-function reduire() { document.body.classList.toggle('rail', !large.matches || !$('#stylo').hidden); }
-large.addEventListener('change', reduire);
 // un bouton de n'importe quelle page qui mène à une autre, ou à un guide ; un lien vers Internet s'ouvre dans le navigateur
 document.addEventListener('click', (e) => {
   const b = e.target.closest?.('[data-vue], [data-ouvrir], [data-guide], a[href^="http"]');

@@ -10,6 +10,7 @@ use std::sync::Mutex;
 use tauri::{AppHandle, Manager};
 
 const MODELES: [&str; 5] = ["one", "plus", "gen2", "l", "lplus"];
+const PIECES: [&str; 5] = ["essuie", "courroies", "joints", "capot", "aeration"];
 /// Lire, changer, écrire la liste : une commande à la fois.
 static LISTE: Mutex<()> = Mutex::new(());
 
@@ -144,6 +145,8 @@ fn changer(f: &mut Value, champs: &Value) -> Result<(), String> {
             "nom" | "groupe" => json!(court(v)?),
             "modele" if v.as_str().is_some_and(|m| MODELES.contains(&m)) => v.clone(),
             "bobine" | "filtre" if v.is_boolean() => v.clone(),
+            // ce qui diffère de l'équipement d'usine du modèle : { "aeration": false, "essuie": true }
+            "pieces" if v.as_object().is_some_and(|o| o.iter().all(|(k, x)| PIECES.contains(&k.as_str()) && x.is_boolean())) => v.clone(),
             _ => return Err(tr!("Réglage inconnu : {cle}.", "Unknown setting: {cle}.")),
         };
     }
@@ -194,7 +197,7 @@ pub fn imprimante_ajouter(app: AppHandle, nom: String) -> Result<String, String>
     ajouter(&dossier(&app)?, &nom)
 }
 
-/// Son nom, son groupe, ou ce qu’elle possède : `champs` { nom, groupe, modele, bobine, filtre }, ceux qui changent.
+/// Son nom, son groupe, ou ce qu’elle possède : `champs` { nom, groupe, modele, bobine, filtre, pieces }, ceux qui changent.
 #[tauri::command(async)]
 pub fn imprimante_modifier(app: AppHandle, id: String, champs: Value) -> Result<(), String> {
     modifier(&dossier(&app)?, &id, &champs)
@@ -247,11 +250,11 @@ mod tests {
         let d = neuf("liste");
         assert_eq!(ajouter(&d, "  Atelier   gauche ").unwrap(), "2");
         assert_eq!(ajouter(&d, "").unwrap(), "3");
-        modifier(&d, "2", &json!({ "groupe": "Ferme", "modele": "gen2", "filtre": false, "bobine": true })).unwrap();
+        modifier(&d, "2", &json!({ "groupe": "Ferme", "modele": "gen2", "filtre": false, "bobine": true, "pieces": { "aeration": false } })).unwrap();
         let v = montrer(&d);
-        assert_eq!(v["liste"][1], json!({ "id": "2", "nom": "Atelier gauche", "groupe": "Ferme", "modele": "gen2", "filtre": false, "bobine": true, "adresse": "" }));
+        assert_eq!(v["liste"][1], json!({ "id": "2", "nom": "Atelier gauche", "groupe": "Ferme", "modele": "gen2", "filtre": false, "bobine": true, "pieces": { "aeration": false }, "adresse": "" }));
         // refusé, et rien d'écrit
-        for mauvais in [json!({ "modele": "mk4" }), json!({ "filtre": "oui" }), json!({ "id": "9" }), json!({ "nom": "x".repeat(41) })] {
+        for mauvais in [json!({ "modele": "mk4" }), json!({ "filtre": "oui" }), json!({ "pieces": { "aeration": 1 } }), json!({ "pieces": { "turbo": true } }), json!({ "id": "9" }), json!({ "nom": "x".repeat(41) })] {
             assert!(modifier(&d, "2", &mauvais).is_err(), "{mauvais}");
         }
         assert_eq!(montrer(&d), v);

@@ -432,5 +432,26 @@
   "Imágenes y modelos 3D de la impresora derivados de los archivos CORE One de Prusa Research (Open Community License), aligerados y recoloreados. PrintForge no es un producto de Prusa Research.",
   "Immagini e modelli 3D della stampante derivati dai file CORE One di Prusa Research (Open Community License), alleggeriti e ricolorati. PrintForge non è un prodotto Prusa Research.",
   "Obrazy i modele 3D drukarki pochodzą z plików CORE One firmy Prusa Research (Open Community License), uproszczone i przekolorowane. PrintForge nie jest produktem Prusa Research."
+ ],
+ "Ce qu’elle possède": [
+  "Co má",
+  "Was er hat",
+  "Lo que tiene",
+  "Cosa ha",
+  "Co ma"
+ ],
+ "Désactivez ce que la vôtre n’a pas, ou activez une pièce que vous avez ajoutée.": [
+  "Vypněte, co vaše nemá, nebo zapněte díl, který jste přidali.",
+  "Schalten Sie aus, was Ihrer nicht hat, oder ein Teil ein, das Sie nachgerüstet haben.",
+  "Desactive lo que la suya no tiene o active una pieza que haya añadido.",
+  "Disattiva ciò che la tua non ha, o attiva un pezzo che hai aggiunto.",
+  "Wyłącz to, czego Twoja nie ma, albo włącz część, którą dodałeś."
+ ],
+ "Voir": [
+  "Ukázat",
+  "Zeigen",
+  "Ver",
+  "Mostra",
+  "Pokaż"
  ]
 }

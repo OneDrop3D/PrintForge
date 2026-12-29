@@ -25,18 +25,18 @@ function autocollant({x,y,z,l,plus,h=14}){const u=20,k0=document.createElement('
 function ecran(src,d){const g=new THREE.BufferGeometry(),n=[0,-1.13,1.13];const P=[[-37,-257,-40],[37,-257,-40],[-37,-222,-5],[37,-222,-5]].flatMap(a=>V(a[0]+d[0]+n[0],a[1]+d[1]+n[1],a[2]+d[2]+n[2]).toArray());g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('uv',new THREE.Float32BufferAttribute([0,0,1,0,0,1,1,1],2));g.setIndex([0,1,3,0,3,2]);const m=new THREE.Mesh(g,new THREE.MeshBasicMaterial({toneMapped:false}));m.pret=new THREE.TextureLoader().loadAsync(src).then(t=>{t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;m.material.map=t;m.material.needsUpdate=true});return m}
 // ---- assemblage selon le modèle ----
 const MAGI=[[-116.5,-131.5],[98.5,-131.5],[-6,78],[-116,-27],[98.5,78.5],[-6,-132],[99,-27],[-116.5,78.5]];
-function assembler(k,D,op){const T=new THREE.Group(),A={},L=k==='l'||k==='lplus',s=L?D.l:D.one,plus=k==='lplus',neuf=k==='gen2',add=(n,...o)=>{const g=new THREE.Group();g.add(...o);T.add(g);if(n)A[n]=g;return g};
+function assembler(k,D,op){const T=new THREE.Group(),A={},L=k==='l'||k==='lplus',s=L?D.l:D.one,plus=k==='lplus',neuf=k==='gen2',a={essuie:neuf||plus,courroies:neuf||plus,joints:neuf,capot:neuf||L,aeration:k!=='one',...op.pieces},add=(n,...o)=>{const g=new THREE.Group();g.add(...o);T.add(g);if(n)A[n]=g;return g};
  add('base',s.base.clone(),...(L?[]:[boite(-5.5,159.5,219,20,1.5,20,mat('#1c1d1f'))]));if(op.filtre)add('filtre',s.filtre.clone());
- const tr=L?TRAJET.l:TRAJET.one;add('courroies',droit(courroies(THREE,{...tr,pas:neuf||plus?1.5:2})));const inj=op.bobine==='injecte'&&k!=='one';
+ const tr=L?TRAJET.l:TRAJET.one;add('courroies',droit(courroies(THREE,{...tr,pas:a.courroies?1.5:2})));const inj=op.bobine==='injecte';
  if(!L){const p=D.l;add('plateau',s.plateau.clone());
-  add('aeration',...(k==='one'?[s['vis-grille'].clone(),s.capotd.clone()]:[pose(p.clip1,42,112,-134),pose(p.clip2,4,112,-134),pose(p.clip3,-34,112,-134),pose(p.bloc,4,112,-134),droit(bras(THREE))]));
-  add('bobine',k==='one'?s.bobine.clone():inj?droit(bobineInjectee(THREE),119,1.5,124):pose(p.bobine,-37,111.5,-100));
-  if(neuf)add('capot',pose(p.loquet1,19,135,-135),pose(p.loquet2,-29,135,-135),pose(p.loquet3,19,86,-135),pose(p.loquet4,-29,86,-135));
-  add('joints',neuf?joints(MAGI):s.joints.clone());
-  if(neuf)add('essuie',essuie({x:28,y:-164.5,z:26,corps:[[26,-171],[94,-171],[112,-177],[146,-190],[156,-181],[132,-168],[108,-160],[94,-158],[26,-158]],vis:[143,-181]}));
+  add('aeration',...(!a.aeration?[s['vis-grille'].clone(),s.capotd.clone()]:[pose(p.clip1,42,112,-134),pose(p.clip2,4,112,-134),pose(p.clip3,-34,112,-134),pose(p.bloc,4,112,-134),droit(bras(THREE))]));
+  add('bobine',inj?droit(bobineInjectee(THREE),119,1.5,124):k==='one'?s.bobine.clone():pose(p.bobine,-37,111.5,-100));
+  if(a.capot)add('capot',pose(p.loquet1,19,135,-135),pose(p.loquet2,-29,135,-135),pose(p.loquet3,19,86,-135),pose(p.loquet4,-29,86,-135));
+  add('joints',a.joints?joints(MAGI):s.joints.clone());
+  if(a.essuie)add('essuie',essuie({x:28,y:-164.5,z:26,corps:[[26,-171],[94,-171],[112,-177],[146,-190],[156,-181],[132,-168],[108,-160],[94,-158],[26,-158]],vis:[143,-181]}));
   add('autocollant',autocollant({x:-150,y:-211,z:352,plus:k==='plus'?'#fff':neuf?'#ff4d12':null}));T.ecran=ecran(D.ecran,[0,0,0]);T.add(droit(facade(THREE)))}
- else{add('aeration',s.clip1.clone(),s.clip2.clone(),s.clip3.clone(),s.levier.clone(),s.bloc.clone());add('capot',s.loquet1.clone(),s.loquet2.clone(),s.loquet3.clone(),s.loquet4.clone());add('bobine',inj?droit(bobineInjectee(THREE),156,-110,224):s.bobine.clone());
-  if(plus)add('essuie',essuie({x:92,y:-313.5,z:95,corps:[[90,-316],[96,-320],[160,-320],[184,-319],[189,-312],[184,-306],[160,-307],[90,-307]],vis:[181,-312.5]}));
+ else{if(a.aeration)add('aeration',s.clip1.clone(),s.clip2.clone(),s.clip3.clone(),s.levier.clone(),s.bloc.clone());if(a.capot)add('capot',s.loquet1.clone(),s.loquet2.clone(),s.loquet3.clone(),s.loquet4.clone());add('bobine',inj?droit(bobineInjectee(THREE),156,-110,224):s.bobine.clone());
+  if(a.essuie)add('essuie',essuie({x:92,y:-313.5,z:95,corps:[[90,-316],[96,-320],[160,-320],[184,-319],[189,-312],[184,-306],[160,-307],[90,-307]],vis:[181,-312.5]}));
   add('autocollant',autocollant({x:-171,y:-346,z:462,l:1,h:15,plus:plus?'#fff':null}));T.ecran=ecran(D.ecran,[4.5,-135.5,55]);T.add(droit(facade(THREE,[4.5,-135.5,55])))}
  T.add(T.ecran);T.A=A;return T}
 // vues : [direction x,y,z ; cible x,y,z ; largeur vue en mm]

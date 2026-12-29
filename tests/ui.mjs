@@ -2362,9 +2362,16 @@ try {
     await p.waitForFunction(() => /Impression|Au repos/.test(document.querySelector('#celle').textContent));
     assert.ok(await p.locator('#parc').isHidden(), 'une seule imprimante : pas de liste sur l’accueil');
     await p.click('#onglet-reglages');
-    await p.check('#ficheFiltre');
+    const piece = (k) => p.locator(`#pieces [data-piece="${k}"] input`);
+    await piece('filtre').check();
+    assert.ok(!(await piece('essuie').isChecked()) && await piece('aeration').isChecked(), 'l’équipement d’usine de la CORE One+');
     await p.selectOption('#ficheModele', 'gen2');
-    await p.uncheck('#ficheFiltre');
+    await piece('filtre').uncheck();
+    assert.ok(await piece('essuie').isChecked() && await piece('aeration').isChecked(), 'celui de la Gen 2');
+    await piece('aeration').uncheck();
+    assert.ok(await p.locator('#pieces [data-piece="aeration"] button').isDisabled(), 'rien à montrer');
+    await p.locator('#pieces [data-piece="essuie"] button').click();
+    assert.match(await texte(p, '#pieces [data-piece="essuie"]'), /Il nettoie la buse/);
     await p.fill('#ficheGroupe', 'Ferme'); await p.press('#ficheGroupe', 'Tab');
     await p.click('#parcAjouter');
     await p.waitForFunction(() => document.querySelector('#ficheTitre')?.textContent === 'Imprimante 2' && !document.querySelector('#reglages').hidden);
@@ -2380,7 +2387,7 @@ try {
     // revenir à la première : sa fiche, telle qu'elle a été réglée
     await p.locator('#parcReglages .machine', { hasText: 'Atelier' }).click();
     await p.waitForFunction(() => document.querySelector('#ficheTitre')?.textContent === 'Atelier');
-    assert.deepEqual([await p.inputValue('#ficheModele'), await p.isChecked('#ficheFiltre'), await p.inputValue('#ficheGroupe')], ['gen2', false, 'Ferme']);
+    assert.deepEqual([await p.inputValue('#ficheModele'), await piece('filtre').isChecked(), await piece('aeration').isChecked(), await p.inputValue('#ficheGroupe')], ['gen2', false, false, 'Ferme']);
     assert.equal(await p.inputValue('#modele'), 'coreone');
     await p.click('#ficheRetirer');
     await p.waitForFunction(() => document.querySelector('#ficheTitre')?.textContent === 'Gauche');
