@@ -1,0 +1,436 @@
+{
+ "Mises à jour": [
+  "Aktualizace",
+  "Updates",
+  "Actualizaciones",
+  "Aggiornamenti",
+  "Aktualizacje"
+ ],
+ "Aucune imprimante reliée : cherchez-la sur le réseau ou saisissez son adresse, dans Réglages.": [
+  "Žádná připojená tiskárna: vyhledejte ji v síti nebo zadejte její adresu v Nastavení.",
+  "Kein Drucker verbunden: Suchen Sie ihn im Netzwerk oder geben Sie seine Adresse in den Einstellungen ein.",
+  "Ninguna impresora vinculada: búsquela en la red o escriba su dirección en Ajustes.",
+  "Nessuna stampante collegata: cercala in rete o inserisci il suo indirizzo nelle Impostazioni.",
+  "Brak połączonej drukarki: wyszukaj ją w sieci lub wpisz jej adres w Ustawieniach."
+ ],
+ "Chercher encore": [
+  "Hledat znovu",
+  "Erneut suchen",
+  "Buscar de nuevo",
+  "Cerca ancora",
+  "Szukaj ponownie"
+ ],
+ "Quel est son modèle exact ? Les images et les guides le suivent.": [
+  "Jaký je to přesně model? Obrázky a návody se podle něj řídí.",
+  "Welches Modell ist es genau? Bilder und Anleitungen richten sich danach.",
+  "¿Qué modelo es exactamente? Las imágenes y las guías se adaptan.",
+  "Qual è il modello esatto? Le immagini e le guide si adattano.",
+  "Jaki to dokładnie model? Obrazy i poradniki dostosują się do niego."
+ ],
+ "Choisir le modèle": [
+  "Vybrat model",
+  "Modell wählen",
+  "Elegir el modelo",
+  "Scegli il modello",
+  "Wybierz model"
+ ],
+ "Heures d’impression": [
+  "Hodiny tisku",
+  "Druckstunden",
+  "Horas de impresión",
+  "Ore di stampa",
+  "Godziny druku"
+ ],
+ "Heures lues sur l’imprimante": [
+  "Hodiny přečtené na tiskárně",
+  "Am Drucker abgelesene Stunden",
+  "Horas leídas en la impresora",
+  "Ore lette sulla stampante",
+  "Godziny odczytane z drukarki"
+ ],
+ "Contrôle des axes": [
+  "Kontrola os",
+  "Kontrolle der Achsen",
+  "Control de los ejes",
+  "Controllo degli assi",
+  "Kontrola osi"
+ ],
+ "À quelle fréquence PrintForge vous le rappelle.": [
+  "Jak často vám ji PrintForge připomene.",
+  "Wie oft PrintForge Sie daran erinnert.",
+  "Con qué frecuencia se lo recuerda PrintForge.",
+  "Ogni quanto PrintForge te lo ricorda.",
+  "Jak często PrintForge o tym przypomina."
+ ],
+ "PrusaLink ne donne pas les heures d’impression. PrintForge part du nombre que vous saisissez et y ajoute les impressions qu’il voit pendant qu’il est ouvert : corrigez-le de temps en temps.": [
+  "PrusaLink hodiny tisku neposkytuje. PrintForge vychází z čísla, které zadáte, a přičítá tisky, které vidí, když je otevřený: občas ho opravte.",
+  "PrusaLink liefert die Druckstunden nicht. PrintForge geht von der eingegebenen Zahl aus und addiert die Drucke, die es sieht, solange es geöffnet ist: Korrigieren Sie sie ab und zu.",
+  "PrusaLink no da las horas de impresión. PrintForge parte del número que usted escribe y suma las impresiones que ve mientras está abierto: corríjalo de vez en cuando.",
+  "PrusaLink non fornisce le ore di stampa. PrintForge parte dal numero che inserisci e aggiunge le stampe che vede mentre è aperto: correggilo ogni tanto.",
+  "PrusaLink nie podaje godzin druku. PrintForge zaczyna od wpisanej liczby i dodaje wydruki, które widzi, gdy jest otwarty: co jakiś czas ją popraw."
+ ],
+ "Vos imprimantes": [
+  "Vaše tiskárny",
+  "Ihre Drucker",
+  "Sus impresoras",
+  "Le tue stampanti",
+  "Twoje drukarki"
+ ],
+ "Ajouter une imprimante": [
+  "Přidat tiskárnu",
+  "Drucker hinzufügen",
+  "Añadir una impresora",
+  "Aggiungi una stampante",
+  "Dodaj drukarkę"
+ ],
+ "L’imprimante choisie est celle utilisée partout dans PrintForge. Pour faire des groupes, donnez le même nom de groupe à plusieurs imprimantes.": [
+  "Vybraná tiskárna se používá v celém PrintForge. Skupinu vytvoříte tak, že více tiskárnám dáte stejný název skupiny.",
+  "Der gewählte Drucker wird überall in PrintForge verwendet. Für Gruppen geben Sie mehreren Druckern denselben Gruppennamen.",
+  "La impresora elegida es la que se usa en todo PrintForge. Para formar grupos, ponga el mismo nombre de grupo a varias impresoras.",
+  "La stampante scelta è quella usata ovunque in PrintForge. Per creare gruppi, dai lo stesso nome di gruppo a più stampanti.",
+  "Wybrana drukarka jest używana w całym PrintForge. Aby utworzyć grupę, nadaj kilku drukarkom tę samą nazwę grupy."
+ ],
+ "Groupe (facultatif)": [
+  "Skupina (nepovinné)",
+  "Gruppe (optional)",
+  "Grupo (opcional)",
+  "Gruppo (facoltativo)",
+  "Grupa (opcjonalnie)"
+ ],
+ "Retirer cette imprimante…": [
+  "Odebrat tuto tiskárnu…",
+  "Diesen Drucker entfernen…",
+  "Quitar esta impresora…",
+  "Rimuovi questa stampante…",
+  "Usuń tę drukarkę…"
+ ],
+ "Si l’adresse de l’imprimante change, PrintForge la retrouve tout seul. Pour une adresse qui ne change plus : dans les réglages de votre box, réservez une adresse pour l’imprimante.": [
+  "Když se adresa tiskárny změní, PrintForge ji najde sám. Pro stálou adresu: v nastavení routeru vyhraďte tiskárně adresu.",
+  "Ändert sich die Adresse des Druckers, findet PrintForge ihn von selbst wieder. Für eine feste Adresse: Reservieren Sie im Router eine Adresse für den Drucker.",
+  "Si la dirección de la impresora cambia, PrintForge la encuentra solo. Para una dirección fija: reserve una para la impresora en los ajustes de su router.",
+  "Se l’indirizzo della stampante cambia, PrintForge la ritrova da solo. Per un indirizzo fisso: riservane uno alla stampante nelle impostazioni del router.",
+  "Jeśli adres drukarki się zmieni, PrintForge sam ją odnajdzie. Aby adres był stały, zarezerwuj go dla drukarki w ustawieniach routera."
+ ],
+ "Rechercher une mise à jour de l’application": [
+  "Hledat aktualizaci aplikace",
+  "Nach einem App-Update suchen",
+  "Buscar una actualización de la aplicación",
+  "Cerca un aggiornamento dell’app",
+  "Szukaj aktualizacji aplikacji"
+ ],
+ "Langue": [
+  "Jazyk",
+  "Sprache",
+  "Idioma",
+  "Lingua",
+  "Język"
+ ],
+ "Atelier": [
+  "Dílna",
+  "Werkstatt",
+  "Taller",
+  "Officina",
+  "Warsztat"
+ ],
+ "Imprimante {a}": [
+  "Tiskárna {a}",
+  "Drucker {a}",
+  "Impresora {a}",
+  "Stampante {a}",
+  "Drukarka {a}"
+ ],
+ "Pas encore reliée": [
+  "Zatím nepřipojená",
+  "Noch nicht verbunden",
+  "Aún sin vincular",
+  "Non ancora collegata",
+  "Jeszcze niepołączona"
+ ],
+ "Lecture de l’état…": [
+  "Načítání stavu…",
+  "Status wird gelesen…",
+  "Leyendo el estado…",
+  "Lettura dello stato…",
+  "Odczyt stanu…"
+ ],
+ "Choisie": [
+  "Vybraná",
+  "Gewählt",
+  "Elegida",
+  "Scelta",
+  "Wybrana"
+ ],
+ "Sans groupe": [
+  "Bez skupiny",
+  "Ohne Gruppe",
+  "Sin grupo",
+  "Senza gruppo",
+  "Bez grupy"
+ ],
+ "À choisir": [
+  "Vyberte",
+  "Bitte wählen",
+  "Por elegir",
+  "Da scegliere",
+  "Do wyboru"
+ ],
+ "Ne répond pas": [
+  "Neodpovídá",
+  "Antwortet nicht",
+  "No responde",
+  "Non risponde",
+  "Nie odpowiada"
+ ],
+ "Retirer {a} de PrintForge ? Son adresse, sa clé et ses rappels d’entretien sont oubliés. Rien ne change sur l’imprimante.": [
+  "Odebrat {a} z PrintForge? Její adresa, klíč a připomínky údržby budou zapomenuty. Na tiskárně se nic nezmění.",
+  "{a} aus PrintForge entfernen? Adresse, Schlüssel und Wartungserinnerungen werden gelöscht. Am Drucker ändert sich nichts.",
+  "¿Quitar {a} de PrintForge? Se olvidan su dirección, su clave y sus recordatorios. En la impresora no cambia nada.",
+  "Rimuovere {a} da PrintForge? Indirizzo, chiave e promemoria vengono dimenticati. Sulla stampante non cambia nulla.",
+  "Usunąć {a} z PrintForge? Jej adres, klucz i przypomnienia zostaną zapomniane. Na drukarce nic się nie zmieni."
+ ],
+ "Recherche d’une clé USB…": [
+  "Hledání USB disku…",
+  "USB-Stick wird gesucht…",
+  "Buscando una memoria USB…",
+  "Ricerca di una chiavetta USB…",
+  "Szukanie pamięci USB…"
+ ],
+ "Aucune version normale n’est publiée pour ce modèle.": [
+  "Pro tento model není vydána žádná běžná verze.",
+  "Für dieses Modell ist keine normale Version veröffentlicht.",
+  "No hay ninguna versión normal publicada para este modelo.",
+  "Nessuna versione normale è pubblicata per questo modello.",
+  "Dla tego modelu nie opublikowano zwykłej wersji."
+ ],
+ "Lecture des versions sur GitHub…": [
+  "Načítání verzí z GitHubu…",
+  "Versionen werden auf GitHub gelesen…",
+  "Leyendo las versiones en GitHub…",
+  "Lettura delle versioni su GitHub…",
+  "Odczyt wersji z GitHuba…"
+ ],
+ "Sur Android, PrintForge ne peut pas préparer de clé USB : faites cette étape depuis un ordinateur.": [
+  "Na Androidu PrintForge nemůže připravit USB disk: proveďte tento krok na počítači.",
+  "Unter Android kann PrintForge keinen USB-Stick vorbereiten: Machen Sie diesen Schritt am Computer.",
+  "En Android, PrintForge no puede preparar una memoria USB: haga este paso desde un ordenador.",
+  "Su Android PrintForge non può preparare una chiavetta USB: esegui questo passo da un computer.",
+  "Na Androidzie PrintForge nie może przygotować pamięci USB: wykonaj ten krok na komputerze."
+ ],
+ "Jamais noté ici": [
+  "Zde zatím nezaznamenáno",
+  "Hier nie eingetragen",
+  "Nunca anotado aquí",
+  "Mai annotato qui",
+  "Nigdy tu nie zapisano"
+ ],
+ "Notez les heures d’impression": [
+  "Zadejte hodiny tisku",
+  "Druckstunden eintragen",
+  "Anote las horas de impresión",
+  "Annota le ore di stampa",
+  "Wpisz godziny druku"
+ ],
+ "Dans {a} h d’impression": [
+  "Za {a} h tisku",
+  "In {a} Druckstunden",
+  "En {a} h de impresión",
+  "Tra {a} h di stampa",
+  "Za {a} h druku"
+ ],
+ "Dans {a} mois": [
+  "Za {a} měs.",
+  "In {a} Monaten",
+  "En {a} meses",
+  "Tra {a} mesi",
+  "Za {a} mies."
+ ],
+ "Dans {a} j": [
+  "Za {a} dní",
+  "In {a} Tagen",
+  "En {a} días",
+  "Tra {a} giorni",
+  "Za {a} dni"
+ ],
+ "Toutes les {a} h": [
+  "Každých {a} h",
+  "Alle {a} h",
+  "Cada {a} h",
+  "Ogni {a} h",
+  "Co {a} h"
+ ],
+ "Sur l’imprimante, ouvrez Info › Statistiques et recopiez ici le temps d’impression, en heures.": [
+  "Na tiskárně otevřete Info › Statistiky a opište sem dobu tisku v hodinách.",
+  "Öffnen Sie am Drucker Info › Statistiken und tragen Sie die Druckzeit hier in Stunden ein.",
+  "En la impresora, abra Info › Estadísticas y copie aquí el tiempo de impresión, en horas.",
+  "Sulla stampante apri Info › Statistiche e copia qui il tempo di stampa, in ore.",
+  "Na drukarce otwórz Info › Statystyki i przepisz tu czas druku w godzinach."
+ ],
+ "Environ {a} h pour {b}.": [
+  "Přibližně {a} h pro {b}.",
+  "Ungefähr {a} h für {b}.",
+  "Unas {a} h para {b}.",
+  "Circa {a} h per {b}.",
+  "Około {a} h dla {b}."
+ ],
+ "fait le": [
+  "provedeno",
+  "erledigt am",
+  "hecho el",
+  "fatto il",
+  "wykonano"
+ ],
+ "Saisissez un nombre d’heures.": [
+  "Zadejte počet hodin.",
+  "Geben Sie eine Stundenzahl ein.",
+  "Escriba un número de horas.",
+  "Inserisci un numero di ore.",
+  "Wpisz liczbę godzin."
+ ],
+ "C’est noté.": [
+  "Zaznamenáno.",
+  "Notiert.",
+  "Anotado.",
+  "Annotato.",
+  "Zapisano."
+ ],
+ "Suivre l’entretien": [
+  "Sledovat údržbu",
+  "Wartung verfolgen",
+  "Seguir el mantenimiento",
+  "Seguire la manutenzione",
+  "Śledź konserwację"
+ ],
+ "Notez vos derniers entretiens : PrintForge vous dira quand les refaire.": [
+  "Zaznamenejte poslední údržbu: PrintForge vám řekne, kdy ji zopakovat.",
+  "Tragen Sie Ihre letzten Wartungen ein: PrintForge sagt Ihnen, wann sie wieder fällig sind.",
+  "Anote sus últimos mantenimientos: PrintForge le dirá cuándo repetirlos.",
+  "Annota le ultime manutenzioni: PrintForge ti dirà quando ripeterle.",
+  "Zapisz ostatnie konserwacje: PrintForge powie, kiedy je powtórzyć."
+ ],
+ "Attendez la fin de l’opération en cours.": [
+  "Počkejte na dokončení probíhající operace.",
+  "Warten Sie, bis der laufende Vorgang beendet ist.",
+  "Espere a que termine la operación en curso.",
+  "Attendi la fine dell’operazione in corso.",
+  "Poczekaj na zakończenie bieżącej operacji."
+ ],
+ "Prête": [
+  "Připravena",
+  "Bereit",
+  "Lista",
+  "Pronta",
+  "Gotowa"
+ ],
+ "Occupée": [
+  "Zaneprázdněná",
+  "Beschäftigt",
+  "Ocupada",
+  "Occupata",
+  "Zajęta"
+ ],
+ "Impression en cours": [
+  "Tiskne",
+  "Druckt",
+  "Imprimiendo",
+  "Stampa in corso",
+  "Drukuje"
+ ],
+ "En pause": [
+  "Pozastaveno",
+  "Pausiert",
+  "En pausa",
+  "In pausa",
+  "Wstrzymana"
+ ],
+ "Impression arrêtée": [
+  "Tisk zastaven",
+  "Druck gestoppt",
+  "Impresión detenida",
+  "Stampa interrotta",
+  "Druk zatrzymany"
+ ],
+ "En erreur": [
+  "Chyba",
+  "Fehler",
+  "Con error",
+  "In errore",
+  "Błąd"
+ ],
+ "Attend une action sur son écran": [
+  "Čeká na akci na displeji",
+  "Wartet auf eine Aktion am Display",
+  "Espera una acción en su pantalla",
+  "Attende un’azione sul suo schermo",
+  "Czeka na działanie na ekranie"
+ ],
+ ", encore {d}": [
+  ", zbývá {d}",
+  ", noch {d}",
+  ", quedan {d}",
+  ", ancora {d}",
+  ", zostało {d}"
+ ],
+ "Enregistré pour cette adresse (laissez vide)": [
+  "Uloženo pro tuto adresu (nechte prázdné)",
+  "Für diese Adresse gespeichert (leer lassen)",
+  "Guardado para esta dirección (déjelo vacío)",
+  "Salvato per questo indirizzo (lascia vuoto)",
+  "Zapisane dla tego adresu (zostaw puste)"
+ ],
+ "Imprimante retrouvée à {a}.": [
+  "Tiskárna znovu nalezena na {a}.",
+  "Drucker unter {a} wiedergefunden.",
+  "Impresora encontrada de nuevo en {a}.",
+  "Stampante ritrovata a {a}.",
+  "Drukarka odnaleziona pod adresem {a}."
+ ],
+ "Recherche de l’imprimante sur le réseau…": [
+  "Hledání tiskárny v síti…",
+  "Drucker wird im Netzwerk gesucht…",
+  "Buscando la impresora en la red…",
+  "Ricerca della stampante in rete…",
+  "Szukanie drukarki w sieci…"
+ ],
+ "Recherche sur le réseau…": [
+  "Hledání v síti…",
+  "Netzwerk wird durchsucht…",
+  "Buscando en la red…",
+  "Ricerca in rete…",
+  "Szukanie w sieci…"
+ ],
+ "Choisissez votre imprimante, puis saisissez son mot de passe.": [
+  "Vyberte tiskárnu a zadejte její heslo.",
+  "Wählen Sie Ihren Drucker und geben Sie sein Passwort ein.",
+  "Elija su impresora y escriba su contraseña.",
+  "Scegli la stampante e inserisci la sua password.",
+  "Wybierz drukarkę i wpisz jej hasło."
+ ],
+ "Connexion à l’imprimante…": [
+  "Připojování k tiskárně…",
+  "Verbindung zum Drucker…",
+  "Conectando con la impresora…",
+  "Connessione alla stampante…",
+  "Łączenie z drukarką…"
+ ],
+ "Imprimante reliée : ": [
+  "Tiskárna připojena: ",
+  "Drucker verbunden: ",
+  "Impresora vinculada: ",
+  "Stampante collegata: ",
+  "Drukarka połączona: "
+ ],
+ "L’imprimante et cet ordinateur doivent être sur le même réseau, avec PrusaLink activé sur l’imprimante (<b>Réglages › Réseau › PrusaLink</b>). Pour la relier, affichez un code sur l’imprimante : <b>Réglages › Fonctions OneDrop3D › Associer PrintForge</b>, puis saisissez-le ici. Avec le firmware officiel, saisissez plutôt le mot de passe de PrusaLink.": [
+  "Tiskárna a počítač musí být ve stejné síti a na tiskárně musí být zapnutý PrusaLink (<b>Nastavení › Síť › PrusaLink</b>). Pro propojení zobrazte na tiskárně kód: <b>Settings › OneDrop3D Features › Pair PrintForge</b> a zadejte ho sem. S oficiálním firmwarem zadejte heslo PrusaLink.",
+  "Drucker und Computer müssen im selben Netzwerk sein, mit aktiviertem PrusaLink am Drucker (<b>Einstellungen › Netzwerk › PrusaLink</b>). Zum Verbinden zeigen Sie am Drucker einen Code an: <b>Settings › OneDrop3D Features › Pair PrintForge</b>, und geben ihn hier ein. Mit der offiziellen Firmware geben Sie das PrusaLink-Passwort ein.",
+  "La impresora y este ordenador deben estar en la misma red, con PrusaLink activado en la impresora (<b>Ajustes › Red › PrusaLink</b>). Para vincularla, muestre un código en la impresora: <b>Settings › OneDrop3D Features › Pair PrintForge</b>, y escríbalo aquí. Con el firmware oficial, escriba la contraseña de PrusaLink.",
+  "La stampante e questo computer devono essere sulla stessa rete, con PrusaLink attivo sulla stampante (<b>Impost. › Rete › PrusaLink</b>). Per collegarla, mostra un codice sulla stampante: <b>Settings › OneDrop3D Features › Pair PrintForge</b>, poi inseriscilo qui. Con il firmware ufficiale, inserisci la password di PrusaLink.",
+  "Drukarka i komputer muszą być w tej samej sieci, z włączonym PrusaLink na drukarce (<b>Ustawienia › Sieć › PrusaLink</b>). Aby ją połączyć, wyświetl kod na drukarce: <b>Settings › OneDrop3D Features › Pair PrintForge</b> i wpisz go tutaj. Przy oficjalnym firmware wpisz hasło PrusaLink."
+ ],
+ "Images et modèles 3D de l’imprimante tirés des fichiers CORE One de Prusa Research (Open Community License), allégés et recolorés. PrintForge n’est pas un produit Prusa Research.": [
+  "Obrázky a 3D modely tiskárny vycházejí ze souborů CORE One od Prusa Research (Open Community License), zjednodušené a přebarvené. PrintForge není produktem Prusa Research.",
+  "Bilder und 3D-Modelle des Druckers stammen aus den CORE-One-Dateien von Prusa Research (Open Community License), vereinfacht und neu eingefärbt. PrintForge ist kein Produkt von Prusa Research.",
+  "Imágenes y modelos 3D de la impresora derivados de los archivos CORE One de Prusa Research (Open Community License), aligerados y recoloreados. PrintForge no es un producto de Prusa Research.",
+  "Immagini e modelli 3D della stampante derivati dai file CORE One di Prusa Research (Open Community License), alleggeriti e ricolorati. PrintForge non è un prodotto Prusa Research.",
+  "Obrazy i modele 3D drukarki pochodzą z plików CORE One firmy Prusa Research (Open Community License), uproszczone i przekolorowane. PrintForge nie jest produktem Prusa Research."
+ ]
+}

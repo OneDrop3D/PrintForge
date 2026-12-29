@@ -1,13 +1,13 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "OneDrop PrintForge",
-  "version": "0.1.34",
+  "version": "0.1.35",
   "identifier": "fr.onedrop3d.printforge",
   "build": { "frontendDist": "../ui" },
   "app": {
     "withGlobalTauri": true,
     "windows": [
-      { "label": "main", "title": "OneDrop PrintForge", "width": 1000, "height": 720, "minWidth": 720, "minHeight": 540, "dragDropEnabled": false }
+      { "label": "main", "title": "OneDrop PrintForge", "width": 1280, "height": 820, "minWidth": 720, "minHeight": 540, "dragDropEnabled": false }
     ],
     "security": { "csp": null }
   },

@@ -1,0 +1,6 @@
+import {createRequire} from 'node:module';import fs from 'node:fs';import http from 'node:http';import path from 'node:path';
+const S=process.cwd();const b=process.env.HOME+'/Library/Application Support/fr.onedrop3d.gestion/banc-maquette';process.env.PLAYWRIGHT_BROWSERS_PATH=b+'/navigateurs';const {webkit}=createRequire(b+'/')('playwright');
+const T={'.html':'text/html','.js':'text/javascript'};const s=http.createServer((q,r)=>{const f=path.join(S,decodeURI(q.url.split('?')[0]));if(!f.startsWith(S)||!fs.existsSync(f)){r.writeHead(404);return r.end()}r.writeHead(200,{'content-type':T[path.extname(f)]||'application/octet-stream'});fs.createReadStream(f).pipe(r)}).listen(0,'127.0.0.1');await new Promise(o=>s.on('listening',o));
+const n=await webkit.launch();const p=await n.newPage();p.on('pageerror',e=>console.log('ERR',e.message));
+await p.goto(`http://127.0.0.1:${s.address().port}/rendu/${process.argv[2]}-exp.html`);await p.waitForFunction('window.pret',null,{timeout:90000});const o=JSON.parse(fs.readFileSync(process.argv[3]));
+const t=Date.now();const r=await p.evaluate(async o=>{const {exporter}=await import('./exporter.js');return JSON.stringify(await exporter(o))},o);const j=JSON.parse(r);console.log(process.argv[2],j.info,Math.round(r.length/1024)+' Ko',Date.now()-t+' ms');fs.writeFileSync(process.argv[4],r);await n.close();s.close();

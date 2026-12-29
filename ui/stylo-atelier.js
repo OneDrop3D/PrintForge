@@ -185,7 +185,7 @@ globalThis.StyloAtelier = (() => {
   addEventListener('resize', () => fermerMenus());
 
   /* ---------- Largeurs et replis ---------- */
-  const CLE = 'pf-stylo-largeurs', ORIGINE = { g: matchMedia('(pointer: coarse)').matches ? 300 : 250, d: 320 }, MIN = 220, PAS = 16, ETROIT = 1000, TELEPHONE = 600;
+  const CLE = 'pf-stylo-largeurs', ORIGINE = { g: matchMedia('(pointer: coarse)').matches ? 300 : 250, d: 320 }, MIN = 220, PAS = 16, ETROIT = 1100, TELEPHONE = 600;
   let etat;
   try { etat = { ...ORIGINE, gReplie: false, dReplie: false, ...JSON.parse(memoire.lire(CLE) || '{}') }; } catch { etat = { ...ORIGINE, gReplie: false, dReplie: false }; }
   const atelier = $('#styloAtelier');
@@ -194,7 +194,7 @@ globalThis.StyloAtelier = (() => {
   const garder = () => memoire.ecrire(CLE, JSON.stringify(etat));
   const POIGNEES = { g: [$('#styloPoigneeScene'), $('#styloScene'), $('#styloReplierScene'), 'scene-repliee'],
     d: [$('#styloPoigneePanneau'), $('#styloPanneau'), $('#styloReplierPanneau'), 'panneau-replie'] };
-  // sous 1 000 px, la scène se replie d'elle-même ; dépliée à la main, elle le reste jusqu'à ce que la fenêtre s'élargisse.
+  // sous 1 100 px, la scène se replie d'elle-même ; dépliée à la main, elle le reste jusqu'à ce que la fenêtre s'élargisse.
   // Sous 600 px, rien n'est replié : les deux panneaux sont des tiroirs, fermés d'office
   let deplieEtroite = false;
   const etroite = () => window.innerWidth < ETROIT, telephone = () => window.innerWidth < TELEPHONE;

@@ -1,0 +1,10 @@
+// Vue 3D (Accueil et Réglages) : l'image fixe s'affiche d'abord, puis la 3D prend sa place si l'ordinateur le permet.
+(()=>{const zone=document.querySelector('[data-v3d]');if(!zone)return;const toile=zone.querySelector('canvas'),aide=document.querySelector('[data-aide3d]'),retour=document.querySelector('[data-retour3d]'),info=document.querySelector('[data-info3d]'),puces=[...document.querySelectorAll('[data-piece]')];
+const lien=u=>new Promise((ok,non)=>{const s=document.createElement('script');s.src=u;s.onload=ok;s.onerror=non;document.head.append(s)});const pris={};const charge=n=>pris[n]??=lien('modeles-3d/'+n+'.js').then(()=>window.M3D[n]);
+let vue=null,montre=null,tour=0;const presse=n=>{montre=n;puces.forEach(b=>b.setAttribute('aria-pressed',b.dataset.piece===n));info?.replaceChildren();const b=puces.find(b=>b.dataset.piece===n&&!b.closest('[hidden]'));if(b)info.textContent=b.dataset.info;retour.hidden=!vue};
+async function modele3d(){const m=window.modeleChoisi(),t=++tour;presse(null);if(!vue)return;await vue.modele(m,{bobine:Etat.get('bobine')||'imprime',filtre:Etat.get('filtre')==='1'});if(t===tour)toile.setAttribute('aria-label',zone.querySelector('img:not([hidden])')?.alt||'')}
+puces.forEach(b=>b.onclick=()=>{const n=montre===b.dataset.piece?null:b.dataset.piece;presse(n);if(vue)vue.montrer(n);if(n&&vue&&zone.getBoundingClientRect().top<0)zone.scrollIntoView({block:'start'})});
+retour.onclick=()=>{presse(null);vue?.montrer(null)};
+toile.onkeydown=e=>{const k={ArrowLeft:[-.25,0],ArrowRight:[.25,0],ArrowUp:[0,-.15],ArrowDown:[0,.15]}[e.key];if(k&&vue){e.preventDefault();vue.tourner(...k)}};
+document.addEventListener('modele',()=>modele3d().catch(()=>{}));
+(async()=>{try{await lien('vue3d.js');const ecran=await charge('ecran');toile.hidden=false;const v=await window.Vue3D.creer(toile,{ecran,one:()=>charge('one'),l:()=>charge('l'),lp:()=>charge('lp')});vue=v;await modele3d();zone.classList.add('on');aide.hidden=retour.hidden=false}catch(e){vue=null;toile.hidden=true;console.warn('Vue 3D indisponible :',e.message||e)}window.v3dPret=1})()})();

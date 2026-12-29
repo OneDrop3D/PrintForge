@@ -1,17 +1,24 @@
-/* OneDrop PrintForge : les vues (Imprimante, Firmware, Envoyer ; Thèmes et Stylo ont leur fichier) et le bandeau des mises à jour.
+/* OneDrop PrintForge : la navigation, l'état de l'imprimante, Firmware, Envoyer et le bandeau des mises à jour. Accueil,
+   Manuel, Entretien et Réglages sont dans accueil.js, qui démarre l'application ; Thèmes et Stylo ont leur fichier.
    Tout ce qui touche l’imprimante, GitHub ou les disques passe par les commandes Rust (src-tauri/src).
-   En français ou en anglais : les textes anglais de la page sont dans ses attributs data-en*, ceux des messages dans L(),
-   ceux du code Rust dans tr! (commande « langue »). */
+   Les langues : le français est la source. L'anglais est dans les attributs data-en* de la page, dans L() et, pour le code
+   Rust, dans tr! (commande « langue »). Les cinq autres (textes.js, par P()) couvrent la barre de gauche, Accueil, Manuel,
+   Entretien et Réglages ; Envoyer, Firmware, Thèmes et Stylo y restent en anglais. */
 const T = window.__TAURI__, invoke = T.core.invoke, $ = (s) => document.querySelector(s);
 const memoire = {
   lire(k) { try { return localStorage.getItem(k); } catch { return null; } },
   ecrire(k, v) { try { localStorage.setItem(k, v); } catch {} }
 };
 /* ---------- Langue ---------- */
-// Celle de l'ordinateur (français, sinon anglais), ou celle choisie par le bouton FR / EN de l'en-tête
-const anglais = (memoire.lire('pf-langue') || navigator.language || 'en').slice(0, 2).toLowerCase() !== 'fr';
-const L = (fr, en) => (anglais ? en : fr), locale = L('fr-FR', 'en-GB');
-const cite = (t) => L(`« ${t} »`, `“${t}”`);
+// Celle de l'ordinateur, ou celle choisie dans le menu ; une langue que le firmware n'a pas : l'anglais
+const LANGUES = { fr: 'Français', en: 'English', cs: 'Čeština', de: 'Deutsch', es: 'Español', it: 'Italiano', pl: 'Polski' };
+const langue = [memoire.lire('pf-langue'), (navigator.language || '').slice(0, 2).toLowerCase()].find((l) => l in LANGUES) || 'en';
+const anglais = langue !== 'fr', textes = langue === 'en' ? {} : TEXTES[langue] || {};
+const L = (fr, en) => (anglais ? en : fr);
+// … et dans les sept langues, pour Accueil, Manuel, Entretien et Réglages : « {n} » est remplacé par valeurs.n
+const P = (fr, en, valeurs = {}) => (anglais ? textes[fr] ?? en : fr).replace(/\{(\w+)\}/g, (tout, k) => valeurs[k] ?? tout);
+const locale = { fr: 'fr-FR', en: 'en-GB', cs: 'cs-CZ', de: 'de-DE', es: 'es-ES', it: 'it-IT', pl: 'pl-PL' }[langue];
+const cite = (t) => (anglais ? `“${t}”` : `« ${t} »`);
 // Rien n'est écrit sur une clé USB sans un « oui » : le nom de la clé et ce qui y sera écrit (audit PF-04)
 const accordCle = (question) => T.dialog.ask(question,
   { title: 'OneDrop PrintForge', kind: 'warning', okLabel: L('Écrire sur la clé', 'Write to the drive'), cancelLabel: L('Annuler', 'Cancel') });
@@ -56,18 +63,28 @@ const ouEnregistrer = (defaut, filtre) => T.dialog.save({ defaultPath: defaut,
   filters: [android ? { name: filtre.name, extensions: ['application/octet-stream'] } : filtre] });
 // le nom à montrer d'un fichier enregistré : celui du chemin ; sur Android, l'adresse content:// n'en a pas, c'est celui proposé
 const nomEnregistre = (chemin, propose) => (android ? propose : nomDe(chemin));
+document.documentElement.lang = langue;
 if (anglais) {
-  document.documentElement.lang = 'en';
-  for (const e of document.querySelectorAll('[data-en]')) e.innerHTML = e.dataset.en;
+  const phrase = (e, t) => (e.closest('header, #accueil, #manuel, #entretien, #reglages') ? textes[t.replace(/\s+/g, ' ').trim()] : undefined);
+  for (const e of document.querySelectorAll('[data-en]')) e.innerHTML = phrase(e, e.innerHTML) ?? e.dataset.en;
   for (const a of ['placeholder', 'title', 'aria-label'])
-    for (const e of document.querySelectorAll(`[data-en-${a}]`)) e.setAttribute(a, e.getAttribute(`data-en-${a}`));
+    for (const e of document.querySelectorAll(`[data-en-${a}]`)) e.setAttribute(a, phrase(e, e.getAttribute(a)) ?? e.getAttribute(`data-en-${a}`));
 }
-$('#langue').onclick = async () => {
-  if (occupe || flashMmu) return; // la page rechargée perdrait le suivi de la copie ou du flash en cours
-  memoire.ecrire('pf-langue', L('en', 'fr'));
-  await globalThis.avantRechargement?.(); // l'onglet Stylo écrit sa sauvegarde avant que la page ne reparte
+$('#langue').replaceChildren(...Object.entries(LANGUES).map(([k, nom]) => new Option(nom, k, k === langue, k === langue)));
+$('#langue').onchange = async () => {
+  const voulue = $('#langue').value;
+  $('#langue').value = langue;
+  if (!(await recharger())) return;
+  memoire.ecrire('pf-langue', voulue);
   location.reload();
 };
+// La page va repartir (autre langue, autre imprimante) : jamais pendant une copie, un envoi ou un flash, dont elle perdrait
+// le suivi ; l'onglet Stylo écrit d'abord sa sauvegarde
+async function recharger() {
+  if (occupe || flashMmu || operations) { avisRetour(P('Attendez la fin de l’opération en cours.', 'Wait for the current operation to finish.')); return false; }
+  await globalThis.avantRechargement?.();
+  return true;
+}
 
 function dire(e, texte, genre = '') { e.textContent = texte; e.className = 'message ' + genre; }
 // Le moteur de calcul (moteur.js) ne démarre pas : les onglets Thèmes et Stylo le disent, les autres marchent
@@ -88,39 +105,45 @@ function duree(s) {
 }
 
 /* ---------- Vues ---------- */
-const VUES = ['imprimante', 'firmware', 'envoyer', 'themes', 'stylo'];
+// dans l'ordre des raccourcis Cmd/Ctrl + 1 à 8 : les cinq premiers sont ceux des touches du ClickDeck, à ne pas changer
+const VUES = ['accueil', 'firmware', 'envoyer', 'themes', 'stylo', 'manuel', 'entretien', 'reglages'];
+const large = matchMedia('(min-width: 1200px)');
+const menuPlus = (ouvert) => { $('header').classList.toggle('ouvert', ouvert); $('#ongletPlus').setAttribute('aria-expanded', String(ouvert)); };
+$('#ongletPlus').onclick = () => menuPlus(!$('header').classList.contains('ouvert'));
+document.addEventListener('pointerdown', (e) => { if (!e.target.closest('header')) menuPlus(false); });
 function ouvrir(vue) {
-  for (const b of document.querySelectorAll('[data-vue]')) b.setAttribute('aria-selected', String(b.dataset.vue === vue));
+  for (const b of document.querySelectorAll('[data-vue]')) { if (b.dataset.vue === vue) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); }
   for (const v of VUES) $('#' + v).hidden = v !== vue;
+  menuPlus(false);
+  reduire();
   memoire.ecrire('pf-vue', vue);
   lireEtat();
+  montrerVue(vue); // accueil.js
   // themes.js, chargé après ce fichier, lit sa bibliothèque à l'ouverture de l'onglet (et à son chargement s'il est ouvert)
   if (vue === 'themes' && typeof ouvrirThemes === 'function') ouvrirThemes();
   // Une nouvelle version a pu sortir depuis l'ouverture de l'application : liste relue si elle a plus de 5 min
   if (vue === 'firmware' && Date.now() - versionsLues > 5 * 60e3) actualiserVersions();
-  poserGoutte();
 }
-for (const b of document.querySelectorAll('[data-vue]')) b.onclick = () => ouvrir(b.dataset.vue);
-// La goutte du filament sous l'onglet ouvert : ses deux bords, que le style fait partir l'un après l'autre
-const onglets = $('.selecteur');
-function poserGoutte() {
-  const b = onglets.querySelector('[aria-selected="true"]');
-  if (!b?.offsetWidth) return;
-  const milieu = b.offsetLeft + b.offsetWidth / 2, gauche = milieu - 32;
-  onglets.classList.toggle('vers-droite', gauche > parseFloat(onglets.style.getPropertyValue('--g')));
-  onglets.style.setProperty('--g', `${gauche}px`);
-  onglets.style.setProperty('--d', `${onglets.clientWidth - milieu - 32}px`);
-}
-new ResizeObserver(poserGoutte).observe(onglets);
+// la barre de gauche ne garde que ses icônes quand la place manque, et toujours pour l'atelier du Stylo
+function reduire() { document.body.classList.toggle('rail', !large.matches || !$('#stylo').hidden); }
+large.addEventListener('change', reduire);
+// un bouton de n'importe quelle page qui mène à une autre, ou à un guide ; un lien vers Internet s'ouvre dans le navigateur
+document.addEventListener('click', (e) => {
+  const b = e.target.closest?.('[data-vue], [data-ouvrir], [data-guide], a[href^="http"]');
+  if (!b) return;
+  if (b.dataset.guide) ouvrirGuide(b.dataset.guide);
+  else if (b.href) { e.preventDefault(); T.opener.openUrl(b.href).catch(() => {}); }
+  else { if (b.dataset.ouvrir === 'manuel') fermerGuide(); ouvrir(b.dataset.vue || b.dataset.ouvrir); if (b.dataset.vue === 'manuel') fermerGuide(); }
+});
 // le clavier du téléphone s'ouvre et raccourcit la page : le champ qu'on écrit reste en vue
 addEventListener('resize', () => { const e = document.activeElement; if (e?.matches('input, textarea')) e.scrollIntoView({ block: 'nearest' }); });
-// Cmd/Ctrl + 1 à 5 : les onglets dans l'ordre (des touches du ClickDeck les envoient). La place de la touche et non son
+// Cmd/Ctrl + 1 à 8 : les vues (des touches du ClickDeck envoient les cinq premiers). La place de la touche et non son
 // caractère : sur un clavier AZERTY, le 1 donne « & », et Maj peut venir avec.
 document.addEventListener('keydown', (e) => {
-  const n = /^(?:Digit|Numpad)([1-5])$/.exec(e.code)?.[1];
+  const n = /^(?:Digit|Numpad)([1-8])$/.exec(e.code)?.[1];
   if (!n || !(e.metaKey || e.ctrlKey) || e.altKey || document.querySelector('dialog[open]')) return;
   e.preventDefault();
-  ouvrir(VUES[n - 1]);
+  if (!$('#onglet-' + VUES[n - 1]).hidden) ouvrir(VUES[n - 1]);
 });
 
 for (const b of document.querySelectorAll('[data-lien]'))
@@ -129,64 +152,58 @@ for (const b of document.querySelectorAll('[data-lien]'))
     catch { b.textContent = b.dataset.lien; }  // le lien qui ne s'ouvre pas montre son adresse, pour la recopier
   };
 
-/* ---------- Imprimante ---------- */
-const ETATS = anglais
-  ? { IDLE: 'Idle', READY: 'Ready', BUSY: 'Busy', PRINTING: 'Printing', PAUSED: 'Paused', FINISHED: 'Print finished',
-    STOPPED: 'Print stopped', ERROR: 'Error', ATTENTION: 'Waiting for an action on its screen' }
-  : { IDLE: 'Au repos', READY: 'Prête', BUSY: 'Occupée', PRINTING: 'Impression en cours', PAUSED: 'En pause',
-    FINISHED: 'Impression terminée', STOPPED: 'Impression arrêtée', ERROR: 'En erreur', ATTENTION: 'Attend une action sur son écran' };
+/* ---------- L'état de l'imprimante ---------- */
+const ETATS = { IDLE: P('Au repos', 'Idle'), READY: P('Prête', 'Ready'), BUSY: P('Occupée', 'Busy'),
+  PRINTING: P('Impression en cours', 'Printing'), PAUSED: P('En pause', 'Paused'), FINISHED: P('Impression terminée', 'Print finished'),
+  STOPPED: P('Impression arrêtée', 'Print stopped'), ERROR: P('En erreur', 'Error'), ATTENTION: P('Attend une action sur son écran', 'Waiting for an action on its screen') };
 const degres = (mesure, cible) =>
   `${Number(mesure ?? 0).toLocaleString(locale, { maximumFractionDigits: 1 })} °C` + (cible ? ` → ${Math.round(cible)} °C` : '');
 
-// Un cadran : le filament (de 0 à 1), le grand chiffre, puis la suite dessous ; « lu » : la virgule, pour qui écoute la page
-function cadran(id, v, grand, suite = '', lu = '') {
-  const e = $(id);
-  e.closest('.cadran').style.setProperty('--v', Math.min(1, Math.max(0, v)) || 0);
-  const b = document.createElement('b'), [nombre, unite = ''] = grand.split(/(?=\s\S+$)/);
-  b.append(nombre, Object.assign(document.createElement('small'), { textContent: unite }));
-  e.replaceChildren(b, Object.assign(document.createElement('span'), { className: 'lu', textContent: lu }), Object.assign(document.createElement('span'), { className: 'suite', textContent: suite }));
-}
-
+const avancement = (j) => `${Math.round(j.progress ?? 0)}${L(' %', '%')}` + (j.time_remaining != null ? P(', encore {d}', ', {d} left', { d: duree(j.time_remaining) }) : '');
 let reliee = false, adresseReliee = '', annonce = '';
 async function lireConfig(remplir) {
   const c = await invoke('imprimante_config');
   if (remplir) $('#adresse').value = c.adresse;
   adresseReliee = c.adresse;
   // la clé gardée ne vaut que pour l'adresse enregistrée : une autre adresse demande le code ou le mot de passe
-  $('#motDePasse').placeholder = c.motDePasse ? L('Enregistré pour cette adresse (laissez vide)', 'Saved for this address (leave empty)') : '';
+  $('#motDePasse').placeholder = c.motDePasse ? P('Enregistré pour cette adresse (laissez vide)', 'Saved for this address (leave empty)') : '';
   reliee = !!c.adresse;
-  $('#sansImprimante').hidden = reliee;
+  $('#sansImprimante').hidden = $('#allerRelier').hidden = reliee;
+  $('#allerEnvoyer').hidden = !reliee;
+  montrerStylo();
   if (remplir) $('#aideRelier').open = !reliee;
 }
 
-// État relu toutes les 4 s, seulement quand la vue est affichée.
-let lecture = false;
+// État relu toutes les 4 s quand l'accueil est affiché ; sur une autre page, toutes les 30 s (barre de gauche, heures d'impression).
+let lecture = false, etatLu = 0;
 async function lireEtat() {
-  if (!reliee || lecture || !visible('imprimante')) return;
-  lecture = true;
+  if (!reliee || lecture || document.hidden || (!visible('accueil') && Date.now() - etatLu < 30e3)) return;
+  lecture = true; etatLu = Date.now();
   try {
     const { version: v, statut: s, adresse } = await invoke('imprimante_etat');
     // l'imprimante a changé d'adresse et PrintForge l'a retrouvée (même adresse matérielle) : dit une fois, gardé affiché
     if (adresse && adresse !== adresseReliee) {
-      if (adresseReliee) annonce = L(`Imprimante retrouvée à ${adresse}.`, `Printer found again at ${adresse}.`);
+      if (adresseReliee) annonce = P('Imprimante retrouvée à {a}.', 'Printer found again at {a}.', { a: adresse });
       adresseReliee = $('#adresse').value = adresse;
     }
-    if (!memoire.lire('pf-modele')) choisirModele(v.modele); // sinon, le modèle choisi à la main reste
+    if (!memoire.lire(cleModele())) choisirModele(v.modele); // sinon, le modèle choisi à la main reste
     const p = s.printer || {}, j = s.job;
-    $('#eNom').textContent = v.hostname || 'CORE One';
+    etatRecu(v, s); // accueil.js : son nom, son modèle, les heures d'impression
     $('#eFirmware').textContent = v.firmware || '?';
     $('#eEtat').textContent = ETATS[p.state] || p.state || '?';
-    cadran('#eBuse', p.temp_nozzle / 300, ...degres(p.temp_nozzle, p.target_nozzle).split(/(?= → )/));
-    cadran('#ePlateau', p.temp_bed / 120, ...degres(p.temp_bed, p.target_bed).split(/(?= → )/));
-    for (const e of document.querySelectorAll('.travail')) e.hidden = !j;
-    $('.face').style.setProperty('--p', j ? j.progress / 100 : 0);
-    if (j) cadran('#eTravail', j.progress / 100, `${Math.round(j.progress ?? 0)}${L(' %', '%')}`,
-      ...(j.time_remaining != null ? [L(`encore ${duree(j.time_remaining)}`, `${duree(j.time_remaining)} left`), ', '] : []));
+    $('#eBuse').textContent = degres(p.temp_nozzle, p.target_nozzle);
+    $('#ePlateau').textContent = degres(p.temp_bed, p.target_bed);
+    $('.travail').hidden = !j;
+    if (j) {
+      $('#jauge').style.setProperty('--p', (j.progress ?? 0) / 100);
+      $('#eTravail').textContent = avancement(j);
+    }
     $('#etat').hidden = false;
     $('#chercherEncore').hidden = true;
     dire($('#msgEtat'), annonce, annonce ? 'ok' : '');
   } catch (e) {
     dire($('#msgEtat'), String(e), 'ko');
+    etatPerdu(); // accueil.js
     // pas retrouvée toute seule : l'utilisateur relance la recherche quand l'imprimante est allumée
     $('#chercherEncore').hidden = !String(e).includes(L('Chercher encore', 'Search again'));
   } finally { lecture = false; }
@@ -194,7 +211,7 @@ async function lireEtat() {
 setInterval(lireEtat, 4000);
 $('#chercherEncore').onclick = async (ev) => {
   ev.target.disabled = true;
-  dire($('#msgEtat'), L('Recherche de l’imprimante sur le réseau…', 'Searching the network for the printer…'));
+  dire($('#msgEtat'), P('Recherche de l’imprimante sur le réseau…', 'Searching the network for the printer…'));
   try { await invoke('imprimante_retrouver'); await lireEtat(); }
   catch (e) { dire($('#msgEtat'), String(e), 'ko'); }
   finally { ev.target.disabled = false; }
@@ -202,7 +219,7 @@ $('#chercherEncore').onclick = async (ev) => {
 
 $('#chercher').onclick = async (ev) => {
   const m = $('#msgChercher');
-  ev.target.disabled = true; dire(m, L('Recherche sur le réseau…', 'Searching the network…')); $('#trouvees').replaceChildren();
+  ev.target.disabled = true; dire(m, P('Recherche sur le réseau…', 'Searching the network…')); $('#trouvees').replaceChildren();
   try {
     const { imprimantes: liste, ordinateur } = await invoke('imprimantes_chercher');
     // les réseaux de l'ordinateur (192.168.1.x) : l'utilisateur les compare à l'adresse affichée par l'imprimante
@@ -211,7 +228,7 @@ $('#chercher').onclick = async (ev) => {
       ' Also check that PrusaLink is enabled on the printer (Settings › Network › PrusaLink) and that this phone is on the home Wi-Fi, not on mobile data.')
       : L(' Vérifiez aussi que PrusaLink est activé sur l’imprimante (Réglages › Réseau › PrusaLink) et, sur Mac, que OneDrop PrintForge est autorisé dans Réglages Système › Confidentialité et sécurité › Réseau local.',
       ' Also check that PrusaLink is enabled on the printer (Settings › Network › PrusaLink) and, on Mac, that OneDrop PrintForge is allowed in System Settings › Privacy & Security › Local Network.');
-    dire(m, liste.length ? L('Choisissez votre imprimante, puis saisissez son mot de passe.', 'Choose your printer, then enter its code or password.')
+    dire(m, liste.length ? P('Choisissez votre imprimante, puis saisissez son mot de passe.', 'Choose your printer, then enter its code or password.')
       : !reseaux ? L('Aucune imprimante trouvée : cet ordinateur n’est relié à aucun réseau local (Wi-Fi ou câble).', 'No printer found: this computer is not connected to any local network (Wi-Fi or cable).')
       : L(`Aucune imprimante trouvée. Cet ordinateur est sur le réseau ${reseaux} : l’adresse de l’imprimante, sur son écran dans Réglages › Réseau, doit commencer pareil. Sinon, ils sont sur deux réseaux différents : reliez-les à la même box, ou saisissez l’adresse de l’imprimante ci-dessous.`,
         `No printer found. This computer is on the ${reseaux} network: the printer’s address, on its screen in Settings › Network, must start the same way. Otherwise they are on two different networks: connect them to the same router, or enter the printer’s address below.`) + verifier);
@@ -228,13 +245,14 @@ $('#chercher').onclick = async (ev) => {
 
 $('#enregistrer').onclick = async (ev) => {
   const m = $('#msgRelier');
-  ev.target.disabled = true; dire(m, L('Connexion à l’imprimante…', 'Connecting to the printer…'));
+  ev.target.disabled = true; dire(m, P('Connexion à l’imprimante…', 'Connecting to the printer…'));
   try {
     const v = await invoke('imprimante_enregistrer', { adresse: $('#adresse').value, motDePasse: $('#motDePasse').value });
     $('#motDePasse').value = '';
     annonce = '';
     choisirModele(v.modele); // la liste des firmwares passe à cette imprimante
-    dire(m, L('Imprimante reliée : ', 'Printer linked: ') + `${v.hostname || 'CORE One'}, firmware ${v.firmware || '?'}.`, 'ok');
+    await lireParc(); // accueil.js : son adresse, dans la liste
+    dire(m, P('Imprimante reliée : ', 'Printer linked: ') + `${v.hostname || 'CORE One'}, firmware ${v.firmware || '?'}.`, 'ok');
   } catch (e) { dire(m, String(e), 'ko'); }
   finally { ev.target.disabled = false; await lireConfig(false); lireEtat(); }
 };
@@ -280,21 +298,26 @@ function afficherModele(lue = '') {
   else if (!betaPermise() && versions.some((v) => v.beta && duModele(v))) dire($('#msgVersions'), L(`Seules des versions bêta sont publiées pour la ${nom} : cochez « Autoriser les versions bêta ».`, `Only beta versions are published for the ${nom}: check “Allow beta versions”.`), 'ko');
   else dire($('#msgVersions'), L(`Aucune version n’est publiée pour la ${nom}.`, `No version is published for the ${nom}.`), 'ko');
 }
+// le choix est gardé pour chaque imprimante (la première garde la clé des versions d'avant)
+const cleModele = () => (parc.active === '1' ? 'pf-modele' : `pf-modele-${parc.active}`);
 function choisirModele(m) {
   if (!modeles.includes(m) || m === $('#modele').value) return;
   $('#modele').value = m;
-  memoire.ecrire('pf-modele', m);
+  memoire.ecrire(cleModele(), m);
   afficherModele();
   montrerStylo();
 }
 // L'onglet Stylo : CORE One seulement (la base et le porte-stylo sont faits pour elle)
 function montrerStylo() {
   $('#onglet-stylo').hidden = $('#modele').value !== 'coreone';
-  if ($('#onglet-stylo').hidden && !$('#stylo').hidden) ouvrir('imprimante');
+  $('#allerStylo').hidden = $('#onglet-stylo').hidden || !reliee;
+  if ($('#onglet-stylo').hidden && !$('#stylo').hidden) ouvrir('accueil');
 }
-$('#modele').value = modeles.includes(memoire.lire('pf-modele')) ? memoire.lire('pf-modele') : 'coreone';
-montrerStylo();
-$('#modele').onchange = () => { memoire.ecrire('pf-modele', $('#modele').value); afficherModele(); montrerStylo(); };
+function relireModele() { // au démarrage, une fois l'imprimante choisie connue (accueil.js)
+  $('#modele').value = modeles.includes(memoire.lire(cleModele())) ? memoire.lire(cleModele()) : 'coreone';
+  montrerStylo();
+}
+$('#modele').onchange = () => { memoire.ecrire(cleModele(), $('#modele').value); afficherModele(); montrerStylo(); };
 
 // Les deux listes relues ensemble (bouton « Actualiser la liste », ou onglet ouvert après 5 min) ; jamais pendant une
 // copie ou un flash, qui gardent la version choisie au départ
@@ -325,13 +348,15 @@ $('#firmwareBeta').onchange = () => {
 $('#actualiserMmu').onclick = actualiserVersions;
 
 let occupe = false;
-async function copier(cle) {
-  const v = versionChoisie(), m = $('#msgCle');
+// `ou` : la version, le message et le bouton ; ceux de la page Firmware, ou ceux du guide d'installation (accueil.js)
+const pageFirmware = { version: () => versionChoisie(), message: $('#msgCle'), texte: $('#cle'), bouton: $('#copier') };
+async function copier(cle, ou = pageFirmware) {
+  const v = ou.version(), m = ou.message;
   if (!v) return dire(m, L('Les versions ne sont pas encore lues : rebranchez la clé dans un instant.', 'The versions are not read yet: plug the drive in again in a moment.'), 'ko');
-  occupe = true; $('#copier').disabled = true;
+  occupe = true; ou.bouton.disabled = true;
   const oui = await accordCle(L(`Écrire le firmware ${v.version} sur la clé ${cite(cle.nom)} ?\nLes autres fichiers .bbf de la clé seront effacés.\nPuis la clé sera éjectée.`,
     `Write firmware ${v.version} to the drive ${cite(cle.nom)}?\nThe drive’s other .bbf files will be deleted.\nThen the drive will be ejected.`));
-  if (!oui) { occupe = false; $('#copier').disabled = false; return dire(m, RIEN_ECRIT); }
+  if (!oui) { occupe = false; ou.bouton.disabled = false; return dire(m, RIEN_ECRIT); }
   dire(m, L(`Téléchargement de ${v.version} sur ${cite(cle.nom)}…`, `Downloading ${v.version} to ${cite(cle.nom)}…`));
   try {
     const r = await invoke('firmware_copier', { cle: cle.chemin, version: v });
@@ -339,25 +364,26 @@ async function copier(cle) {
       : r.ejectee === false ? L(' est sur la clé, mais elle n’a pas pu être éjectée : éjectez-la avant de la retirer.', ' is on the drive, but it could not be ejected: eject it before removing it.')
       : L(' est sur la clé : éjectez-la (« Retirer le périphérique en toute sécurité »), puis branchez-la sur l’imprimante.', ' is on the drive: eject it (“Safely Remove Hardware”), then plug it into the printer.')), 'ok');
   } catch (e) { dire(m, String(e), 'ko'); }
-  finally { occupe = false; $('#copier').disabled = false; }
+  finally { occupe = false; ou.bouton.disabled = false; }
 }
 
 // Une clé branchée pendant que la vue est affichée est préparée tout de suite ; une clé déjà là attend le bouton.
 let connues = null;
 async function surveiller() {
-  if (android || !visible('firmware')) { connues = null; return; }
+  const ou = visible('firmware') ? pageFirmware : guideCle(); // accueil.js : le guide d'installation ouvert, ou null
+  if (android || !ou) { connues = null; return; }
   if (occupe) return;
   let cles;
   try { cles = await invoke('firmware_cles'); } catch { return; }
   const nouvelle = connues && cles.find((c) => !connues.includes(c.chemin));
   connues = cles.map((c) => c.chemin);
   const cle = nouvelle || cles[0];
-  $('#cle').textContent = !cle ? L('Branchez une clé USB.', 'Plug in a USB drive.')
+  ou.texte.textContent = !cle ? L('Branchez une clé USB.', 'Plug in a USB drive.')
     : cle.probleme ? L(`La clé ${cite(cle.nom)} ne convient pas : ${cle.probleme}. Reformatez-la (voir plus bas).`, `The drive ${cite(cle.nom)} won’t do: ${cle.probleme}. Reformat it (see below).`)
     : L(`Clé ${cite(cle.nom)} branchée.`, `Drive ${cite(cle.nom)} plugged in.`);
-  $('#copier').hidden = !cle || !!cle.probleme;
-  $('#copier').onclick = () => copier(cle);
-  if (nouvelle) { dire($('#msgCle'), ''); if (!nouvelle.probleme) copier(nouvelle); }
+  ou.bouton.hidden = !cle || !!cle.probleme;
+  ou.bouton.onclick = () => copier(cle, ou);
+  if (nouvelle) { dire(ou.message, ''); if (!nouvelle.probleme) copier(nouvelle, ou); }
 }
 setInterval(surveiller, 2000);
 
@@ -429,25 +455,25 @@ async function choisir(nom, extensions, etiquette, bouton, m) {
   return chemin;
 }
 
-async function lancer(bouton, m, nom) {
+async function lancer(bouton, m, nom, id) {
   bouton.disabled = true;
-  try { await invoke('imprimer', { nom }); bouton.hidden = true; dire(m, cite(nom) + L(' est lancé.', ' has started.'), 'ok'); }
+  try { await invoke('imprimer', { nom, ...id }); bouton.hidden = true; dire(m, cite(nom) + L(' est lancé.', ' has started.'), 'ok'); }
   catch (e) { dire(m, String(e), 'ko'); }
   finally { bouton.disabled = false; }
 }
 
 // 409 « Can't print right now » : le fichier est sur l'imprimante mais pas lancé ; le bouton le lancera plus tard.
-async function envoyer(bouton, m, boutonLancer, commande, args, lancerAussitot) {
+async function envoyer(bouton, m, boutonLancer, commande, args, lancerAussitot, id) {
   bouton.disabled = true; boutonLancer.hidden = true;
   dire(m, L('Envoi à l’imprimante…', 'Sending to the printer…'));
   try {
-    const r = await pendant(invoke(commande, args));
+    const r = await pendant(invoke(commande, { ...args, ...id }));
     const fichier = cite(r.nom) + (r.notes ? ` (${r.notes} notes, ${duree(r.duree)})` : '');
     if (r.lance) dire(m, fichier + L(' est sur l’imprimante : c’est parti.', ' is on the printer: here it goes.'), 'ok');
     else if (lancerAussitot) dire(m, fichier + L(' est sur l’imprimante, mais elle ne peut pas le lancer maintenant (impression en cours, ou action attendue sur son écran).',
       ' is on the printer, but it can’t start it now (print in progress, or an action is awaited on its screen).'), 'ko');
     else dire(m, fichier + L(' est sur l’imprimante.', ' is on the printer.'), 'ok');
-    if (!r.lance) { boutonLancer.hidden = false; boutonLancer.onclick = () => lancer(boutonLancer, m, r.nom); }
+    if (!r.lance) { boutonLancer.hidden = false; boutonLancer.onclick = () => lancer(boutonLancer, m, r.nom, id); }
   } catch (e) { dire(m, String(e), 'ko'); }
   finally { bouton.disabled = false; }
 }
@@ -458,7 +484,9 @@ $('#choisirGcode').onclick = async () => {
   if (c) { gcode = c; $('#lancerGcode').hidden = true; dire($('#msgGcode'), ''); }
 };
 $('#envoyerGcode').onclick = async (ev) => {
-  await envoyer(ev.target, $('#msgGcode'), $('#lancerGcode'), 'envoyer_fichier', { chemin: gcode }, true);
+  const vers = destination(); // accueil.js : l'imprimante choisie, une autre ({ id }), ou un groupe
+  if (vers.length > 1) return envoyerAuGroupe(ev.target, vers, gcode);
+  await envoyer(ev.target, $('#msgGcode'), $('#lancerGcode'), 'envoyer_fichier', { chemin: gcode }, true, { id: vers[0]?.id });
   proposerConnect($('#msgGcode'), gcodeParConnect);
 };
 
@@ -591,10 +619,12 @@ function fermerOuvert() {
   } else if (menuOuvert()) StyloAtelier.fermerMenus();
   else if (globalThis.StyloAtelier?.tiroirOuvert()) StyloAtelier.tiroir(null);
   else if (!$('#stylo').hidden && !$('#styloPages').hidden) $('#styloPagesFermer').click();
-  else if (!$('#editeur').hidden) $('#edFermer').click();
+  else if (!$('#editeur').hidden && !$('#themes').hidden) $('#edFermer').click();
+  else if ($('header').classList.contains('ouvert')) menuPlus(false);
+  else if (!$('#guide').hidden && !$('#manuel').hidden) fermerGuide();
 }
 const quelqueChoseOuvert = () => !!(document.querySelector('dialog[open]') || menuOuvert() || globalThis.StyloAtelier?.tiroirOuvert()
-  || (!$('#stylo').hidden && !$('#styloPages').hidden) || !$('#editeur').hidden);
+  || (!$('#stylo').hidden && !$('#styloPages').hidden) || (!$('#editeur').hidden && !$('#themes').hidden) || $('header').classList.contains('ouvert') || (!$('#guide').hidden && !$('#manuel').hidden));
 // un avis court, au-dessus des onglets, qui s'efface de lui-même
 let avisMinuteur = 0;
 function avisRetour(texte) {
@@ -610,13 +640,3 @@ if (android && T.app.onBackButtonPress) T.app.onBackButtonPress(async () => {
   await globalThis.avantFermeture?.();
   invoke('quitter').catch(() => {});
 }).catch(() => {});
-
-/* ---------- Démarrage ---------- */
-T.app.getVersion().then((v) => { versionApp = v; $('#versionApp').textContent = ` · ${v}`; }).catch(() => {});
-// Le code Rust apprend la langue avant tout autre appel : ses messages arrivent dans celle de la page
-invoke('langue', { anglais }).catch(() => {}).then(() => {
-  ouvrir(VUES.find((v) => v === memoire.lire('pf-vue') && !$('#onglet-' + v).hidden) || 'imprimante');
-  lireConfig(true).then(lireEtat).catch((e) => dire($('#msgEtat'), String(e), 'ko'));
-  if (!versionsLues) actualiserVersions(); // déjà lancée si l'application rouvre sur l'onglet Firmware
-  invoke('maj_echec_precedent').catch(() => null).then((e) => { echecPrecedent = e; verifierMaj(false); });
-});

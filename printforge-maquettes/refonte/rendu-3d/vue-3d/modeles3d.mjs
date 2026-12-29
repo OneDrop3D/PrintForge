@@ -1,0 +1,3 @@
+import fs from 'node:fs';const D=process.argv[2];fs.mkdirSync(D+'/modeles-3d',{recursive:true});const o=JSON.parse(fs.readFileSync('one-3d.json')).d,l=JSON.parse(fs.readFileSync('l-3d.json')).d;
+const w=(n,d)=>{const t=`(window.M3D??={}).${n}=${JSON.stringify(d)};\n`;fs.writeFileSync(`${D}/modeles-3d/${n}.js`,t);console.log(n,Math.round(t.length/1024)+' Ko')};w('one',o);w('l',l);w('lp',l.filter(x=>!['base','filtre','levier'].includes(x.g)));
+fs.writeFileSync(D+'/modeles-3d/ecran.js',`(window.M3D??={}).ecran="data:image/png;base64,${fs.readFileSync('fw-accueil.png','base64')}";\n`);fs.copyFileSync('vue3d.js',D+'/vue3d.js');

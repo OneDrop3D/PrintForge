@@ -1,0 +1,4 @@
+import {createRequire} from 'node:module';import fs from 'node:fs';const b=process.env.HOME+'/Library/Application Support/fr.onedrop3d.gestion/banc-maquette';process.env.PLAYWRIGHT_BROWSERS_PATH=b+'/navigateurs';const {webkit}=createRequire(b+'/')('playwright');
+const R=process.argv[2],n=await webkit.launch();const cles=new Set();
+await Promise.all(fs.readdirSync(R).filter(f=>f.endsWith('.html')).map(async f=>{const x=await n.newContext(),p=await x.newPage();p.on('pageerror',e=>console.log(f,e.message));await p.goto('file://'+R+'/'+f+'?extraire');(await p.evaluate(()=>window.cles())).forEach(k=>cles.add(k));await x.close()}));
+await n.close();fs.writeFileSync(process.argv[3],JSON.stringify([...cles].sort((a,b)=>a.localeCompare(b,'fr')),null,1));console.log(cles.size,'textes',[...cles].join(' ').length,'caractères');

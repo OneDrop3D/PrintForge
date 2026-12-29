@@ -53,6 +53,7 @@ function pont(scenario) {
   };
 }
 const BASE = {
+  imprimantes_liste: { active: '1', liste: [{ id: '1', nom: '', modele: 'plus', adresse: '192.168.1.50' }] }, imprimante_modifier: null,
   imprimante_config: { adresse: '192.168.1.50', motDePasse: true },
   imprimante_etat: { version: { hostname: 'coreone-atelier', firmware: '9.1.0+18000.OD3D.48', printer: '7.1.0', modele: 'coreone' },
     statut: { printer: { state: 'IDLE', temp_nozzle: 24, target_nozzle: 0, temp_bed: 23, target_bed: 0 } } },
@@ -78,21 +79,33 @@ async function ouvrir(moteur, scenario = {}, { largeur = 412, hauteur = 915, and
   p.on('console', (m) => { if (m.type() === 'error') erreurs.push(`${moteur} : ${m.text()}`); });
   await p.addInitScript(pont, { ...BASE, ...scenario });
   await p.goto(url);
-  await p.waitForFunction(() => globalThis.StyloAtelier && document.querySelector('#onglet-imprimante svg'));
+  await p.waitForFunction(() => globalThis.StyloAtelier && document.querySelector('#onglet-accueil[aria-current]'));
   return p;
 }
 const appels = (p, cmd) => p.evaluate((c) => window.__appels.filter(([x]) => x === c).map(([, a]) => a), cmd);
 const visible = (p, s) => p.locator(s).first().isVisible();
 const style = (p, s, prop) => p.$eval(s, (e, pr) => getComputedStyle(e)[pr], prop);
 const boite = (p, s) => p.$eval(s, (e) => { const r = e.getBoundingClientRect(); return { x: r.x, y: r.y, l: r.width, h: r.height }; });
-async function essai(nom, f) { await f(); resultats.push(nom); console.log('ok  ' + nom); }
+// PARTIE=2/5 : un essai sur cinq, pour lancer le banc en plusieurs morceaux à la fois
+const [PARTIE, PARTIES] = (process.env.PARTIE || '1/1').split('/').map(Number);
+let numero = 0;
+async function essai(nom, f) {
+  if ((nom.startsWith('Thèmes') ? 0 : numero++) % PARTIES !== PARTIE - 1) return; // les essais des thèmes se passent un fichier : ensemble
+  try { await f(); resultats.push(nom); console.log('ok  ' + nom); }
+  catch (e) { process.exitCode = 1; console.error(`ÉCHEC : ${nom}\n${e.stack}`); }
+}
+// un onglet, ou un bouton du pied de la barre : sur téléphone, Stylo, Thèmes, Firmware, Réglages et le reste sont sous « Plus »
+async function onglet(p, sel) {
+  if (await visible(p, '#ongletPlus') && await p.$eval(sel, (e) => !!e.closest('.seconds')) && !(await visible(p, sel))) await p.click('#ongletPlus');
+  await p.click(sel);
+}
 async function capture(p, nom) { if (process.env.CAPTURES) await p.screenshot({ path: path.join(process.env.CAPTURES, nom + '.png') }); }
 // le pli posé par CDP : la capture de Playwright remettrait la taille de l'écran (et l'enlèverait)
 async function capturePli(cdp, nom) {
   if (process.env.CAPTURES) fs.writeFileSync(path.join(process.env.CAPTURES, nom + '.png'), Buffer.from((await cdp.send('Page.captureScreenshot')).data, 'base64'));
 }
 async function svgPose(p) {
-  await p.click('#onglet-stylo');
+  await onglet(p, '#onglet-stylo');
   await p.setInputFiles('#styloFichier', { name: 'deux.svg', mimeType: 'image/svg+xml', buffer: Buffer.from(SVG) });
   await p.waitForFunction(() => document.querySelectorAll('#styloObjets li').length === 1);
 }
@@ -107,10 +120,15 @@ try {
     await essai(`${moteur} : téléphone (360 px) — onglets en barre du bas, tiroirs Scène et Réglages, Retour d'Android`, async () => {
       const p = await ouvrir(moteur, {}, { largeur: 360, hauteur: 780 });
       const barre = await boite(p, '.selecteur');
-      assert.equal(await style(p, '.selecteur', 'position'), 'fixed');
       assert.ok(barre.y + barre.h >= 779 && barre.l >= 359, `barre du bas : ${JSON.stringify(barre)}`);
-      assert.ok(await visible(p, '#onglet-stylo svg'), 'icône des onglets');
+      assert.ok(await visible(p, '#onglet-accueil svg'), 'icône des onglets');
+      assert.ok(!(await visible(p, '#onglet-stylo')), 'Stylo rangé sous « Plus »');
+      await p.click('#ongletPlus');
       for (const b of await p.$$('.selecteur button')) assert.ok((await b.boundingBox()).height >= 44, 'onglet de 44 px au moins');
+      await capture(p, `${moteur}-360x780-plus`);
+      await p.evaluate(() => window.__retour()); // Retour referme « Plus », et rien d'autre
+      assert.ok(!(await visible(p, '#onglet-stylo')));
+      assert.deepEqual(await appels(p, 'quitter'), []);
       await svgPose(p);
       // la feuille prend toute la largeur ; les panneaux sont des tiroirs fermés
       assert.ok((await boite(p, '#styloFeuille')).l >= 350, 'feuille pleine largeur');
@@ -152,13 +170,13 @@ try {
     await essai(`${moteur} : Retour d'Android ne ferme jamais PrintForge dans l'éditeur de thème ni pendant un envoi`, async () => {
       const p = await ouvrir(moteur, { envoyer_fichier: { attente: 1500, nom: 'benchy.bgcode', lance: true } }, { largeur: 412, hauteur: 915 });
       // l'éditeur de thème : Retour le ferme, comme « Fermer sans enregistrer »
-      await p.click('#onglet-themes');
+      await onglet(p, '#onglet-themes');
       await p.click('#themeNouveau');
       assert.ok(await visible(p, '#editeur'));
       await p.evaluate(() => window.__retour());
       await p.waitForFunction(() => document.querySelector('#editeur').hidden && !document.querySelector('#bibliotheque').hidden);
       // un G-code en route : Retour le dit, et PrintForge reste ouvert ; une fois fini, Retour ferme
-      await p.click('#onglet-envoyer');
+      await onglet(p, '#onglet-envoyer');
       const choix = p.waitForEvent('filechooser');
       await p.click('#choisirGcode');
       await (await choix).setFiles({ name: 'benchy.bgcode', mimeType: 'application/octet-stream', buffer: Buffer.from('GCDE') });
@@ -177,7 +195,7 @@ try {
     await essai(`${moteur} : pliant ouvert (840 px) — feuille et réglages côte à côte, scène en tiroir par-dessus la feuille`, async () => {
       const p = await ouvrir(moteur, {}, { largeur: 840, hauteur: 768 });
       await svgPose(p);
-      assert.ok(!(await visible(p, '.selecteur svg')), 'onglets en haut, sans icône');
+      assert.ok((await boite(p, 'header')).l <= 90 && await visible(p, '#onglet-stylo svg'), 'onglets à gauche, barre étroite');
       assert.ok(await visible(p, '#styloPanneau') && await visible(p, '#styloFeuille'));
       assert.ok(!(await visible(p, '.tiroirs')));
       const feuille = await boite(p, '#styloFeuille'), rail = await boite(p, '#styloScene');
@@ -194,7 +212,7 @@ try {
       await svgPose(p);
       assert.ok(!(await visible(p, '.tiroirs')) && !(await visible(p, '#styloPlusieurs')));
       assert.ok((await boite(p, '#styloScene')).l > 200 && (await boite(p, '#styloPanneau')).l > 300, 'trois zones');
-      await p.click('#onglet-firmware');
+      await onglet(p, '#onglet-firmware');
       assert.ok(await visible(p, '#cle') && !(await visible(p, '#firmware .android-seul')), 'clé USB sur ordinateur');
       await p.waitForFunction(() => window.__appels.some(([c]) => c === 'firmware_cles'));
       await p.context().close();
@@ -202,12 +220,12 @@ try {
 
     await essai(`${moteur} : Android — clé USB et MMU dits en une ligne, ni cherchés ; fichiers choisis dans la page, copiés par morceaux`, async () => {
       const p = await ouvrir(moteur, { envoyer_fichier: { nom: 'benchy.bgcode', lance: true } }, { largeur: 412, hauteur: 915 });
-      await p.click('#onglet-firmware');
+      await onglet(p, '#onglet-firmware');
       assert.ok(await visible(p, '#firmware .android-seul'));
       assert.ok(!(await visible(p, '#cle')) && !(await visible(p, '#versionMmu')) && !(await visible(p, '#flasherMmu')));
       await p.waitForTimeout(2300);
       assert.deepEqual([await appels(p, 'firmware_cles'), await appels(p, 'mmu_detecter')], [[], []], 'rien cherché sur Android');
-      await p.click('#onglet-envoyer');
+      await onglet(p, '#onglet-envoyer');
       assert.ok(!(await visible(p, '#cleMidi')));
       // un G-code de 2,5 Mo : trois morceaux de 1 Mo au plus, dans l'ordre, puis envoyé depuis le cache
       const choix = p.waitForEvent('filechooser');
@@ -219,7 +237,7 @@ try {
       assert.equal(await p.textContent('#nomGcode'), 'benchy.bgcode');
       await p.click('#envoyerGcode');
       await p.waitForFunction(() => window.__appels.some(([c]) => c === 'envoyer_fichier'));
-      assert.deepEqual(await appels(p, 'envoyer_fichier'), [{ chemin: '/cache/recus/benchy.bgcode' }]);
+      assert.deepEqual(await appels(p, 'envoyer_fichier'), [{ chemin: '/cache/recus/benchy.bgcode', id: '1' }]);
       // un fichier d'un autre type est refusé avant toute copie
       const autre = p.waitForEvent('filechooser');
       await p.click('#choisirMidi');
@@ -255,7 +273,7 @@ try {
       assert.equal((await appels(p, 'stylo_enregistrer'))[0].chemin, 'content://com.android.providers.downloads.documents/document/42');
       assert.match(await p.textContent('#msgStylo'), /stylo-Mon dessin\.gcode/);
       // mise à jour : le navigateur télécharge l'APK, la page dit la suite
-      await p.click('#majVerifier');
+      await onglet(p, '#majVerifier');
       await p.waitForSelector('#majInstaller:not([hidden])');
       await p.click('#majInstaller');
       await p.waitForFunction(() => /navigateur télécharge OneDrop-PrintForge-0\.2\.0-android\.apk/.test(document.querySelector('#majMessage').textContent));
@@ -295,7 +313,7 @@ try {
       for (const android of [false, true]) {
         const muette = { erreur: 'L’imprimante ne répond pas à l’adresse 192.168.1.50 : vérifiez qu’elle est allumée.' };
         const p = await ouvrir(moteur, { envoyer_fichier: muette, dialogue_fichier: '/Users/moi/benchy.bgcode' }, { largeur: android ? 412 : 1280, hauteur: android ? 915 : 800, android });
-        await p.click('#onglet-envoyer');
+        await onglet(p, '#onglet-envoyer');
         if (android) {
           const choix = p.waitForEvent('filechooser');
           await p.click('#choisirGcode');
@@ -320,7 +338,7 @@ try {
         const p = await ouvrir(moteur, {}, { largeur: l, hauteur: h }), nom = `${moteur}-${l}x${h}`;
         await p.waitForFunction(() => document.querySelector('#eEtat').textContent);
         await capture(p, `${nom}-imprimante`);
-        await p.click('#onglet-firmware');
+        await onglet(p, '#onglet-firmware');
         await capture(p, `${nom}-firmware`);
         await svgPose(p);
         await p.click('#styloMenuAjouter');

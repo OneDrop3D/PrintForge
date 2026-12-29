@@ -1,5 +1,16 @@
 # Journal des versions
 
+## Version 0.1.35
+
+- **Nouvelle interface** : les pages sont rangées dans une barre à gauche (en bas sur téléphone), avec un accueil qui montre votre imprimante en 3D, son état et la suite.
+- **Plusieurs imprimantes** : ajoutez-en autant que vous voulez, donnez-leur un nom et un groupe, choisissez leur modèle, leur porte-bobine et leur filtre à air, dans Réglages.
+- **Envoyer** : un G-code peut partir vers une imprimante, un groupe ou toutes, l'une après l'autre.
+- **Manuel** : 12 guides en images, dont la première installation du firmware avec la clé USB préparée sur place.
+- **Entretien** : ce qu'il faut contrôler et quand, pour chaque imprimante, avec un rappel sur l'accueil.
+- **Langues** : l'accueil, le manuel, l'entretien et les réglages existent aussi en tchèque, allemand, espagnol, italien et polonais.
+
+---
+
 ## Version 0.1.33
 
 - **Interface refaite, sur ordinateur, tablette et téléphone** : l'ardoise pour ce qui vient de l'imprimante, le papier pour vos réglages, et une goutte de filament sous l'onglet ouvert. Claire ou sombre, dans une police faite pour rester lisible (Atkinson Hyperlegible).

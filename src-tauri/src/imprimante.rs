@@ -2,23 +2,25 @@
  * fichiers. Tous les appels passent par ici et non par la page : l’imprimante refuserait une autre origine (CORS).
  * La clé est dans le trousseau du système, liée à l’identité de l’imprimante : son adresse matérielle (MAC, lue dans la
  * table ARP) quand on la connaît, sinon l’adresse où elle a été saisie. Si l’adresse change (box qui ne garde pas le
- * bail), l’imprimante est retrouvée sur le réseau par sa MAC, sans redemander le code (plan §12). */
-use crate::client;
+ * bail), l’imprimante est retrouvée sur le réseau par sa MAC, sans redemander le code (plan §12).
+ * Plusieurs imprimantes (parc.rs) : chacune a son fichier, sa clé et sa vérification ; `id` dit laquelle. */
+use crate::{client, parc};
 use serde_json::{json, Value};
 use std::fs;
 use std::io::Write;
 use std::net::{IpAddr, Ipv4Addr, ToSocketAddrs};
-use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::path::Path;
+use std::collections::HashMap;
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
-use tauri::{AppHandle, Manager};
+use tauri::AppHandle;
 
 const COURT: Duration = Duration::from_secs(5);
 /// La racine de la clé USB de l’imprimante, vue par PrusaLink.
 pub const USB: &str = "/api/v1/files/usb/";
 
 pub struct Imprimante {
+    id: String,
     adresse: String,
     cle: String,
 }
@@ -29,23 +31,30 @@ impl Imprimante {
     /// MAC (Android, ou imprimante sur un autre sous-réseau) : la clé ne part qu’à un appareil qui répond comme PrusaLink
     /// sans elle, et sur Android, seulement dans le réseau du téléphone (digne_de_la_cle).
     pub fn reliee(app: &AppHandle) -> Result<Self, String> {
-        let (adresse, cle) = enregistree(app);
+        Self::reliee_a(app, None)
+    }
+
+    /// La même, pour une imprimante donnée du parc (None : celle choisie).
+    pub fn reliee_a(app: &AppHandle, id: Option<String>) -> Result<Self, String> {
+        let id = parc::laquelle(app, id)?;
+        let (adresse, cle) = enregistree(app, &id);
         if adresse.is_empty() {
-            return Err(tr!("Reliez d’abord votre imprimante, dans l’onglet Imprimante.", "Link your printer first, in the Printer tab."));
+            return Err(tr!("Reliez d’abord votre imprimante, dans Réglages.", "Link your printer first, in Settings."));
         }
-        if !verifiee(&adresse) {
-            let c = lire_config(&chemin_config(app)?);
+        if !verifiee(&id, &adresse) {
+            let c = lire_config(&parc::chemin_config(app, &id)?);
             if !imprimante_sure(&adresse, c["mac"].as_str()) {
                 if c["mac"].is_null() {
                     return Err(ne_repond_pas(&adresse));
                 }
-                let adresse = retrouver(app, false)?;
-                return Ok(Self { adresse, cle: enregistree(app).1 });
+                let adresse = retrouver(app, &id, false)?;
+                let cle = enregistree(app, &id).1;
+                return Ok(Self { id, adresse, cle });
             }
-            verifier(&adresse);
-            CHERCHEE.store(false, Ordering::Relaxed);
+            verifier(&id, &adresse);
+            memoire(&id, |m| m.cherchee = false);
         }
-        Ok(Self { adresse, cle })
+        Ok(Self { id, adresse, cle })
     }
 
     /// Une requête PrusaLink : le code et le corps de la réponse. Sans réponse, ou mot de passe refusé : un message clair.
@@ -66,7 +75,7 @@ impl Imprimante {
         }
         let r = r.body(corps).map_err(|e| e.to_string())?;
         let mut reponse = client(delai).run(r).map_err(|e| {
-            *verrou(&VERIFIEE) = None; // plus de réponse : la prochaine fois, l’imprimante est revérifiée, et cherchée si besoin
+            memoire(&self.id, |m| m.verifiee = None); // plus de réponse : la prochaine fois, l’imprimante est revérifiée, et cherchée si besoin
             tr!(
                 "L’imprimante ne répond pas à l’adresse {} : vérifiez qu’elle est allumée et sur le même réseau que cet ordinateur ({e}).",
                 "The printer is not answering at {}: check that it is on and on the same network as this computer ({e}).",
@@ -77,7 +86,7 @@ impl Imprimante {
         // une réponse qui n'est pas celle attendue de PrusaLink (404, 401 inattendu, autre appareil) : la prochaine fois,
         // l’imprimante est revérifiée (MAC ou sonde sans clé) avant que la clé reparte, sans attendre la fin de la minute
         if !(200..300).contains(&code) {
-            *verrou(&VERIFIEE) = None;
+            memoire(&self.id, |m| m.verifiee = None);
         }
         match code {
             401 => Err(tr!(
@@ -91,7 +100,7 @@ impl Imprimante {
     pub fn lire(&self, chemin: &str) -> Result<Value, String> {
         match self.requete("GET", chemin, &[], (), COURT)? {
             (200, corps) => serde_json::from_str(&corps).map_err(|_| {
-                *verrou(&VERIFIEE) = None; // un corps qui n'est pas celui de PrusaLink : revérifiée, elle aussi
+                memoire(&self.id, |m| m.verifiee = None); // un corps qui n'est pas celui de PrusaLink : revérifiée, elle aussi
                 tr!("Réponse illisible : est-ce bien une imprimante Prusa à cette adresse ?", "Unreadable answer: is there really a Prusa printer at this address?")
             }),
             (code, _) => Err(tr!("L’imprimante a répondu {code} à {chemin}.", "The printer answered {code} to {chemin}.")),
@@ -109,25 +118,25 @@ impl Imprimante {
     }
 }
 
-fn chemin_config(app: &AppHandle) -> Result<PathBuf, String> {
-    Ok(app.path().app_config_dir().map_err(|e| e.to_string())?.join("imprimante.json"))
-}
-
-fn lire_config(chemin: &Path) -> Value {
+pub(crate) fn lire_config(chemin: &Path) -> Value {
     fs::read_to_string(chemin).ok().and_then(|t| serde_json::from_str(&t).ok()).unwrap_or_else(|| json!({}))
 }
 
-fn ecrire_config(chemin: &Path, valeur: &Value) -> Result<(), String> {
+pub(crate) fn ecrire_config(chemin: &Path, valeur: &Value) -> Result<(), String> {
     let ecrire = || -> std::io::Result<()> {
         fs::create_dir_all(chemin.parent().unwrap_or(Path::new(".")))?;
-        let mut f = fs::File::create(chemin)?;
+        // à côté, puis à la place : une coupure ne laisse jamais un fichier à moitié écrit
+        let provisoire = chemin.with_extension("json.tmp");
+        let mut f = fs::File::create(&provisoire)?;
         #[cfg(unix)]
         {
             // si la clé doit y rester (trousseau absent) : lisible par ce seul compte
             use std::os::unix::fs::PermissionsExt;
             f.set_permissions(fs::Permissions::from_mode(0o600))?;
         }
-        f.write_all(valeur.to_string().as_bytes())
+        f.write_all(valeur.to_string().as_bytes())?;
+        drop(f);
+        fs::rename(&provisoire, chemin)
     };
     ecrire().map_err(|e| tr!("Configuration impossible à enregistrer : {e}", "Could not save the settings: {e}"))
 }
@@ -137,7 +146,7 @@ fn ecrire_config(chemin: &Path, valeur: &Value) -> Result<(), String> {
 /// pour keyring : la clé reste dans imprimante.json (0600), dans le dossier privé de l’application, que les autres
 /// applications ne peuvent pas lire.
 #[cfg(not(test))]
-mod coffre {
+pub(crate) mod coffre {
     const SERVICE: &str = "fr.onedrop3d.printforge";
     fn entree(adresse: &str) -> keyring::Result<keyring::Entry> {
         keyring::Entry::new(SERVICE, &format!("PrusaLink {adresse}"))
@@ -155,7 +164,7 @@ mod coffre {
     }
 }
 #[cfg(test)]
-mod coffre {
+pub(crate) mod coffre {
     use std::cell::{Cell, RefCell};
     use std::collections::HashMap;
     thread_local! {
@@ -179,7 +188,7 @@ mod coffre {
 }
 
 /// Le compte du trousseau d’une configuration : sa MAC, sinon son adresse.
-fn compte(c: &Value) -> String {
+pub(crate) fn compte(c: &Value) -> String {
     c["mac"].as_str().or(c["adresse"].as_str()).unwrap_or("").to_string()
 }
 
@@ -228,38 +237,57 @@ fn cle_gardee(avant: &str, cle: &str, adresse: &str) -> Result<String, String> {
     }
 }
 
-/// L’imprimante enregistrée, gardée en mémoire : le trousseau n’est lu qu’une fois, pas à chaque relève de l’état.
-static ENREGISTREE: Mutex<Option<(String, String)>> = Mutex::new(None);
-fn verrou<T>(m: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
+/// Ce qui est gardé en mémoire pour chaque imprimante du parc.
+#[derive(Default)]
+pub(crate) struct Memoire {
+    /// son adresse et sa clé : le trousseau n’est lu qu’une fois, pas à chaque relève de l’état
+    enregistree: Option<(String, String)>,
+    /// l’adresse vérifiée, et quand (vidée quand elle ne répond plus). Revérifiée au bout d’une minute : un autre appareil
+    /// qui prendrait l’adresse n’aurait la clé qu’au plus pendant ce temps (une sonde sans clé par minute)
+    verifiee: Option<(String, Instant)>,
+    /// une recherche automatique a déjà échoué : la suivante attend « Chercher encore » (pas de balayage toutes les 4 s)
+    cherchee: bool,
+    identifiee: bool,
+}
+static MEMOIRES: Mutex<Option<HashMap<String, Memoire>>> = Mutex::new(None);
+pub(crate) fn verrou<T>(m: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
     m.lock().unwrap_or_else(|p| p.into_inner())
 }
-fn enregistree(app: &AppHandle) -> (String, String) {
-    let mut e = verrou(&ENREGISTREE);
-    if e.is_none() {
-        *e = Some(chemin_config(app).map(|c| lire_enregistree(&c)).unwrap_or_default());
-    }
-    e.clone().unwrap_or_default()
+fn memoire<T>(id: &str, f: impl FnOnce(&mut Memoire) -> T) -> T {
+    f(verrou(&MEMOIRES).get_or_insert_default().entry(id.to_string()).or_default())
+}
+/// Une imprimante retirée du parc, ou dont le fichier a changé : relue au prochain appel.
+pub(crate) fn oublier(id: &str) {
+    memoire(id, |m| *m = Memoire::default());
+}
+fn enregistree(app: &AppHandle, id: &str) -> (String, String) {
+    memoire(id, |m| m.enregistree.get_or_insert_with(|| parc::chemin_config(app, id).map(|c| lire_enregistree(&c)).unwrap_or_default()).clone())
 }
 
 /// Ce que la page peut savoir de la configuration : jamais le mot de passe lui-même.
 #[tauri::command(async)]
-pub fn imprimante_config(app: AppHandle) -> Value {
-    let (adresse, cle) = enregistree(&app);
-    json!({ "adresse": adresse, "motDePasse": !cle.is_empty() })
+pub fn imprimante_config(app: AppHandle, id: Option<String>) -> Result<Value, String> {
+    let (adresse, cle) = enregistree(&app, &parc::laquelle(&app, id)?);
+    Ok(json!({ "adresse": adresse, "motDePasse": !cle.is_empty() }))
 }
 
 /// Enregistre l’adresse et le mot de passe, une fois que l’imprimante a répondu avec (sa version).
 #[tauri::command(async)]
-pub fn imprimante_enregistrer(app: AppHandle, adresse: String, mot_de_passe: String) -> Result<Value, String> {
-    let (v, adresse, cle) = relier(&chemin_config(&app)?, &adresse, &mot_de_passe)?;
-    *verrou(&ENREGISTREE) = Some((adresse, cle));
-    Ok(v)
+pub fn imprimante_enregistrer(app: AppHandle, adresse: String, mot_de_passe: String, id: Option<String>) -> Result<Value, String> {
+    let id = parc::laquelle(&app, id)?;
+    let dossier = parc::dossier(&app)?;
+    let r = relier(&id, &parc::fichier(&dossier, &id)?, &adresse, &mot_de_passe, &|c| parc::double(&dossier, &id, c));
+    if r.is_ok() {
+        memoire(&id, |m| (m.enregistree, m.cherchee, m.identifiee) = (None, false, false));
+    }
+    r.map(|(v, ..)| v)
 }
 
 /// « Enregistrer et tester » : la clé (saisie, échangée contre le code à 6 chiffres, ou gardée) est essayée d’abord ; la
 /// configuration n’est écrite qu’après une bonne réponse, et une clé gardée ne repart qu’après la vérification de
-/// reliee (imprimante_sure). Rend la version, l’adresse et la clé.
-fn relier(chemin: &Path, adresse: &str, mot_de_passe: &str) -> Result<(Value, String, String), String> {
+/// reliee (imprimante_sure). `double` : le nom de l’imprimante du parc qui est déjà celle-là. Rend la version, l’adresse et
+/// la clé.
+fn relier(id: &str, chemin: &Path, adresse: &str, mot_de_passe: &str, double: &dyn Fn(&Value) -> Option<String>) -> Result<(Value, String, String), String> {
     let saisie = adresse.trim().trim_start_matches("http://").trim_start_matches("https://");
     let adresse = saisie.split('/').next().unwrap_or("");
     if adresse.is_empty() || !adresse.chars().all(|c| c.is_ascii_alphanumeric() || ".-:[]".contains(c)) {
@@ -288,14 +316,18 @@ fn relier(chemin: &Path, adresse: &str, mot_de_passe: &str) -> Result<(Value, St
         saisi.clone()
     };
     // l'essai d'abord : rien n'est écrit si l'imprimante ne répond pas, ou refuse la clé
-    let imprimante = Imprimante { adresse: adresse.to_string(), cle: mot_de_passe.clone() };
+    let imprimante = Imprimante { id: id.into(), adresse: adresse.to_string(), cle: mot_de_passe.clone() };
     let v = version(&imprimante)?;
+    // deux fiches pour une même imprimante partageraient une clé : retirer l'une couperait l'autre
+    if let Some(nom) = double(&json!({ "adresse": adresse, "mac": mac_de(adresse) })) {
+        return Err(tr!("Cette imprimante est déjà dans votre liste : « {nom} ».", "This printer is already in your list: “{nom}”."));
+    }
     // la même imprimante, vérifiée (clé gardée) : sa MAC et son numéro de série restent ; une clé saisie : peut-être une
     // autre imprimante, son identité est relue (identifier)
     let nouvelle = if saisi.is_empty() { json!({ "adresse": adresse, "mac": c["mac"], "serie": c["serie"] }) } else { json!({ "adresse": adresse }) };
     enregistrer(chemin, &compte(&c), nouvelle, &mot_de_passe)?;
     identifier(chemin, &imprimante);
-    verifier(adresse);
+    verifier(id, adresse);
     Ok((v, adresse.to_string(), mot_de_passe))
 }
 
@@ -312,12 +344,12 @@ fn version(imprimante: &Imprimante) -> Result<Value, String> {
 /// La version (nom, firmware, modèle) et l’état (températures, impression) de l’imprimante, tels que PrusaLink les donne,
 /// et son adresse (la page dit « retrouvée » quand elle a changé).
 #[tauri::command(async)]
-pub fn imprimante_etat(app: AppHandle) -> Result<Value, String> {
-    let imprimante = Imprimante::reliee(&app)?;
+pub fn imprimante_etat(app: AppHandle, id: Option<String>) -> Result<Value, String> {
+    let imprimante = Imprimante::reliee_a(&app, id)?;
     let etat = json!({ "version": version(&imprimante)?, "statut": imprimante.lire("/api/v1/status")?, "adresse": imprimante.adresse });
     // une imprimante reliée avant le §12 : son identité est prise une fois, à la première réponse
-    if !IDENTIFIEE.swap(true, Ordering::Relaxed) {
-        let chemin = chemin_config(&app)?;
+    if !memoire(&imprimante.id, |m| std::mem::replace(&mut m.identifiee, true)) {
+        let chemin = parc::chemin_config(&app, &imprimante.id)?;
         if lire_config(&chemin)["mac"].is_null() {
             identifier(&chemin, &imprimante);
         }
@@ -326,32 +358,27 @@ pub fn imprimante_etat(app: AppHandle) -> Result<Value, String> {
 }
 
 /* ---------- L’adresse a changé : l’imprimante retrouvée par son identité (plan §12) ---------- */
-/// L’adresse dont la MAC a été vérifiée, et quand (vidée quand elle ne répond plus). Revérifiée au bout d’une minute :
-/// un autre appareil qui prendrait l’adresse n’aurait la clé qu’au plus pendant ce temps (une sonde sans clé par minute).
-static VERIFIEE: Mutex<Option<(String, Instant)>> = Mutex::new(None);
-fn verifiee(adresse: &str) -> bool {
-    verrou(&VERIFIEE).as_ref().is_some_and(|(a, quand)| a == adresse && quand.elapsed() < Duration::from_secs(60))
+fn verifiee(id: &str, adresse: &str) -> bool {
+    memoire(id, |m| m.verifiee.as_ref().is_some_and(|(a, quand)| a == adresse && quand.elapsed() < Duration::from_secs(60)))
 }
-fn verifier(adresse: &str) {
-    *verrou(&VERIFIEE) = Some((adresse.to_string(), Instant::now()));
+fn verifier(id: &str, adresse: &str) {
+    memoire(id, |m| m.verifiee = Some((adresse.to_string(), Instant::now())));
 }
-/// Une recherche automatique a déjà échoué : la suivante attend « Chercher encore » (pas de balayage toutes les 4 s).
-static CHERCHEE: AtomicBool = AtomicBool::new(false);
-static IDENTIFIEE: AtomicBool = AtomicBool::new(false);
+/// Une seule recherche à la fois sur le réseau, pour toutes les imprimantes.
 static RECHERCHE: Mutex<()> = Mutex::new(());
 
 /// Garde la MAC et le numéro de série de l’imprimante qui vient de répondre, et range sa clé sous sa MAC. Pas de MAC
 /// lisible (autre sous-réseau, système qui refuse) : rien ne change, la clé reste liée à l’adresse.
 fn identifier(chemin: &Path, imprimante: &Imprimante) {
     let Some(mac) = mac_de(&imprimante.adresse) else { return };
-    let serie = serie(&imprimante.adresse, &imprimante.cle).ok().flatten();
+    let serie = serie(&imprimante.id, &imprimante.adresse, &imprimante.cle).ok().flatten();
     let avant = compte(&lire_config(chemin));
     let _ = enregistrer(chemin, &avant, json!({ "adresse": imprimante.adresse, "mac": mac, "serie": serie }), &imprimante.cle);
 }
 
 /// Le numéro de série de l’imprimante (/api/v1/info) ; None si son firmware ne le donne pas.
-fn serie(adresse: &str, cle: &str) -> Result<Option<String>, String> {
-    let imprimante = Imprimante { adresse: adresse.into(), cle: cle.into() };
+fn serie(id: &str, adresse: &str, cle: &str) -> Result<Option<String>, String> {
+    let imprimante = Imprimante { id: id.into(), adresse: adresse.into(), cle: cle.into() };
     Ok(match imprimante.requete("GET", "/api/v1/info", &[], (), COURT)? {
         (200, corps) => serde_json::from_str::<Value>(&corps).ok().and_then(|v| v["serial"].as_str().map(str::to_string)).filter(|s| !s.is_empty()),
         _ => None,
@@ -406,20 +433,20 @@ fn meme_imprimante(adresse: &str, mac: &str) -> bool {
 
 /// « Chercher encore » : la recherche, demandée par l’utilisateur.
 #[tauri::command(async)]
-pub fn imprimante_retrouver(app: AppHandle) -> Result<Value, String> {
-    Ok(json!({ "adresse": retrouver(&app, true)? }))
+pub fn imprimante_retrouver(app: AppHandle, id: Option<String>) -> Result<Value, String> {
+    Ok(json!({ "adresse": retrouver(&app, &parc::laquelle(&app, id)?, true)? }))
 }
 
 /// Cherche l’imprimante enregistrée sur le réseau (Bonjour et balayage, comme « Chercher sur le réseau »), une seule fois
 /// d’elle-même tant qu’elle reste perdue ; `force` : demandé par l’utilisateur.
-fn retrouver(app: &AppHandle, force: bool) -> Result<String, String> {
-    let chemin = chemin_config(app)?;
+fn retrouver(app: &AppHandle, id: &str, force: bool) -> Result<String, String> {
+    let chemin = parc::chemin_config(app, id)?;
     let _une_seule = if force {
         verrou(&RECHERCHE)
     } else {
         RECHERCHE.try_lock().map_err(|_| tr!("Recherche de l’imprimante sur le réseau…", "Searching the network for the printer…"))?
     };
-    if !force && CHERCHEE.load(Ordering::Relaxed) {
+    if !force && memoire(id, |m| m.cherchee) {
         return Err(perdue(lire_config(&chemin)["adresse"].as_str().unwrap_or("")));
     }
     let ordinateur = adresses_locales();
@@ -427,11 +454,10 @@ fn retrouver(app: &AppHandle, force: bool) -> Result<String, String> {
     let mut candidats: Vec<String> = chercher_bonjour().iter().filter_map(|t| t["adresse"].as_str().map(str::to_string)).collect();
     candidats.extend(voisins.join().unwrap_or_default());
     candidats.dedup();
-    let r = retrouver_parmi(&chemin, &candidats, &mac_de);
-    CHERCHEE.store(r.is_err(), Ordering::Relaxed);
-    *verrou(&ENREGISTREE) = Some(lire_enregistree(&chemin));
+    let r = retrouver_parmi(id, &chemin, &candidats, &mac_de);
+    memoire(id, |m| (m.cherchee, m.enregistree) = (r.is_err(), Some(lire_enregistree(&chemin))));
     if let Ok(adresse) = &r {
-        verifier(adresse);
+        verifier(id, adresse);
     }
     r
 }
@@ -445,7 +471,7 @@ fn perdue(adresse: &str) -> String {
 
 /// Parmi les imprimantes trouvées, celle dont la MAC est la MAC gardée : sa nouvelle adresse est gardée avec la clé, après
 /// avoir vérifié son numéro de série. La clé ne part qu’à cette adresse-là. Un autre numéro de série : tout est oublié.
-fn retrouver_parmi(chemin: &Path, candidats: &[String], mac_de: &dyn Fn(&str) -> Option<String>) -> Result<String, String> {
+fn retrouver_parmi(id: &str, chemin: &Path, candidats: &[String], mac_de: &dyn Fn(&str) -> Option<String>) -> Result<String, String> {
     let c = lire_config(chemin);
     let (adresse, cle) = lire_enregistree(chemin);
     let code = || tr!("Saisissez le code à 6 chiffres affiché par l’imprimante, ou son mot de passe PrusaLink.", "Enter the 6-digit code shown by the printer, or its PrusaLink password.");
@@ -460,7 +486,7 @@ fn retrouver_parmi(chemin: &Path, candidats: &[String], mac_de: &dyn Fn(&str) ->
             ),
         });
     };
-    match (c["serie"].as_str(), serie(nouvelle, &cle)?) {
+    match (c["serie"].as_str(), serie(id, nouvelle, &cle)?) {
         (Some(gardee), Some(lue)) if gardee != lue => {
             coffre::effacer(&compte(&c));
             ecrire_config(chemin, &json!({ "adresse": adresse }))?;
@@ -668,13 +694,13 @@ pub fn refus(code: u16, corps: &str) -> String {
 
 /// Envoie un G-code tranché sur la clé de l’imprimante, qui l’imprime aussitôt.
 #[tauri::command(async)]
-pub fn envoyer_fichier(app: AppHandle, chemin: String) -> Result<Value, String> {
+pub fn envoyer_fichier(app: AppHandle, chemin: String, id: Option<String>) -> Result<Value, String> {
     let chemin = Path::new(&chemin);
     let extension = chemin.extension().and_then(|e| e.to_str()).unwrap_or("").to_ascii_lowercase();
     if extension != "gcode" && extension != "bgcode" {
         return Err(tr!("Choisissez un fichier .gcode ou .bgcode.", "Choose a .gcode or .bgcode file."));
     }
-    let imprimante = Imprimante::reliee(&app)?;
+    let imprimante = Imprimante::reliee_a(&app, id)?;
     let fichier = fs::File::open(chemin).map_err(|e| tr!("Fichier illisible : {e}", "Unreadable file: {e}"))?;
     let taille = fichier.metadata().map_err(|e| tr!("Fichier illisible : {e}", "Unreadable file: {e}"))?.len();
     let nom = nom_sur(&chemin.file_stem().unwrap_or_default().to_string_lossy(), &extension);
@@ -683,11 +709,11 @@ pub fn envoyer_fichier(app: AppHandle, chemin: String) -> Result<Value, String> 
 
 /// Lance l’impression (ou la musique) d’un fichier déjà sur la clé de l’imprimante.
 #[tauri::command(async)]
-pub fn imprimer(app: AppHandle, nom: String) -> Result<(), String> {
+pub fn imprimer(app: AppHandle, nom: String, id: Option<String>) -> Result<(), String> {
     if nom.is_empty() || !nom.chars().all(|c| c.is_ascii_alphanumeric() || "-_.".contains(c)) {
         return Err(tr!("Nom de fichier invalide.", "Invalid file name."));
     }
-    match Imprimante::reliee(&app)?.requete("POST", &format!("{USB}{nom}"), &[], &b""[..], COURT)?.0 {
+    match Imprimante::reliee_a(&app, id)?.requete("POST", &format!("{USB}{nom}"), &[], &b""[..], COURT)?.0 {
         200 | 204 => Ok(()),
         409 => Err(tr!(
             "L’imprimante ne peut toujours pas le lancer : une impression est en cours, ou elle attend une action sur son écran.",
@@ -868,7 +894,7 @@ mod tests {
         }
     }
 
-    /// Les essais qui touchent la vérification (VERIFIEE, une seule place pour tout le programme) passent l'un après l'autre.
+    /// Les essais qui touchent la vérification (gardée en mémoire pour tout le programme) passent l'un après l'autre.
     static SEUL: std::sync::Mutex<()> = std::sync::Mutex::new(());
 
     #[test]
@@ -880,10 +906,11 @@ mod tests {
             "HTTP/1.1 200 OK\r\nContent-Length: 4\r\nConnection: close\r\n\r\nnope",
         ] {
             let (adresse, _) = fausse_imprimante(reponse);
-            super::verifier(&adresse);
-            assert!(super::verifiee(&adresse));
-            assert!(super::Imprimante { adresse: adresse.clone(), cle: "cle42".into() }.lire("/api/version").is_err());
-            assert!(!super::verifiee(&adresse), "{reponse}");
+            super::verifier("t", &adresse);
+            assert!(super::verifiee("t", &adresse));
+            assert!(!super::verifiee("autre", &adresse), "la vérification d'une imprimante ne vaut pas pour une autre");
+            assert!(super::Imprimante { id: "t".into(), adresse: adresse.clone(), cle: "cle42".into() }.lire("/api/version").is_err());
+            assert!(!super::verifiee("t", &adresse), "{reponse}");
         }
     }
 
@@ -900,29 +927,34 @@ mod tests {
         let (autre, fil) = faux_appareil(|_| http("200 OK", "{}"), 3);
         enregistrer(&chemin, "", json!({ "adresse": autre }), "cle42").unwrap();
         let avant = std::fs::read_to_string(&chemin).unwrap();
-        assert!(relier(&chemin, &autre, "").unwrap_err().contains("ne répond pas"));
+        assert!(relier("e", &chemin, &autre, "", &|_| None).unwrap_err().contains("ne répond pas"));
         let tetes = fil.join().unwrap();
         assert!(tetes.len() == 1 && sans_cle(&tetes), "{tetes:?}");
         assert_eq!(std::fs::read_to_string(&chemin).unwrap(), avant, "rien d'écrit");
         // avec une MAC gardée qui n'est pas celle de l'appareil : la sonde seule, la MAC jamais effacée
         let (imitateur, fil) = faux_appareil(prusalink, 3);
         enregistrer(&chemin, "", json!({ "adresse": imitateur, "mac": "00:e0:4c:68:01:02" }), "cle42").unwrap();
-        assert!(relier(&chemin, &imitateur, "").unwrap_err().contains("ne répond pas"));
+        assert!(relier("e", &chemin, &imitateur, "", &|_| None).unwrap_err().contains("ne répond pas"));
         assert!(sans_cle(&fil.join().unwrap()));
         assert_eq!(lire_config(&chemin)["mac"], "00:e0:4c:68:01:02");
         // une clé saisie que l'appareil refuse : rien d'écrit non plus
         let (refus, _) = faux_appareil(prusalink, 3);
         let avant = std::fs::read_to_string(&chemin).unwrap();
-        assert!(relier(&chemin, &refus, "mauvaise").unwrap_err().contains("Mot de passe refusé"));
+        assert!(relier("e", &chemin, &refus, "mauvaise", &|_| None).unwrap_err().contains("Mot de passe refusé"));
         assert_eq!(std::fs::read_to_string(&chemin).unwrap(), avant);
         // sans MAC, la vraie imprimante (PrusaLink) : sondée sans la clé, puis essayée avec ; enregistrée ensuite
         let (imprimante, fil) = faux_appareil(prusalink, 3);
         enregistrer(&chemin, "", json!({ "adresse": imprimante }), "cle42").unwrap();
-        let (v, adresse, cle) = relier(&chemin, &imprimante, "").unwrap();
+        let (v, adresse, cle) = relier("e", &chemin, &imprimante, "", &|_| None).unwrap();
         assert_eq!((v["hostname"].as_str(), adresse.as_str(), cle.as_str()), (Some("coreone"), imprimante.as_str(), "cle42"));
         let tetes = fil.join().unwrap();
         assert!(tetes.len() == 2 && sans_cle(&tetes[..1]) && tetes[1].to_ascii_lowercase().contains("x-api-key: cle42"), "{tetes:?}");
         assert_eq!(lire_enregistree(&chemin), (imprimante.clone(), "cle42".into()));
+        // déjà dans la liste sous un autre nom : rien n'est écrit
+        let avant = std::fs::read_to_string(&chemin).unwrap();
+        let (meme, _) = faux_appareil(prusalink, 3);
+        assert!(relier("f", &chemin, &meme, "cle42", &|_| Some("Atelier".into())).unwrap_err().contains("« Atelier »"));
+        assert_eq!(std::fs::read_to_string(&chemin).unwrap(), avant);
         std::fs::remove_dir_all(&dossier).unwrap();
     }
 
@@ -997,7 +1029,7 @@ mod tests {
         relier();
         let (nouvelle, fil) = super::tests::fausse_imprimante(info("CZPX1234"));
         let macs = |a: &str| if a == nouvelle { Some(mac.to_string()) } else { autre_mac(a) };
-        assert_eq!(retrouver_parmi(&chemin, &["10.20.20.9".into(), nouvelle.clone()], &macs).unwrap(), nouvelle);
+        assert_eq!(retrouver_parmi("r", &chemin, &["10.20.20.9".into(), nouvelle.clone()], &macs).unwrap(), nouvelle);
         assert_eq!(fil.join().unwrap(), "GET /api/v1/info HTTP/1.1");
         assert_eq!(lire_enregistree(&chemin), (nouvelle.clone(), "cle42".into()));
         assert_eq!(lire_config(&chemin)["mac"], mac);
@@ -1008,7 +1040,7 @@ mod tests {
         ecoute.set_nonblocking(true).unwrap();
         let intrus = ecoute.local_addr().unwrap().to_string();
         for lecture in [&autre_mac as &dyn Fn(&str) -> Option<String>, &|_: &str| None] {
-            let e = retrouver_parmi(&chemin, &[intrus.clone()], lecture).unwrap_err();
+            let e = retrouver_parmi("r", &chemin, &[intrus.clone()], lecture).unwrap_err();
             assert!(e.contains(&intrus) && e.contains("pas celle enregistrée") && e.contains("code à 6 chiffres"), "{e}");
         }
         assert!(ecoute.accept().is_err(), "rien n'a été envoyé à l'autre appareil");
@@ -1017,7 +1049,7 @@ mod tests {
         // même MAC, mais un autre numéro de série : tout est oublié, le code est redemandé
         let (nouvelle, _) = super::tests::fausse_imprimante(info("AUTRE"));
         let macs = |a: &str| (a == nouvelle).then(|| mac.to_string());
-        let e = retrouver_parmi(&chemin, &[nouvelle.clone()], &macs).unwrap_err();
+        let e = retrouver_parmi("r", &chemin, &[nouvelle.clone()], &macs).unwrap_err();
         assert!(e.contains("autre numéro de série") && e.contains("code à 6 chiffres"), "{e}");
         assert_eq!(coffre::lire(mac), None);
         assert_eq!(lire_enregistree(&chemin), ("10.20.20.50".into(), String::new()));
@@ -1025,13 +1057,13 @@ mod tests {
 
         // rien trouvé : un message clair, qui dit « Chercher encore »
         relier();
-        let e = retrouver_parmi(&chemin, &[], &autre_mac).unwrap_err();
+        let e = retrouver_parmi("r", &chemin, &[], &autre_mac).unwrap_err();
         assert!(e.contains("ne répond plus à 10.20.20.50") && e.contains("« Chercher encore »"), "{e}");
 
         // enregistrée sans MAC (avant le §12, ou MAC illisible) : comme avant, le code est redemandé
         enregistrer(&chemin, mac, json!({ "adresse": "10.20.20.50" }), "cle42").unwrap();
         assert_eq!(coffre::lire("10.20.20.50").as_deref(), Some("cle42"));
-        assert!(retrouver_parmi(&chemin, &[intrus], &|_: &str| Some(mac.into())).unwrap_err().contains("code à 6 chiffres"));
+        assert!(retrouver_parmi("r", &chemin, &[intrus], &|_: &str| Some(mac.into())).unwrap_err().contains("code à 6 chiffres"));
         std::fs::remove_dir_all(&dossier).unwrap();
     }
 

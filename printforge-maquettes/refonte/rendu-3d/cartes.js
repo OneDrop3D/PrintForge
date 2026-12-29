@@ -1,0 +1,52 @@
+// Cartes xBuddy et xBuddy Extension redessinées d'après les photos de Théophile. Coordonnées en pixels de la photo, 7,21 px/mm.
+export function cartes(T,mat){
+const cadre=(o,[ux,uz],[vx,vz],x,y,z)=>{o.applyMatrix4(new T.Matrix4().makeBasis(new T.Vector3(ux,0,uz),new T.Vector3(-vx,0,-vz),new T.Vector3(0,1,0)).setPosition(x,y,z));return o};
+const noir=mat('#2b2d32',{roughness:.5}),nuit=mat('#050506'),creme=mat('#ebe3cc',{roughness:.6}),fond=mat('#b3a988'),alu=mat('#cfd3d8',{metalness:.6,roughness:.35}),or=mat('#c9a24a',{metalness:.5}),brun=mat('#a98f63'),gris=mat('#7b7d80'),rouge=mat('#d8502c'),etain=mat('#b9bcc0',{metalness:.7,roughness:.4});
+const atelier=(o,K,X0,Y0)=>{const U=p=>(p-X0)/K,W=q=>-(q-Y0)/K;const add=(g,x,y,z,m)=>{const e=new T.Mesh(g,m);e.position.set(x,y,z);e.castShadow=e.receiveShadow=true;o.add(e);return e};
+const bx=(p,q,l,h,e,m,z=0)=>add(new T.BoxGeometry(l/K,h/K,e),U(p),W(q),z+e/2,m),cy=(p,q,r,e,m,z=0)=>{const c=add(new T.CylinderGeometry(r/K,r/K,e,32),U(p),W(q),z+e/2,m);c.rotation.x=Math.PI/2;return c};
+// prise blanche : quatre parois, un fond, des broches
+const prise=(p,q,l,h,e,nx,ny,m=creme,f=fond)=>{const t=7;bx(p,q-h/2+t/2,l,t,e,m);bx(p,q+h/2-t/2,l,t,e,m);bx(p-l/2+t/2,q,t,h,e,m);bx(p+l/2-t/2,q,t,h,e,m);bx(p,q,l-t,h-t,1.4,f);for(let i=0;i<nx;i++)for(let j=0;j<ny;j++)bx(p-(l-2*t)*(.5-(i+.5)/nx),q-(h-2*t)*(.5-(j+.5)/ny),3.4,3.4,e-1.2,etain)};
+const condo=(p,q,r=24)=>{bx(p,q,2*r+4,2*r+4,1,noir);cy(p,q,r,7.6,alu,1);const c=add(new T.CylinderGeometry(r/K*.99,r/K*.99,.06,24,1,false,Math.PI*.15,Math.PI*.7),U(p),W(q),8.63,noir);c.rotation.x=Math.PI/2};
+const puce=(p,q,l,h,n=0)=>{bx(p,q,l,h,1.5,noir);if(n)for(let i=0;i<n;i++)for(const s of[-1,1]){bx(p-l*(.5-(i+.5)/n),q+s*(h/2+4),l/n*.45,8,.35,etain);if(l>100)bx(p+s*(l/2+4),q-h*(.5-(i+.5)/n),8,h/n*.45,.35,etain)}};
+const vis=(p,q)=>{cy(p,q,19,.12,or);cy(p,q,14,2.2,alu);cy(p,q,7,.05,nuit,2.2)};return {bx,cy,prise,condo,puce,vis,add,U,W}};
+const plaque=(o,l,h,dessin,trous)=>{const E=16,c=document.createElement('canvas');c.width=l*E;c.height=h*E;const k=c.getContext('2d');k.scale(E,E);k.fillStyle='#17181c';k.fillRect(0,0,l,h);dessin(k);const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;const cote=mat('#101113'),b=new T.Mesh(new T.BoxGeometry(l,h,1.6),[cote,cote,cote,cote,mat('#fff',{map:t,roughness:.6}),cote]);b.position.set(l/2,-h/2,-.8);b.castShadow=b.receiveShadow=true;o.add(b)};
+const ecrire=(k,K,X0,Y0)=>(t,p,q,h,r=0,c='#d9dce0',al='center')=>{k.save();k.translate((p-X0)/K,(q-Y0)/K);k.rotate(r);k.font=`700 ${h/K}px Atk`;k.fillStyle=c;k.textAlign=al;k.textBaseline='middle';k.fillText(t,0,0);k.restore()};
+const code=(k,x,y,s,g)=>{k.fillStyle='#e8eaec';k.fillRect(x-.3,y-.3,s+.6,s+.6);k.fillStyle='#17181c';const n=18,p=s/n;let q=g;for(let i=0;i<n;i++)for(let j=0;j<n;j++){q=(q*16807)%2147483647;if(i===0||j===n-1||(q&1))k.fillRect(x+i*p,y+j*p,p,p)}};
+const semis=(A,n,g,zone,interdit)=>{let s=g;const al=()=>(s=(s*16807)%2147483647)/2147483647;for(let i=0;i<n;i++){const p=zone[0]+al()*(zone[2]-zone[0]),q=zone[1]+al()*(zone[3]-zone[1]);if(interdit.some(([a,b,c,d])=>p>a&&p<c&&q>b&&q<d))continue;const v=al()>.5;A.bx(p,q,v?11:6,v?6:11,.6,al()>.35?brun:noir)}};
+function xbuddy(){const o=new T.Group(),K=7.21,X0=425,Y0=55,A=atelier(o,K,X0,Y0),{bx,cy,prise,condo,puce,vis}=A;
+plaque(o,90.4,140.8,k=>{k.strokeStyle='#23252b';k.lineWidth=.16;const l=(...P)=>{k.beginPath();P.forEach(([p,q],i)=>k[i?'lineTo':'moveTo']((p-X0)/K,(q-Y0)/K));k.stroke()};for(let i=0;i<22;i++)l([740+i*5,520],[790+i*5,560+i*4],[790+i*5,760+i*5]);for(let i=0;i<16;i++){l([480+i*5,640],[480+i*5,730+i*5],[560+i*6,820+i*4]);l([600+i*6,390],[600+i*6,330-i*3],[720+i*8,240-i*4])}for(let i=0;i<14;i++)l([940+i*4,300],[940+i*4,440],[960+i*4,620]);
+const W=ecrire(k,K,X0,Y0);for(const [t,p] of[['X',486],['Y',578],['ZL',672],['ZR',736]])W(t,p,171,17);W('RES',441,287,12);W('A_TEMP',466,428,10);W('USB',489,470,12,Math.PI/2);W('I2C',437,597,11,Math.PI/2);W('DFU BOOT',625,334,10);W('xBuddy',782,440,38,Math.PI/2);W('HEATBED',688,698,17);W('−OUT+',688,717,17);W('BED TEMP',811,772,12,Math.PI/2);W('NEXTRUDER',971,697,12,Math.PI/2);W('xLCD',1004,530,11,Math.PI/2);W('ACCEL',998,878,11,Math.PI/2);W('MMU',826,150,11,Math.PI/2);W('+HEATBED IN−',745,957,16);W('+POWER IN−',912,957,16);W('PWR PAN.',1029,991,12);W('LAN',472,928,11);W('NFC',545,756,11,Math.PI/2);W('BAT',1060,130,11,Math.PI/2);W('10A',793,919,11);W('5A',795,806,11);W('5A',952,919,11);code(k,(549-X0)/K,(578-Y0)/K,58/K,77);k.fillStyle='#d9dce0';k.beginPath();k.moveTo((1050-X0)/K,(243-Y0)/K);k.lineTo((1066-X0)/K,(243-Y0)/K);k.lineTo((1058-X0)/K,(256-Y0)/K);k.fill()});
+for(const [p,q] of[[460,90],[1038,88],[1038,545],[461,626],[633,1027],[1038,1027]])vis(p,q);for(const p of[778,908]){cy(p,268,19,.1,or);cy(p,268,12,.14,nuit)}
+for(const p of[530,616,704,789])prise(p,93,74,56,8,4,1);prise(886,103,96,72,9,6,2);
+for(let i=0;i<4;i++)for(let j=0;j<7;j++)bx(502+i*86+j*9.5,145,6,13,.6,brun);
+bx(1032,187,86,60,.8,alu);cy(1040,187,34,3.6,alu,.4);bx(1020,187,30,46,.5,etain,4);
+prise(1040,386,40,255,9,2,13,rouge,mat('#7d2712'));
+bx(438,318,26,54,3,alu);bx(424,318,14,22,2,noir,.6);prise(466,391,45,50,7,2,1);bx(447,466,54,60,3.2,alu);bx(421,466,3,44,2,noir,.6);prise(466,560,46,78,7,1,4);
+bx(430,686,60,76,8,noir);for(let i=0;i<4;i++)bx(487,658+i*19,54,6,1,etain);cy(524,755,6,1.5,or);
+puce(667,474,134,154,26);for(const [p,q] of[[505,221],[608,221],[706,221],[913,512],[637,674],[490,834]])puce(p,q,38,38);puce(549,377,38,44,4);for(const [p,q] of[[928,315],[928,384],[909,612],[836,192],[790,192],[868,385],[617,890],[853,737]])puce(p,q,36,30,4);
+for(const p of[615,634])cy(p,355,6,.3,or);for(const [p,q] of[[500,297],[603,297],[706,297],[867,446],[785,662],[956,823],[687,893]])condo(p,q);bx(654,616,44,50,4,gris);
+for(const q of[620,667])for(let i=0;i<4;i++)bx(690+i*18,q,13,26,1.6,brun);for(const [p,q] of[[945,195],[899,795]]){bx(p,q,46,48,2.3,noir);bx(p,q+34,44,12,1.2,etain)}bx(549,672,40,30,1.6,noir);bx(541,834,20,38,1.4,alu);
+for(let i=0;i<6;i++)for(const q of[256,281])bx(818+i*10,q,6,18,.3,etain);for(let i=0;i<5;i++)for(const p of[755,781])bx(p,330+i*10,16,6,.3,etain);
+for(const [p,q,h] of[[660,790,90],[752,1014,96],[912,1014,96]]){bx(p,q,158,h,9,noir);bx(p,q,6,h+8,10.5,noir);for(const s of[-1,1]){bx(p+s*76,q,6,h+8,10.5,noir);cy(p+s*36,q,27,1,etain,9);cy(p+s*36,q,14,2,alu,9)}}
+prise(775,768,48,48,7,2,1);for(const [p,q] of[[793,833],[793,890],[950,888]]){bx(p,q,72,36,4,creme);bx(p,q,34,20,.4,alu,4)}
+prise(1025,692,76,150,9,2,9);prise(1035,858,52,95,8,1,5);prise(1030,958,52,46,7,2,1);bx(477,1004,172,130,13,alu);for(let i=0;i<9;i++)bx(574,960+i*11,24,5,.6,etain);for(const s of[-34,40])bx(418,1004+s,46,14,.4,etain,13);
+semis(A,330,7,[445,165,985,925],[[480,325,545,405],[590,390,745,560],[760,390,812,640],[545,570,612,640],[575,690,830,915],[640,560,680,650],[960,600,1077,1000],[1010,250,1077,520],[755,840,1000,915],[565,330,690,365],[470,270,735,325]]);
+// le sceau : deux fentes et un trou, languette en orange
+const f=mat('#050506');bx(501,350,7,54,.08,f);bx(525.5,350,7,54,.08,f);cy(513,388,12,.08,f);bx(513,350,15,52,.12,new T.MeshBasicMaterial({color:'#fa6831',toneMapped:false}));return {o,A}}
+function extension(){const o=new T.Group(),K=7.5,X0=403,Y0=411,A=atelier(o,K,X0,Y0),{bx,cy,prise,condo,puce,vis}=A,cn=mat('#17181c');
+plaque(o,80.3,50.7,k=>{const W=ecrire(k,K,X0,Y0);for(const [t,p] of[['EXT',445],['TEMP',517],['FILAMENT',589],['FAN1',673],['FAN2',761],['FAN3',846],['WLED',925],['RGBW',1000]])W(t,p,494,11);W('xBuddy Extension',735,566,13);W('MMU',678,776,11);W('xBuddy',945,776,11);W('PUB CAN',934,572,8);for(const [t,q] of[['PWR ON',738],['PWR FAULT',749],['USB FAULT',761],['PUB FAULT',773]])W(t,506,q,9,0,'#d9dce0','left');code(k,(650-X0)/K,(563-Y0)/K,56/K,41)});
+bx(1034,480,58,138,1.6,cn,-1.6);bx(1034,766,58,50,1.6,cn,-1.6);
+[[445,65,3],[517,52,2],[589,66,3],[673,80,4],[761,80,4],[848,80,4],[926,55,2],[1010,90,5]].forEach(([p,l,n])=>{bx(p,440,l,58,6,creme);bx(p,432,l*.3,16,.1,fond,6);for(let i=0;i<n;i++)bx(p-(l-20)*(.5-(i+.5)/n),476,5,16,.6,etain)});
+bx(425,660,56,64,3.2,alu);puce(585,628,58,58,10);condo(757,630);bx(893,585,48,46,4,gris);for(const p of[840,880])for(const q of[620,645])bx(p,q,28,20,2,brun);puce(806,670,30,32);puce(648,711,34,28,4);puce(601,711,24,26,3);
+prise(740,728,100,74,9,6,2);prise(872,728,100,74,9,6,2);for(const q of[600,685]){bx(975,q,50,78,6,creme);bx(985,q,14,24,.1,fond,6)}for(const [p,q] of[[437,529],[1030,529],[437,766],[1030,766]])vis(p,q);for(let i=0;i<4;i++)cy(518+(i%2)*32,680+(i>>1)*24,11,.12,or);
+semis(A,90,19,[470,505,960,700],[[640,550,725,630],[550,595,620,660],[725,550,870,580]]);return {o}}
+// câbles : points [x px, y px, hauteur mm] dans le repère de la xBuddy
+function cables(A){const G=new T.Group(),P=L=>new T.CatmullRomCurve3(L.map(([p,q,z])=>new T.Vector3(A.U(p),A.W(q),z)));const tube=(c,r,m,n=90)=>{const o=new T.Mesh(new T.TubeGeometry(c,n,r,10),m);o.castShadow=o.receiveShadow=true;G.add(o)};
+const torsade=(L,C)=>{const c=P(L),N=150,F=c.computeFrenetFrames(N);C.forEach((k,j)=>{const pts=[];for(let i=0;i<=N;i++){const t=i/N,a=t*c.getLength()/2.6+j/C.length*6.283,p=c.getPointAt(t);p.addScaledVector(F.normals[i],Math.cos(a)*1).addScaledVector(F.binormals[i],Math.sin(a)*1);pts.push(p)}tube(new T.CatmullRomCurve3(pts),.62,mat(k,{roughness:.5}),N*2)})};
+const N='#17181a',R='#c4252b',B='#2355b8',V='#1c7a5c';
+torsade([[530,93,8],[533,125,15],[560,215,17],[680,258,17],[870,215,16],[1010,120,15],[1105,40,13],[1120,-120,12]],[N,R,B,V]);torsade([[616,93,8],[620,60,14],[640,0,16],[680,-120,17],[720,-300,16]],[N,R,B,V]);torsade([[704,93,8],[730,122,14],[830,165,15],[1000,160,15],[1112,90,12],[1128,-60,12]],[N,R,B,'#2f9a45']);
+torsade([[886,103,9],[900,140,16],[980,165,17],[1075,110,17],[1085,20,16],[1000,-10,15],[905,-45,14],[878,-52,10]],['#e8e8e8','#2f9a45','#e2c318','#d8701f',N]);
+for(let i=0;i<12;i++){const a=i/12*6.283,r=1.2+(i%3)*1.1;tube(P([[1112+Math.cos(a)*r*7,-330,10+Math.sin(a)*r],[1118+Math.cos(a+.6)*r*7,-60,10+Math.sin(a+.6)*r],[1112+Math.cos(a+1)*r*7,330,9+Math.sin(a+1)*r],[1116+Math.cos(a+1.5)*r*7,700,9+Math.sin(a+1.5)*r]]),.62,mat(i%5===4?'#e6e6e6':N,{roughness:.5}))}
+{const m=mat('#a7a8aa',{roughness:.7});for(let i=0;i<20;i++){const d=(i-9.5)*12;tube(P([[1040,386+d,9],[1035,386+d,17],[1062,392+d,24],[1112,440+d*.8,24],[1132,600+d*.35,16],[1134,820+d*.12,9]]),.6,i?m:mat('#b8447c'),60)}}
+return G}
+return {cadre,xbuddy,extension,cables}}

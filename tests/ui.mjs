@@ -46,6 +46,18 @@ function pont(scenario) {
         if (cmd === 'stylo_sauvegarde_ecrire') sessionStorage.setItem('__sauvegarde', JSON.stringify({ texte: args.texte, etat: { ...args.etat, propre: false } }));
         if (cmd === 'stylo_sauvegarde_effacer') sessionStorage.removeItem('__sauvegarde');
         if (cmd === 'stylo_sauvegarde_lire' && window.__s.stylo_sauvegarde_lire === null) return JSON.parse(sessionStorage.getItem('__sauvegarde'));
+        // les imprimantes (parc.rs), gardées le temps de l'onglet : scénario « parc » (la liste de départ)
+        if (window.__s.parc && cmd.startsWith('imprimante')) {
+          const p = JSON.parse(sessionStorage.getItem('__parc')) || { active: '1', liste: window.__s.parc }, f = p.liste.find((x) => x.id === (args.id ?? p.active));
+          const garder = () => sessionStorage.setItem('__parc', JSON.stringify(p));
+          if (cmd === 'imprimantes_liste') return p;
+          if (cmd === 'imprimante_ajouter') { const id = String(Math.max(...p.liste.map((x) => +x.id)) + 1); p.liste.push({ id, nom: args.nom, adresse: '' }); garder(); return id; }
+          if (cmd === 'imprimante_modifier') { Object.assign(f, args.champs); return garder(); }
+          if (cmd === 'imprimante_choisir') { p.active = args.id; return garder(); }
+          if (cmd === 'imprimante_supprimer') { p.liste = p.liste.filter((x) => x !== f); if (p.active === args.id) p.active = p.liste[0].id; return garder(); }
+          if (cmd === 'imprimante_config') return { adresse: f.adresse, motDePasse: !!f.adresse };
+          if (cmd === 'imprimante_enregistrer') { f.adresse = args.adresse; garder(); return repondre('imprimante_etat'); }
+        }
         return repondre(cmd);
       }
     },
@@ -88,6 +100,7 @@ function relire(octets) {
 const couleursTheme = { accent: '#FF5764', page_top: '#16171B', page_bottom: '#060708', surface: '#292B2F', tab_bar: '#090A0B' };
 const fiche = (id, nom, categorie, empreinte) => ({ id, nom, categorie, couleurs: couleursTheme, led: null, sons: {}, recherche: '', apercu: '', empreinte });
 const BASE = {
+  imprimantes_liste: { active: '1', liste: [{ id: '1', nom: 'coreone-atelier', modele: 'gen2', adresse: '192.168.1.50' }] }, imprimante_modifier: null,
   imprimante_config: { adresse: '192.168.1.50', motDePasse: true },
   imprimante_etat: { version: { hostname: 'coreone-atelier', firmware: '8.0.2-OD3D+11843', printer: '7.1.0' },
     statut: { printer: { state: 'PRINTING', temp_nozzle: 215.04, target_nozzle: 215, temp_bed: 59.9, target_bed: 60 },
@@ -106,7 +119,7 @@ const BASE = {
 const erreurs = [];
 const navigateur = await webkit.launch();
 async function ouvrir(scenario, sombre = false) {
-  const contexte = await navigateur.newContext({ viewport: { width: 1000, height: 720 }, colorScheme: sombre ? 'dark' : 'light' });
+  const contexte = await navigateur.newContext({ viewport: { width: 1280, height: 820 }, colorScheme: sombre ? 'dark' : 'light' });
   const p = await contexte.newPage();
   // Un rechargement (changement de langue) coupe le chargement en cours du moteur ou du fil de calcul de l'onglet Stylo :
   // WebKit l'écrit « Cannot load …/moteur.js due to access control checks ». Ce message-là, et seulement dans les 3 s
@@ -130,7 +143,14 @@ const attendreAppel = (p, cmd, n = 1) =>
   p.waitForFunction(([c, k]) => window.__appels.filter(([x]) => x === c).length >= k, [cmd, n], { timeout: 6000 });
 async function capture(p, nom) { if (process.env.CAPTURES) await p.screenshot({ path: path.join(process.env.CAPTURES, nom + '.png') }); }
 const resultats = [];
-async function essai(nom, f) { await f(); resultats.push(nom); console.log('ok  ' + nom); }
+// PARTIE=2/5 : un essai sur cinq, pour lancer le banc en plusieurs morceaux à la fois ; ESSAI=texte : ceux dont le nom le contient
+const [PARTIE, PARTIES] = (process.env.PARTIE || '1/1').split('/').map(Number);
+let numero = 0;
+async function essai(nom, f) {
+  if ((nom.startsWith('Thèmes') ? 0 : numero++) % PARTIES !== PARTIE - 1 || !nom.includes(process.env.ESSAI || '')) return; // les essais des thèmes se passent un fichier : ensemble
+  try { await f(); resultats.push(nom); console.log('ok  ' + nom); }
+  catch (e) { process.exitCode = 1; console.error(`ÉCHEC : ${nom}\n${e.stack}`); }
+}
 
 try {
   await essai('Imprimante : état lu et traduit', async () => {
@@ -145,7 +165,7 @@ try {
     assert.equal(await p.inputValue('#adresse'), '192.168.1.50');
     assert.match(await p.getAttribute('#motDePasse', 'placeholder'), /Enregistré/);
     assert.ok(await p.locator('#bandeau').isHidden(), 'pas de bandeau sans mise à jour');
-    assert.equal(await p.getAttribute('#onglet-imprimante', 'aria-selected'), 'true');
+    assert.equal(await p.getAttribute('#onglet-accueil', 'aria-current'), 'page');
     await capture(p, 'imprimante');
     await changer(p, { imprimante_etat: { erreur: 'Mot de passe refusé : recopiez celui affiché sur l’imprimante.' } });
     await p.waitForFunction(() => document.querySelector('#msgEtat').textContent.includes('Mot de passe refusé'), null, { timeout: 6000 });
@@ -169,7 +189,7 @@ try {
     await p.waitForFunction(() => document.querySelector('#msgEtat').textContent === 'Imprimante retrouvée à 192.168.1.80.', null, { timeout: 6000 });
     assert.ok(await p.locator('#chercherEncore').isHidden());
     // le conseil pour une adresse fixe
-    assert.match(await p.textContent('#imprimante'), /réservez une adresse pour l’imprimante/);
+    assert.match(await p.textContent('#reglages'), /réservez une adresse pour l’imprimante/);
     await p.context().close();
   });
 
@@ -178,9 +198,11 @@ try {
       imprimantes_chercher: { imprimantes: [], ordinateur: ['192.168.97.31', '10.20.40.12'] },
       imprimante_enregistrer: { hostname: 'coreone', firmware: '8.0.2' } });
     await p.waitForFunction(() => window.__appels.some(([c]) => c === 'imprimante_config'));
+    await p.waitForFunction(() => !document.querySelector('#sansImprimante').hidden);
     assert.ok(await p.locator('#sansImprimante').isVisible());
     assert.ok(await p.locator('#etat').isHidden());
     // rien trouvé : les réseaux de l'ordinateur, pour les comparer à l'adresse de l'imprimante, et le champ de l'adresse
+    await p.click('#allerRelier');
     await p.click('#chercher');
     await p.waitForFunction(() => document.querySelector('#msgChercher').textContent.includes('Aucune'));
     assert.match(await texte(p, '#msgChercher'), /réseau 192\.168\.97\.x et 10\.20\.40\.x : .*PrusaLink est activé/);
@@ -299,11 +321,11 @@ try {
     assert.deepEqual((await appels(p, 'dialog.open'))[0].filters, [{ name: 'G-code', extensions: ['gcode', 'bgcode'] }]);
     await p.click('#envoyerGcode');
     await p.waitForFunction(() => !document.querySelector('#lancerGcode').hidden);
-    assert.deepEqual((await appels(p, 'envoyer_fichier'))[0], { chemin: '/Users/moi/Benchy.bgcode' });
+    assert.deepEqual((await appels(p, 'envoyer_fichier'))[0], { chemin: '/Users/moi/Benchy.bgcode', id: '1' });
     assert.match(await texte(p, '#msgGcode'), /ne peut pas le lancer maintenant/);
     await p.click('#lancerGcode');
     await p.waitForFunction(() => document.querySelector('#msgGcode').textContent.includes('est lancé'));
-    assert.deepEqual((await appels(p, 'imprimer'))[0], { nom: 'Benchy.bgcode' });
+    assert.deepEqual((await appels(p, 'imprimer'))[0], { nom: 'Benchy.bgcode', id: '1' });
     assert.ok(await p.locator('#lancerGcode').isHidden());
     await changer(p, { dialogue_fichier: '/Users/moi/Tetris.mid' });
     await p.click('#choisirMidi');
@@ -728,7 +750,7 @@ try {
     await p.click('#styloFini');
     await p.check('input[name=styloSens][value=paysage]');
     assert.match(await gcodeEnregistre(p), /^; orientation = paysage$/m);
-    await p.click('#langue');
+    await p.selectOption('#langue', 'en');
     await p.waitForFunction(() => document.documentElement.lang === 'en' && document.querySelectorAll('#styloObjets li').length === 2);
     assert.deepEqual(await p.$$eval('#styloObjets .objet-nom', (e) => e.map((x) => x.textContent)), ['Été à Noël', 'deux.svg']);
     assert.deepEqual(await p.$$eval('#styloListe input[type=text]', (e) => e.map((x) => x.value)), ['Noir', 'Rouge']);
@@ -1339,7 +1361,7 @@ try {
     await p.locator('#styloQuestionBoutons').getByText('Garder').click();
     assert.equal(await titre(), 'Pointe : quel numéro est le plus beau ?');
     // un changement de langue : Ma trousse rouverte sur la même question, les réponses gardées
-    await p.click('#langue');
+    await p.selectOption('#langue', 'en');
     await p.waitForFunction(() => document.querySelector('#styloTestTitre')?.textContent === 'Tip: which number looks best?', null, { timeout: 15000 });
     assert.ok(await page.getByRole('button', { name: 'Stop here' }).isVisible());
     // le lancement suivant (sauvegarde écrite, sans changement de langue) : une ligne dit où il attend ; Ma trousse le montre
@@ -1597,10 +1619,10 @@ try {
     await p.context().close();
   });
 
-  await essai('Atelier (A1) : trois zones à 1 000 px, poignées, replis, Préparer | Aperçu, curseurs, légende, retirer un stylo, profil supprimé, scène, projet', async () => {
+  await essai('Atelier (A1) : trois zones à 1 280 px, poignées, replis, Préparer | Aperçu, curseurs, légende, retirer un stylo, profil supprimé, scène, projet', async () => {
     const p = await ouvrir({ imprimante_etat: STYLO_FW, stylo_enregistrer: null, stylo_projet_enregistrer: null, dialogue_enregistrer: '/Users/moi/atelier.pfstylo' });
     await importerSvg(p);
-    // trois zones, et la barre du haut sur une seule ligne, dans la fenêtre d'origine (1 000 × 720)
+    // trois zones, et la barre du haut sur une seule ligne, dans la fenêtre d'origine (1 280 × 820)
     for (const s of ['#styloScene', '#styloPlan', '#styloPanneau']) assert.ok((await p.locator(s).boundingBox()).width >= 220, s);
     assert.ok((await p.locator('.atelier-haut').boundingBox()).height < 60, 'barre des outils sur une ligne');
     // la poignée de la scène : flèches, bornes (220 px → 45 % de la fenêtre), double-clic
@@ -1612,7 +1634,7 @@ try {
     assert.equal(await pg.getAttribute('aria-valuenow'), '282');
     assert.equal(Math.round((await p.locator('#styloScene').boundingBox()).width), 282);
     await p.keyboard.press('End');
-    assert.equal(await pg.getAttribute('aria-valuenow'), '450');
+    assert.equal(await pg.getAttribute('aria-valuenow'), '576');
     await p.keyboard.press('Home');
     assert.equal(await pg.getAttribute('aria-valuenow'), '220');
     await pg.dblclick();
@@ -1635,10 +1657,10 @@ try {
     assert.equal(Number(await p.locator('#styloPoigneePanneau').getAttribute('aria-valuenow')), large);
     await p.click('#styloReplierScene');
     assert.ok(await p.locator('#styloSceneCorps').isVisible());
-    // sous 900 px, la scène se replie d'elle-même, et revient quand la fenêtre s'élargit
+    // sous 1 100 px, la scène se replie d'elle-même, et revient quand la fenêtre s'élargit
     await p.setViewportSize({ width: 860, height: 720 });
     await p.waitForFunction(() => document.querySelector('#styloScene').classList.contains('replie'));
-    await p.setViewportSize({ width: 1000, height: 720 });
+    await p.setViewportSize({ width: 1100, height: 720 });
     await p.waitForFunction(() => !document.querySelector('#styloScene').classList.contains('replie'));
     // le projet : son nom, « modifié » ; Enregistrer (la première fois, comme « Enregistrer sous… »)
     assert.equal(await texte(p, '#styloProjetNom'), 'Sans titre');
@@ -1821,6 +1843,7 @@ try {
     assert.deepEqual(await plateauxVus(), ['Plateau 1', '2. Verso']);
     await p.locator('#styloArbre .plateau-noeud .objet-nom', { hasText: 'Verso' }).click(); // le plateau lui-même : son panneau
     assert.equal(await texte(p, '#styloPanneauTitre'), 'Verso');
+    await p.setViewportSize({ width: 1100, height: 720 });
     await p.locator('#styloArbre .plateau-noeud').nth(1).getByLabel('Plus d’actions sur Verso').click();
     await p.locator('#styloArbre .plateau-noeud').nth(1).getByRole('menuitem', { name: 'Dupliquer' }).click();
     assert.deepEqual(await plateauxVus(), ['Plateau 1', '2. Verso', '3. Verso (copie)']);
@@ -1836,7 +1859,7 @@ try {
     });
     await p.waitForTimeout(100);
     let vu = await bande();
-    assert.ok(vu.deborde, 'trois cartes ne tiennent pas à 1 000 px');
+    assert.ok(vu.deborde, 'trois cartes ne tiennent pas à 1 100 px');
     assert.deepEqual([vu.choisieEntiere, vu.plusVisible, vu.fondus], [true, true, ['fondu-g']], JSON.stringify(vu));
     await choisirPlateau(0);
     await p.waitForTimeout(100);
@@ -2200,7 +2223,7 @@ try {
 
   await essai('Raccourcis du ClickDeck : Cmd/Ctrl + 1 à 5 (onglets) ; Stylo : = − 0 (zoom), T (texte), Entrée (envoyer), aussi depuis un champ ; infobulles', async () => {
     const p = await ouvrir({ imprimante_etat: STYLO_FW, themes_bibliotheque: { themes: [], categories: [] } });
-    const ouvert = () => p.evaluate(() => ['imprimante', 'firmware', 'envoyer', 'themes', 'stylo'].filter((v) => !document.getElementById(v).hidden));
+    const ouvert = () => p.evaluate(() => ['accueil', 'firmware', 'envoyer', 'themes', 'stylo', 'manuel', 'entretien', 'reglages'].filter((v) => !document.getElementById(v).hidden));
     await p.keyboard.press('Meta+Digit2');
     assert.deepEqual(await ouvert(), ['firmware']);
     await p.keyboard.press('Control+Digit3'); // Windows et Linux
@@ -2209,9 +2232,9 @@ try {
     assert.deepEqual(await ouvert(), ['themes']);
     // un clavier AZERTY sans Maj : la touche du 1 donne « & »
     await p.evaluate(() => document.body.dispatchEvent(new KeyboardEvent('keydown', { key: '&', code: 'Digit1', metaKey: true, bubbles: true })));
-    assert.deepEqual(await ouvert(), ['imprimante']);
+    assert.deepEqual(await ouvert(), ['accueil']);
     await p.keyboard.press('Digit5'); // sans Cmd ni Ctrl : rien
-    assert.deepEqual(await ouvert(), ['imprimante']);
+    assert.deepEqual(await ouvert(), ['accueil']);
     await p.keyboard.press('Meta+Digit5');
     assert.deepEqual(await ouvert(), ['stylo']);
     await importerSvg(p);
@@ -2247,7 +2270,8 @@ try {
     assert.deepEqual(await ouvert(), ['stylo']);
     await p.click('#styloEnvoiAnnuler');
     assert.equal((await appels(p, 'stylo_envoyer')).length, 0, 'rien n’est parti');
-    assert.deepEqual(await p.$$eval('[data-vue]', (e) => e.map((b) => b.title)), [1, 2, 3, 4, 5].map((n) => `Cmd/Ctrl + ${n}`));
+    assert.deepEqual(await p.$$eval('header [data-vue]', (e) => e.map((b) => [b.dataset.vue, b.title.slice(-1)].join(' ')).sort()),
+      ['accueil 1', 'entretien 7', 'envoyer 3', 'firmware 2', 'manuel 6', 'reglages 8', 'stylo 5', 'themes 4']);
     assert.deepEqual(await p.$$eval('#styloAjoutTexte, #styloZoomMoins, #styloZoomPlus, #styloAjuster, #styloEnvoyerPlateau', (e) => e.map((b) => b.title)),
       ['Cmd/Ctrl + T', 'Cmd/Ctrl + −', 'Cmd/Ctrl + =', 'Cmd/Ctrl + 0', 'Cmd/Ctrl + Entrée']);
     await p.context().close();
@@ -2329,6 +2353,131 @@ try {
     assert.equal(await texte(p, '#styloQuestionTitre'), 'Set up this pen now?');
     await ouverte(p, '#styloQuestion');
     await p.locator('#styloQuestionBoutons').getByText('Later').click();
+    await p.context().close();
+  });
+
+  const PARC = [{ id: '1', nom: 'Atelier', groupe: 'Ferme', modele: 'gen2', adresse: '192.168.1.50' }, { id: '2', nom: 'Gauche', groupe: 'Ferme', modele: 'l', adresse: '192.168.1.51' }, { id: '3', nom: 'Seule', modele: 'plus', adresse: '192.168.1.52' }];
+  await essai('Imprimantes : en ajouter une, la nommer, la grouper, dire ce qu’elle possède, la relier, en changer, la retirer', async () => {
+    const p = await ouvrir({ parc: [{ id: '1', nom: 'Atelier', modele: 'plus', adresse: '192.168.1.50' }], dialogue_oui: true });
+    await p.waitForFunction(() => /Impression|Au repos/.test(document.querySelector('#celle').textContent));
+    assert.ok(await p.locator('#parc').isHidden(), 'une seule imprimante : pas de liste sur l’accueil');
+    await p.click('#onglet-reglages');
+    await p.check('#ficheFiltre');
+    await p.selectOption('#ficheModele', 'gen2');
+    await p.uncheck('#ficheFiltre');
+    await p.fill('#ficheGroupe', 'Ferme'); await p.press('#ficheGroupe', 'Tab');
+    await p.click('#parcAjouter');
+    await p.waitForFunction(() => document.querySelector('#ficheTitre')?.textContent === 'Imprimante 2' && !document.querySelector('#reglages').hidden);
+    await p.fill('#ficheNom', 'Gauche'); await p.press('#ficheNom', 'Tab');
+    await p.fill('#ficheGroupe', 'Ferme'); await p.press('#ficheGroupe', 'Tab');
+    await p.selectOption('#ficheModele', 'l');
+    await p.locator('#ficheBobine button').nth(1).click();
+    assert.match(await texte(p, '#parcReglages'), /Ferme\s+Atelier\s+CORE One\+ Gen 2\s+192\.168\.1\.50\s+Gauche\s+CORE One L\s+Pas encore reliée\s+Choisie/);
+    assert.equal(await p.inputValue('#modele'), 'coreonel', 'le firmware proposé suit le modèle');
+    await p.fill('#adresse', '192.168.1.51'); await p.fill('#motDePasse', '123456');
+    await p.click('#enregistrer');
+    await p.waitForFunction(() => /192\.168\.1\.51/.test(document.querySelector('#parcReglages').textContent));
+    // revenir à la première : sa fiche, telle qu'elle a été réglée
+    await p.locator('#parcReglages .machine', { hasText: 'Atelier' }).click();
+    await p.waitForFunction(() => document.querySelector('#ficheTitre')?.textContent === 'Atelier');
+    assert.deepEqual([await p.inputValue('#ficheModele'), await p.isChecked('#ficheFiltre'), await p.inputValue('#ficheGroupe')], ['gen2', false, 'Ferme']);
+    assert.equal(await p.inputValue('#modele'), 'coreone');
+    await p.click('#ficheRetirer');
+    await p.waitForFunction(() => document.querySelector('#ficheTitre')?.textContent === 'Gauche');
+    assert.equal(await p.locator('#parcReglages .machine').count(), 1);
+    await p.context().close();
+  });
+
+  await essai('Imprimantes : un G-code pour un groupe, demandé puis envoyé à chacune ; une imprimante seule ; un refus', async () => {
+    const p = await ouvrir({ parc: PARC, dialogue_fichier: '/Users/moi/Benchy.bgcode', dialogue_oui: false, envoyer_fichier: { nom: 'Benchy.bgcode', lance: true } });
+    await p.waitForFunction(() => document.querySelectorAll('#parc .machine').length === 3 && !/Lecture/.test(document.querySelector('#parc').textContent));
+    await p.click('#onglet-envoyer');
+    assert.deepEqual(await p.$$eval('#destination option', (e) => e.map((o) => o.textContent)), ['Atelier', 'Gauche', 'Seule', 'Groupe Ferme (2 imprimantes)', 'Toutes les imprimantes (3)']);
+    assert.equal(await p.inputValue('#destination'), '1', 'l’imprimante choisie, d’office');
+    await p.click('#choisirGcode');
+    await p.waitForFunction(() => !document.querySelector('#envoyerGcode').disabled);
+    await p.selectOption('#destination', 'gFerme');
+    await p.click('#envoyerGcode');
+    assert.match((await appels(p, 'dialog.ask'))[0], /sur 2 imprimantes \?\nAtelier, Gauche\n.*plateau est vide\.\nAttention/);
+    assert.deepEqual(await appels(p, 'envoyer_fichier'), [], 'refusé : rien n’est parti');
+    await changer(p, { dialogue_oui: true });
+    await p.click('#envoyerGcode');
+    await p.waitForFunction(() => /Gauche : c’est parti/.test(document.querySelector('#msgGcode').textContent));
+    assert.deepEqual((await appels(p, 'envoyer_fichier')).map((a) => a.id), ['1', '2']);
+    await p.selectOption('#destination', '3');
+    await p.click('#envoyerGcode');
+    await attendreAppel(p, 'envoyer_fichier', 3);
+    assert.equal((await appels(p, 'envoyer_fichier'))[2].id, '3');
+    await changer(p, { envoyer_fichier: { erreur: 'L’imprimante ne répond pas.' } });
+    await p.selectOption('#destination', '*');
+    await p.click('#envoyerGcode');
+    await p.waitForFunction(() => /Seule : L’imprimante ne répond pas/.test(document.querySelector('#msgGcode').textContent));
+    assert.equal((await appels(p, 'envoyer_fichier')).length, 6, 'un refus n’arrête pas les autres');
+    await p.context().close();
+  });
+
+  await essai('Entretien : heures saisies, tâche faite puis annulée, échéance, rappel sur l’accueil ; chaque imprimante a les siennes', async () => {
+    const p = await ouvrir({ parc: PARC });
+    await p.click('#onglet-entretien');
+    await p.click('#heuresNoter');
+    assert.match(await texte(p, '#msgHeures'), /Saisissez/);
+    await p.fill('#heures', '100'); await p.click('#heuresNoter');
+    assert.match(await texte(p, '#heuresTexte'), /100 h pour Atelier/);
+    await p.click('#taches [data-t="axes"]');
+    assert.match(await texte(p, '#taches'), /Dans 200 h d’impression/);
+    await p.fill('#heures', '305'); await p.click('#heuresNoter');
+    assert.match(await texte(p, '#taches'), /À faire maintenant/);
+    assert.ok(await p.$eval('#onglet-entretien', (e) => e.classList.contains('afaire')));
+    await p.click('#frequence [data-v="300"]');
+    assert.match(await texte(p, '#taches'), /Dans 95 h/);
+    await p.click('#onglet-accueil');
+    assert.match(await texte(p, '#rappel'), /Contrôler les axes X et Y[\s\S]*Dans 95 h[\s\S]*Ouvrir le guide/);
+    await p.click('#rappel [data-guide]');
+    assert.ok(await p.locator('#guide').isVisible());
+    await p.click('#onglet-entretien');
+    await p.click('#taches [data-t="axes"]'); // « Annuler » : fait il y a moins d'un jour
+    assert.ok(!/Dans 95 h/.test(await texte(p, '#taches')));
+    await p.click('#onglet-accueil');
+    await p.locator('#parc .machine', { hasText: 'Gauche' }).click();
+    await p.waitForFunction(() => document.querySelector('#eNom')?.textContent === 'Gauche');
+    await p.click('#onglet-entretien');
+    assert.match(await texte(p, '#heuresTexte'), /recopiez ici/);
+    await p.context().close();
+  });
+
+  await essai('Vue 3D : l’imprimante tourne sous la souris, aussi avec « Réduire les animations »', async () => {
+    const p = await ouvrir({});
+    await p.emulateMedia({ reducedMotion: 'reduce' });
+    await p.reload();
+    await p.waitForSelector('#accueil .v3d.on', { timeout: 20000 });
+    const c = p.locator('#accueil .v3d canvas'), b = await c.boundingBox(), avant = await c.screenshot();
+    await p.mouse.move(b.x + b.width * 0.3, b.y + b.height / 2);
+    await p.mouse.down();
+    await p.mouse.move(b.x + b.width * 0.7, b.y + b.height / 2, { steps: 4 });
+    await p.waitForTimeout(400);
+    assert.ok(!avant.equals(await c.screenshot()));
+    await p.mouse.up();
+    await p.context().close();
+  });
+
+  await essai('Manuel : tous les guides, dans les sept langues, sans image manquante ni débordement', async () => {
+    const p = await ouvrir({});
+    for (const l of ['fr', 'en', 'cs', 'de', 'es', 'it', 'pl']) {
+      if (l !== 'fr') { await p.selectOption('#langue', l); await p.waitForFunction((x) => document.documentElement.lang === x, l); }
+      const vu = await p.evaluate(async () => {
+        const r = [];
+        ouvrir('manuel');
+        for (const g of MANUEL.guides) {
+          ouvrirGuide(g.id);
+          const v = document.querySelector('#manuel');
+          await Promise.all([...v.querySelectorAll('img')].map((i) => { i.loading = 'eager'; return i.decode().catch(() => r.push(`${g.id} : ${i.src}`)); }));
+          if (v.scrollWidth > v.clientWidth) r.push(`${g.id} : déborde`);
+          if (!document.querySelector('#guide h1')?.textContent) r.push(`${g.id} : sans titre`);
+        }
+        return [MANUEL.guides.length, r];
+      });
+      assert.deepEqual(vu, [12, []], l);
+    }
     await p.context().close();
   });
 
