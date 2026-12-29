@@ -1,4 +1,7 @@
 /* Le firmware, dans printforge.html : le bon fichier selon l’imprimante, et l’écran que l’on touche. Chargé en module, à côté de site.js. */
+/* La langue de la page : outils/langues.py met les phrases traduites dans #mots ; le français est dans le code. */
+const MOTS = JSON.parse(document.querySelector('#mots')?.textContent || '{}'), RACINE = document.documentElement.dataset.racine || '', LANGUE = document.documentElement.lang, DOSSIER = LANGUE === 'fr' ? '' : LANGUE + '/';
+const dit = (fr, ...v) => (MOTS[fr] ?? fr).replace(/\{(\d)\}/g, (_, i) => v[i]);
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const DEPOT = 'https://github.com/OneDrop3D/Prusa-Firmware-Buddy/';
 
@@ -14,10 +17,10 @@ const CANAUX = { stable: 'Pour commencer. Son écran est plus ancien que celui d
 function peindre() {
   const v = V[choix.canal], [nom, note] = MODELES[choix.modele], url = v.fichiers[choix.modele];
   $('#prendre-bbf').href = url || DEPOT + 'releases/tag/od3d-' + v.version;
-  $('#prendre-bbf span').textContent = choix.canal === 'beta' ? 'Télécharger la bêta' : 'Télécharger le firmware';
-  $('#detail-bbf').textContent = 'Version ' + v.version + ', fichier .bbf pour ' + nom + '.';
+  $('#prendre-bbf span').textContent = dit(choix.canal === 'beta' ? 'Télécharger la bêta' : 'Télécharger le firmware');
+  $('#detail-bbf').textContent = dit('Version {0}, fichier .bbf pour {1}.', v.version, dit(nom));
   $('#notes-bbf').href = DEPOT + 'releases/tag/od3d-' + v.version;
-  $('#note-modele').textContent = note; $('#note-canal').textContent = CANAUX[choix.canal];
+  $('#note-modele').textContent = dit(note); $('#note-canal').textContent = dit(CANAUX[choix.canal]);
 }
 for (const g of $$('[data-choix]')) for (const b of $$('button', g)) b.onclick = () => {
   choix[g.dataset.choix] = b.dataset.v; for (const x of $$('button', g)) x.setAttribute('aria-pressed', x === b); peindre();
@@ -43,10 +46,10 @@ const machine = $('#machine'), image = $('img', machine), molette = $('#molette'
 let guide = true, zones = [], vise = -1, angle = 0;
 function montrer(nom, focus) {
   const [texte, onglets, ...Z] = ECRANS[nom]; vise = -1;
-  image.src = 'images/imprimante/' + nom + '.webp'; if (focus) { image.alt = texte; $('#legende').textContent = texte; }
+  image.src = RACINE + 'images/imprimante/' + DOSSIER + nom + '.webp'; if (focus) { image.alt = $('#legende').textContent = dit(texte); }
   facade.style.setProperty('--led', LUMIERE[nom] || '#4cd787'); $$('button', machine).forEach((b) => b.remove());
   zones = [...Z, ...(onglets ? BAS : [])].map(([x, y, w, h, vers, libelle]) => {
-    const b = document.createElement('button'); b.type = 'button'; b.setAttribute('aria-label', libelle); b.dataset.vers = vers;
+    const b = document.createElement('button'); b.type = 'button'; b.setAttribute('aria-label', dit(libelle)); b.dataset.vers = vers;
     b.style.cssText = `left:${x / 4.8}%;top:${y / 3.2}%;width:${w / 4.8}%;height:${h / 3.2}%`;
     if (guide && libelle === 'Atelier') b.className = 'guide';
     b.onclick = () => { guide = false; montrer(vers, true); $('button', machine).focus({ preventScroll: true }); };
@@ -56,7 +59,7 @@ function montrer(nom, focus) {
 // la molette : un cran par bouton, comme sur la machine
 const viser = (d) => { if (!zones.length) return; guide = false; vise = vise < 0 ? (d > 0 ? 0 : zones.length - 1) : (vise + d + zones.length) % zones.length; zones.forEach((z, i) => { z.classList.toggle('vise', i === vise); z.classList.remove('guide'); }); $('#legende').textContent = zones[vise].getAttribute('aria-label'); };
 const tourner = (deg) => { const avant = Math.round(angle / 24); angle += deg; molette.style.setProperty('--a', angle + 'deg'); const n = Math.round(angle / 24) - avant; for (let i = 0; i < Math.abs(n); i++) viser(Math.sign(n)); };
-const appuyer = () => { molette.classList.add('appui'); setTimeout(() => molette.classList.remove('appui'), 160); if (vise < 0) return viser(1); const v = zones[vise].dataset.vers; montrer(v, true); viser(1); $('#legende').textContent = ECRANS[v][0]; };
+const appuyer = () => { molette.classList.add('appui'); setTimeout(() => molette.classList.remove('appui'), 160); if (vise < 0) return viser(1); const v = zones[vise].dataset.vers; montrer(v, true); viser(1); $('#legende').textContent = dit(ECRANS[v][0]); };
 let prise = null;
 const cap = (e) => { const r = molette.getBoundingClientRect(); return Math.atan2(e.clientY - r.top - r.height / 2, e.clientX - r.left - r.width / 2) * 180 / Math.PI; };
 molette.addEventListener('pointerdown', (e) => { molette.setPointerCapture(e.pointerId); prise = { a: cap(e), total: 0 }; });
@@ -70,4 +73,4 @@ if (matchMedia('(hover: hover) and (prefers-reduced-motion: no-preference)').mat
 montrer('accueil-image');
 $('#legende').setAttribute('role', 'status');
 // les autres écrans se chargent quand on approche
-const approche = new IntersectionObserver(([e]) => { if (!e.isIntersecting) return; approche.disconnect(); for (const n in ECRANS) new Image().src = 'images/imprimante/' + n + '.webp'; }, { rootMargin: '600px' }); approche.observe(machine);
+const approche = new IntersectionObserver(([e]) => { if (!e.isIntersecting) return; approche.disconnect(); for (const n in ECRANS) new Image().src = RACINE + 'images/imprimante/' + DOSSIER + n + '.webp'; }, { rootMargin: '600px' }); approche.observe(machine);

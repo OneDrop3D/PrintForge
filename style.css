@@ -46,6 +46,21 @@ button{font:inherit;color:inherit;cursor:pointer}
 .bouton.clair{background:transparent;color:var(--encre);border-color:var(--trait)}
 .bouton.clair:hover{background:var(--gris);color:var(--encre)}
 .barre .bouton{min-height:44px;padding:8px 18px}
+/* le choix de la langue, et la proposition faite à qui lit une autre langue */
+.langues{position:relative}
+.langues summary{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 6px;color:var(--doux);cursor:pointer;list-style:none;font-size:1.05rem}
+.langues,.barre .langues{border:0;padding:0;margin:0;background:none}
+.barre .langues summary{border:0;padding:0 6px;font-weight:400;white-space:nowrap}
+.langues summary::-webkit-details-marker{display:none}
+.langues summary svg{width:22px;height:22px;flex:none}
+.langues summary:hover,.langues[open] summary{color:var(--encre)}
+.langues ul{position:absolute;right:0;top:calc(100% + 6px);z-index:11;margin:0;padding:8px;min-width:170px;list-style:none;background:var(--fond);border:1px solid var(--trait);border-radius:14px;box-shadow:0 14px 34px rgb(0 0 0/.18)}
+.langues li{margin:0}
+.langues li a{display:flex;align-items:center;min-height:44px;padding:0 14px;border-radius:9px;color:var(--encre);text-decoration:none}
+.langues li a:hover{background:color-mix(in srgb,var(--encre) 8%,transparent)}
+html:lang(fr) .langues a[lang=fr],html:lang(en) .langues a[lang=en],html:lang(de) .langues a[lang=de],html:lang(es) .langues a[lang=es],html:lang(it) .langues a[lang=it],html:lang(pl) .langues a[lang=pl],html:lang(cs) .langues a[lang=cs]{font-weight:700}
+.autre-langue{display:flex;align-items:center;justify-content:center;gap:8px;max-width:none;margin:0;padding:4px 12px;background:var(--fond);border-bottom:1px solid var(--trait)}
+.autre-langue button{min-width:44px;min-height:44px;border:0;background:none;color:inherit;font:inherit;font-size:1.4rem;cursor:pointer}
 
 /* accueil */
 .tete{padding-block:clamp(40px,6.5vw,88px) clamp(28px,4vw,52px);display:grid;grid-template-columns:minmax(0,1.5fr) minmax(290px,.8fr);gap:28px clamp(28px,5vw,80px);align-items:end}
@@ -238,6 +253,12 @@ button{font:inherit;color:inherit;cursor:pointer}
 .liste a{display:grid;grid-template-columns:32px minmax(0,1fr) auto 24px;gap:16px;align-items:center;min-height:68px;padding:10px 4px;border-bottom:1px solid var(--trait);color:var(--encre);text-decoration:none}
 .liste a:hover{background:var(--gris);color:var(--encre)}
 .liste a.ici b::after{content:"votre appareil";margin-left:10px;font-weight:650;font-size:.95rem;color:var(--accent)}
+.liste:lang(en) a.ici b::after{content:"your device"}
+.liste:lang(de) a.ici b::after{content:"Ihr Gerät"}
+.liste:lang(es) a.ici b::after{content:"tu dispositivo"}
+.liste:lang(it) a.ici b::after{content:"il tuo dispositivo"}
+.liste:lang(pl) a.ici b::after{content:"Twoje urządzenie"}
+.liste:lang(cs) a.ici b::after{content:"vaše zařízení"}
 .liste svg{width:26px;height:26px}
 .liste svg:last-child{width:22px;height:22px;color:var(--accent)}
 .liste b{display:block}
@@ -458,6 +479,7 @@ h3.grand{font-size:clamp(1.35rem,2vw,1.7rem)}
   body{font-size:1.09rem}
   .barre nav a:not(.garde){display:none}
   .barre .bouton{display:none}
+  .barre nav{margin-left:auto}.barre nav a{white-space:nowrap}.barre .langues summary span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.barre .cadre{gap:10px}
   .barre .cadre{gap:16px}
   .tete,.partage,.formulaire{grid-template-columns:minmax(0,1fr)}
   .vue3d{aspect-ratio:10/9.4}

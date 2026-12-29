@@ -1,0 +1,280 @@
+0 PrintForge: customize your Prusa CORE One
+1 Themes, sounds, a new screen and pen drawing for your Prusa CORE One: the PrintForge app and its firmware, free and open source. Mac, Windows, Linux.
+2 A Prusa CORE One draws with a pen on a sheet of paper
+3 Skip to content
+5 Pages
+6 Steps
+8 Questions
+9 Download
+10 Customize your Prusa CORE One
+11 PrintForge is the app, on your computer. PrintForge OS is the firmware, in the printer. Together, they change its screen, sounds and lights, and even make it draw with a pen.
+12 Download PrintForge
+13 Version {v}, for Mac, Windows and Linux. Free and open source.
+14 A CORE One+ Gen2 draws a cake and “Merci Mamie !” with a pen on a sheet of paper
+15 A real PrintForge drawing
+16 Three pens, 49 seconds of drawing. Here, it goes faster.
+17 Drag the printer to turn it.
+18 The whole journey, in six steps
+19 PrintForge, on your computer.
+20 Install
+21 PrintForge OS, with a USB drive.
+22 Connect
+23 The printer and the computer, over the network.
+24 Customize
+25 Themes, sounds, the pen.
+26 Print
+27 Send a file, then follow it.
+28 Maintain
+29 Picture guides.
+30 1. Download PrintForge
+32 Version {v}, Apple chip, M1 or newer
+35 Version {v}, 64-bit
+37 Linux, .deb file
+38 Version {v}, Ubuntu, Debian
+39 Linux, .rpm file
+40 Version {v}, Fedora
+42 Version {v}, other distributions
+44 The code is public: <a>see PrintForge on GitHub</a>.
+45 And PrintForge OS?
+46 You can start without it. You need it for themes and the pen, which Prusa’s firmware does not support.
+47 With PrintForge
+48 Prusa firmware
+49 Follow the printer and send a file
+50 Yes
+51 Prepare a firmware USB drive
+52 Themes, sounds and lights
+53 No
+54 Draw with a pen
+55 Yes, on CORE One
+56 Next, on your device
+57 Drag the app to Applications
+58 Open the downloaded .dmg file. A window shows PrintForge and the Applications folder: drag one onto the other.
+60 Applications
+61 Open PrintForge a first time
+62 The Mac shows this warning. Click “Done”, and never “Move to Trash”.
+63 “PrintForge” Not Opened
+64 Apple could not verify “PrintForge” is free of malware that may harm your Mac or compromise your privacy.
+65 Done
+66 Move to Trash
+67 Open System Settings
+68 Apple menu, then System Settings, then “Privacy & Security”. Scroll down to “Security” and click “Open Anyway”. The button stays for about an hour: if it is gone, open PrintForge again.
+69 General
+70 Appearance
+71 Privacy & Security
+72 Notifications
+73 Sound
+74 Security
+75 “PrintForge” was blocked to protect your Mac.
+76 Open Anyway
+77 Confirm, just once
+78 Click “Open Anyway” again, then enter your Mac password or use your fingerprint. After that, PrintForge opens like any other app.
+79 Open “PrintForge”?
+80 Don’t open this unless you are certain it is from a trustworthy source.
+81 Why all these steps?
+82 For a Mac to open an app without asking anything, its author must pay Apple a subscription: <a>99 dollars a year</a>. We did not take it, so that PrintForge stays free. Apple has therefore not checked the app, and the Mac warns you.
+83 This warning is useful. Only allow apps whose origin you know, and download PrintForge only from this site. <a>Apple explains the same steps here</a>. The wording changes a little with the macOS version.
+84 Open the .exe file
+85 It is in your Downloads folder.
+86 If Windows shows a warning
+87 Click “More info”, then “Run anyway”.
+88 Follow the installer
+89 PrintForge is then in the Start menu.
+90 2. Install PrintForge OS
+91 It is the firmware, the software that runs the printer. It builds on Prusa’s and redesigns the touchscreen, the tracking of the MMU3 spools and the calibrations. It is open source, free, and not a Prusa Research product.
+92 Try its screen here, before installing it.
+93 Printer home screen: five spools, the last file and the temperatures
+94 Knob: arrow keys to turn, Enter to press
+95 Touch the screen, or turn the knob and press it.
+96 The easiest way: with PrintForge
+97 Plug a USB drive into the computer
+98 In PrintForge, open Firmware and choose the version. It checks the file, copies it, then ejects the drive.
+99 The first time, break the appendix
+100 With the printer off and unplugged, following <a>Prusa’s article</a>.
+101 Turn on with the drive in, then choose FLASH
+102 Nothing is offered? Press reset, then press the knob once as soon as the logo appears.
+103 Check the version
+104 Settings, then Info. Stay near the machine for the first prints.
+105 PrintForge: prepare the firmware USB drive, then follow the picture guide
+106 <b>You install it at your own risk.</b> The first time, you must break the appendix, a small seal on the electronics board. This cannot be undone. <a>Read Prusa’s article first</a>.
+107 Or take the file yourself
+108 Copy it to a FAT32 USB drive. It must be the only .bbf file, and not in a folder.
+109 Your printer
+114 With or without MMU3. This is the project’s printer.
+115 The version
+116 Stable
+117 Beta
+118 To start with. Its screen is older than the one on this page.
+119 Download the firmware
+120 Version {v}, .bbf file for CORE One, One+ and One+ Gen2.
+121 Read what is new in this version
+122 What changes on the CORE One screen
+123 These screens are drawn by the firmware code, with sample data. They come from the latest beta.
+124 Workshop: five spools with their material and remaining weight
+125 Your five spools at a glance
+126 Material, color and grams left. A triangle warns you before the end.
+127 Before printing: the spools of the file and those in the MMU
+128 Spools choose themselves
+129 Same material and same color as in the file. You can still change before starting.
+130 Printing: 1 h 23 left, 47%
+131 Time left, in large type
+132 The end time, the height, the current spool, and the part filling up.
+133 MMU error: filament did not arrive, with two arrows to move the selector
+134 A stuck MMU3 is freed here
+135 The screen says what happened and what to do. Two arrows move the selector.
+136 Cancel objects: the bed seen from above
+137 One part failed? Cancel only that one
+138 Touch it on the bed map. The others carry on.
+139 Calibration: tests done and to do
+140 Calibrations, one by one
+141 An assistant runs the tests in a row and says what is good. Some need an accelerometer.
+142 Pressure advance of a spool: 0.0350, 87% reliable
+143 Pressure advance, measured
+144 The load cell finds the right value for each spool.
+145 Nozzle, bed and chamber temperatures
+146 Temperatures at your fingertip
+147 Nozzle, bed, chamber and fans on a single page.
+148 Six illustrated themes
+149 Themes, and your own
+150 Colors, picture and sounds. Your own themes load from the USB drive.
+151 Then, everything happens in PrintForge
+152 The printer and the names are made up.
+153 3. Connect the printer
+154 PrintForge looks for it on the network. A 6-digit code is enough, then you see its state and temperatures.
+155 4. Change its screen
+156 Colors, background picture, sounds and lights: your theme is sent to the printer.
+157 4. Make it draw with a pen
+158 A text, a picture or a shape, drawn on an A5 sheet, in several colors.
+159 5. Print, or play music
+160 The file goes to one printer, or to a whole group. The motors play a MIDI file.
+161 6. Maintain it
+162 Clean, grease, check: picture guides, step by step, and what to buy.
+163 PrintForge: connect the printer
+164 The pen on the CORE One
+165 Three 3D-printed parts: the pen holder, its screw and the base for the sheet.
+166 The orange pen holder surrounds the print head; a pen goes through its ring, held by a black screw
+167 The pen holder fits on the head
+168 The pen goes through the ring. The screw holds it, its tip lower than the nozzle.
+169 The white base on the bed holds an A5 sheet
+170 The base holds the sheet
+171 It sits on the bed. The A5 sheet is always in the same place.
+172 The pen draws a cake and “Merci Mamie !” on the sheet
+173 The machine draws
+174 One color after another: the printer screen says when to change pens.
+175 Which printers?
+176 The Prusa CORE One, One+ and One+ Gen2, the CORE One L and their INDX versions. The pen only works on the CORE One.
+177 Several printers?
+178 Yes. Give each one a name and a group. A file can go to a whole group.
+179 Do they need the same network?
+180 Yes, to follow the printer and send a file. Otherwise, the USB drive always works.
+181 What holds the pen?
+182 A pen holder that fits on the head: <a>see it in pictures</a>. The printer screen guides every step, with a cold nozzle.
+183 Is it a Prusa product?
+184 No. It is an open-source, unofficial project by OneDrop3D.
+185 And PrusaSlicer?
+186 Keep it. It slices the 3D model and sets up the print. PrintForge then sends the file to the printer.
+187 What about “the OneDrop3D firmware”?
+188 That is the former name of PrintForge OS. The printer screen and the files still carry it: it is the same thing.
+189 Can I go back to Prusa’s firmware?
+190 Yes, at any time. Put Prusa’s file alone on the USB drive, press reset, then press the knob once as soon as the logo appears, and choose FLASH. Each version on GitHub also includes these official files. The appendix, however, stays broken.
+191 And my warranty?
+192 Prusa writes that breaking the seal does not void the warranty, but accepts no responsibility for damage caused by a printer whose seal is broken.
+193 Stable or beta?
+194 Take the stable one to start. A beta comes out before it has really been tried: it is for testing, staying next to the printer.
+195 Do I need an MMU3?
+196 No. Without it, its pages are simply unused. The INDX has no MMU3 and no load cell measurements.
+197 Does it work on MK4, XL or MINI?
+198 No, only on CORE One and CORE One L. The L and the INDX versions have not been tried on a real machine yet.
+199 Are the protections kept?
+200 Yes: thermal runaway, temperature limits and nozzle fan monitoring. They do not replace your attention.
+201 An error code appears
+202 Codes 60901 to 60907 are explained on <a>this page</a>.
+203 An open-source, unofficial project by OneDrop3D. Prusa and CORE One are trademarks of Prusa Research. The 3D printer model is derived from Prusa Research’s CORE One files, under the <a>Open Community License (OCL)</a>.
+204 PrintForge code (MIT)
+205 PrintForge OS code (GPLv3)
+300 Download for {0}
+301 See the devices
+302 {0} is not available on iPhone and iPad yet.
+303 Version {0}, {1}. Free, no account.
+304 Version {0}, {1}, Apple chip (M1 or newer). Free, no account.
+305 To install on a computer: Mac, Windows or Linux.
+306 Stop
+307 Replay
+308 Play
+309 {0} MB
+310 CORE One, One+ and One+ Gen2
+311 With or without MMU3. Not tried on a real machine yet.
+312 Without the MMU3 features. Not tried on a real machine yet.
+313 For testing only: stay next to the printer and read what is new.
+314 Download the beta
+315 Version {0}, .bbf file for {1}.
+316 {0}: {1}
+317 Language
+318 Free, open-source app to customize a Prusa CORE One: themes, sounds, pen drawing, sending files and maintenance.
+319 Open-source, unofficial firmware for Prusa CORE One: redesigned touchscreen, themes, sounds, MMU3 spool tracking and calibrations.
+320 Home: the spools, the last file, the temperatures.
+321 The files on the drive, with their spools in small.
+322 Before printing: each color in the file has its spool.
+323 While printing: the time, the end, and every setting one touch away.
+324 Paused: the head waits, one touch to resume.
+325 Stopping always asks for confirmation.
+326 The workshop: everything about the MMU3. Choose a spool.
+327 A spool’s sheet: load, unload, change, measure.
+328 A new spool: its material, its color, its weight.
+329 What is left on the spool, to the gram.
+330 The MMU3 settings, on a single page.
+331 Each MMU3 motor can be moved by hand.
+332 Pressure advance, measured by the load cell.
+333 Nozzle, bed, chamber and fans.
+334 Preheat: one material, one touch.
+335 Your temperatures by material, kept from one print to the next.
+336 Everything that differs from Prusa’s settings is marked.
+337 Move the axes, with the step you choose.
+338 The settings, arranged in twelve blocks.
+339 The calibration assistant: green means done.
+340 Second page of calibrations.
+341 Last page of calibrations.
+342 The measured vibrations, before and after.
+343 The speeds that make the machine vibrate, to avoid in the slicer.
+344 Your model and what is fitted on it.
+345 The chamber: each material has its recipe.
+346 The display: theme, brightness, sleep.
+347 The illustrated themes.
+348 The network, by cable or Wi-Fi.
+349 Updates, found by the printer itself.
+360 Slot 2
+361 Slot 3
+362 Files
+363 Temperatures
+364 Control
+365 Back
+366 Desk riser
+367 Tower
+368 Cable clip
+369 Tune
+370 Pause
+371 Resume
+372 Stop the print
+373 Continue
+374 Motors
+375 Pressure advance
+376 MMU settings
+377 Close
+378 Change spool
+379 Material and color
+380 Cancel
+381 Preheat
+382 Filaments
+383 Calibration
+384 Filament
+385 Hardware
+386 Chamber
+387 Display
+388 Network
+389 Info
+390 Input shaper
+391 Critical speeds
+392 Next page
+393 Theme
+394 Home
+395 Workshop
+396 Settings

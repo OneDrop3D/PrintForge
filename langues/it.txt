@@ -1,0 +1,280 @@
+0 PrintForge: personalizza la tua Prusa CORE One
+1 Temi, suoni, nuovo schermo e disegno a penna per la tua Prusa CORE One: l’app PrintForge e il suo firmware, gratuiti e liberi. Mac, Windows, Linux.
+2 Una Prusa CORE One disegna con una penna su un foglio
+3 Vai al contenuto
+5 Pagine
+6 Passaggi
+8 Domande
+9 Scarica
+10 Personalizza la tua Prusa CORE One
+11 PrintForge è l’app, sul tuo computer. PrintForge OS è il firmware, nella stampante. Insieme cambiano lo schermo, i suoni e le luci, e la fanno persino disegnare con una penna.
+12 Scarica PrintForge
+13 Versione {v}, per Mac, Windows e Linux. Gratuita e libera.
+14 Una CORE One+ Gen2 disegna una torta e «Merci Mamie !» a penna su un foglio
+15 Un vero disegno di PrintForge
+16 Tre penne, 49 secondi di disegno. Qui va più veloce.
+17 Trascina la stampante per girarla.
+18 Tutto il percorso, in sei passaggi
+19 PrintForge, sul tuo computer.
+20 Installare
+21 PrintForge OS, con una chiavetta USB.
+22 Collegare
+23 La stampante e il computer, tramite la rete.
+24 Personalizzare
+25 I temi, i suoni, la penna.
+26 Stampare
+27 Inviare un file e seguirlo.
+28 Curare
+29 Guide illustrate.
+30 1. Scaricare PrintForge
+32 Versione {v}, chip Apple, M1 o successivo
+35 Versione {v}, 64 bit
+37 Linux, file .deb
+38 Versione {v}, Ubuntu, Debian
+39 Linux, file .rpm
+40 Versione {v}, Fedora
+42 Versione {v}, altre distribuzioni
+44 Il codice è pubblico: <a>vedi PrintForge su GitHub</a>.
+45 E PrintForge OS?
+46 Puoi iniziare senza. Serve per i temi e la penna, che il firmware di Prusa non conosce.
+47 Con PrintForge
+48 Firmware Prusa
+49 Seguire la stampante e inviare un file
+50 Sì
+51 Preparare una chiavetta USB con il firmware
+52 Temi, suoni e luci
+53 No
+54 Disegnare a penna
+55 Sì, su CORE One
+56 Poi, sul tuo dispositivo
+57 Trascina l’app in Applicazioni
+58 Apri il file .dmg scaricato. Una finestra mostra PrintForge e la cartella Applicazioni: trascina l’uno sull’altra.
+60 Applicazioni
+61 Apri PrintForge una prima volta
+62 Il Mac mostra questo avviso. Fai clic su «Fine», mai su «Sposta nel Cestino».
+63 PrintForge non è stata aperta
+64 Apple non è in grado di verificare che PrintForge non contenga malware che potrebbero danneggiare il Mac o compromettere la tua privacy.
+65 Fine
+66 Sposta nel Cestino
+67 Apri Impostazioni di Sistema
+68 Menu Apple, poi Impostazioni di Sistema, poi «Privacy e sicurezza». Scorri fino a «Sicurezza» e fai clic su «Apri comunque». Il pulsante resta circa un’ora: se è sparito, riapri PrintForge.
+69 Generali
+70 Aspetto
+71 Privacy e sicurezza
+72 Notifiche
+73 Suono
+74 Sicurezza
+75 PrintForge è stata bloccata per proteggere il Mac.
+76 Apri comunque
+77 Conferma, una volta sola
+78 Fai di nuovo clic su «Apri comunque», poi inserisci la password del Mac o usa l’impronta. Dopo, PrintForge si apre come le altre app.
+79 Vuoi aprire PrintForge?
+80 Non aprirla se non hai la certezza che provenga da una fonte affidabile.
+81 Perché serve fare tutto questo?
+82 Perché un Mac apra un’app senza chiedere nulla, il suo autore deve pagare un abbonamento ad Apple: <a>99 dollari l’anno</a>. Non l’abbiamo fatto, perché PrintForge resti gratuita. Apple quindi non ha verificato l’app, e il Mac ti avvisa.
+83 Questo avviso è utile. Autorizza solo le app di cui conosci l’origine e scarica PrintForge solo da questo sito. <a>Apple spiega qui gli stessi passaggi</a>. Le parole cambiano un po’ secondo la versione di macOS.
+84 Apri il file .exe
+85 È nella cartella Download.
+86 Se Windows mostra un avviso
+87 Fai clic su «Ulteriori informazioni», poi su «Esegui comunque».
+88 Segui l’installazione
+89 PrintForge si trova poi nel menu Start.
+90 2. Installare PrintForge OS
+91 È il firmware, il programma che fa funzionare la stampante. Parte da quello di Prusa e ridisegna il touchscreen, la gestione delle bobine dell’MMU3 e le calibrazioni. È libero, gratuito e non è un prodotto Prusa Research.
+92 Prova qui il suo schermo, prima di installarlo.
+93 Schermata home della stampante: cinque bobine, l’ultimo file e le temperature
+94 Manopola: frecce per girare, Invio per premere
+95 Tocca lo schermo, oppure gira la manopola e premila.
+96 Il modo più semplice: con PrintForge
+97 Collega una chiavetta USB al computer
+98 In PrintForge, apri Firmware e scegli la versione. Controlla il file, lo copia, poi espelle la chiavetta.
+99 La prima volta, rompi l’appendice
+100 Con la stampante spenta e scollegata, seguendo l’<a>articolo di Prusa</a>.
+101 Accendi con la chiavetta inserita, poi scegli FLASH
+102 Non propone nulla? Premi reset, poi una volta la manopola appena appare il logo.
+103 Controlla la versione
+104 Impostazioni, poi Info. Resta vicino alla macchina per le prime stampe.
+105 PrintForge: preparare la chiavetta USB del firmware, poi seguire la guida illustrata
+106 <b>Lo installi a tuo rischio.</b> La prima volta bisogna rompere l’appendice, un piccolo sigillo della scheda elettronica. È irreversibile. <a>Leggi prima l’articolo di Prusa</a>.
+107 Oppure prendi tu il file
+108 Copialo su una chiavetta USB in FAT32. Deve essere l’unico file .bbf e non stare in una cartella.
+109 La tua stampante
+114 Con o senza MMU3. È la stampante del progetto.
+115 La versione
+116 Stabile
+117 Beta
+118 Per iniziare. Il suo schermo è più vecchio di quello di questa pagina.
+119 Scarica il firmware
+120 Versione {v}, file .bbf per CORE One, One+ e One+ Gen2.
+121 Leggi le novità di questa versione
+122 Cosa cambia sullo schermo della CORE One
+123 Queste schermate sono disegnate dal codice del firmware, con dati di esempio. Vengono dall’ultima beta.
+124 Officina: cinque bobine con il materiale e il peso rimasto
+125 Le tue cinque bobine a colpo d’occhio
+126 Il materiale, il colore e i grammi rimasti. Un triangolo avvisa prima della fine.
+127 Prima della stampa: le bobine del file e quelle dell’MMU
+128 Le bobine si scelgono da sole
+129 Stesso materiale e stesso colore del file. Puoi ancora cambiare prima di iniziare.
+130 Stampa in corso: 1 h 23 rimaste, 47%
+131 Il tempo rimasto, in grande
+132 L’ora di fine, l’altezza, la bobina in uso e il pezzo che si riempie.
+133 Errore dell’MMU: filamento non arrivato, con due frecce per spostare il selettore
+134 Un MMU3 bloccato si sblocca qui
+135 Lo schermo dice cosa è successo e cosa fare. Due frecce spostano il selettore.
+136 Annullare oggetti: il piatto visto dall’alto
+137 Un pezzo venuto male? Annulla solo quello
+138 Toccalo sulla mappa del piatto. Gli altri continuano.
+139 Calibrazione: i test fatti e da fare
+140 Le calibrazioni, una per una
+141 Un assistente avvia i test uno dopo l’altro e dice cosa va bene. Alcuni richiedono un accelerometro.
+142 Pressure advance di una bobina: 0,0350, affidabile all’87%
+143 Il pressure advance, misurato
+144 La cella di carico trova il valore giusto per ogni bobina.
+145 Temperature di ugello, piatto e camera
+146 Le temperature a portata di dito
+147 Ugello, piatto, camera e ventole in una sola pagina.
+148 Sei temi illustrati
+149 I temi, anche i tuoi
+150 Colori, immagine e suoni. I tuoi temi si caricano dalla chiavetta USB.
+151 Poi, tutto si fa in PrintForge
+152 La stampante e i nomi sono inventati.
+153 3. Collegare la stampante
+154 PrintForge la cerca in rete. Basta un codice di 6 cifre, poi vedi il suo stato e le sue temperature.
+155 4. Cambiare il suo schermo
+156 Colori, immagine di sfondo, suoni e luci: il tuo tema viene inviato alla stampante.
+157 4. Farla disegnare a penna
+158 Un testo, un’immagine o una forma, tracciati su un foglio A5, in più colori.
+159 5. Stampare, o suonare musica
+160 Il file va a una stampante o a tutto un gruppo. I motori suonano un file MIDI.
+161 6. Prendersene cura
+162 Pulire, ingrassare, controllare: guide illustrate, passo dopo passo, e cosa comprare.
+163 PrintForge: collegare la stampante
+164 La penna sulla CORE One
+165 Tre pezzi stampati in 3D: il portapenna, la sua vite e la base per il foglio.
+166 Il portapenna arancione circonda la testina; una penna passa nel suo anello, stretta da una vite nera
+167 Il portapenna si fissa alla testina
+168 La penna passa nell’anello. La vite la stringe, con la punta più in basso dell’ugello.
+169 La base bianca sul piatto tiene un foglio A5
+170 La base tiene il foglio
+171 Si appoggia sul piatto. Il foglio A5 è sempre nello stesso posto.
+172 La penna disegna una torta e «Merci Mamie !» sul foglio
+173 La macchina disegna
+174 Un colore dopo l’altro: lo schermo della stampante dice quando cambiare penna.
+175 Quali stampanti?
+176 Le Prusa CORE One, One+ e One+ Gen2, la CORE One L e le loro versioni INDX. La penna funziona solo sulla CORE One.
+177 Più stampanti?
+178 Sì. Dai a ciascuna un nome e un gruppo. Un file può andare a tutto un gruppo.
+179 Devono essere sulla stessa rete?
+180 Sì, per seguire la stampante e inviare un file. Altrimenti, la chiavetta USB funziona sempre.
+181 Cosa tiene la penna?
+182 Un portapenna da fissare alla testina: <a>guardalo nelle immagini</a>. Lo schermo della stampante guida ogni gesto, a ugello freddo.
+183 È un prodotto Prusa?
+184 No. È un progetto libero e non ufficiale di OneDrop3D.
+185 E PrusaSlicer?
+186 Tienilo. Affetta il modello 3D e regola la stampa. PrintForge invia poi il file alla stampante.
+187 E «il firmware OneDrop3D»?
+188 È il vecchio nome di PrintForge OS. Lo schermo della stampante e i file lo portano ancora: è lo stesso.
+189 Posso tornare al firmware di Prusa?
+190 Sì, in qualsiasi momento. Metti solo il file di Prusa sulla chiavetta USB, premi reset, poi una volta la manopola appena appare il logo, e scegli FLASH. Ogni versione su GitHub contiene anche questi file ufficiali. L’appendice, però, resta rotta.
+191 E la mia garanzia?
+192 Prusa scrive che rompere il sigillo non annulla la garanzia, ma declina ogni responsabilità per i danni causati da una stampante con il sigillo rotto.
+193 Stabile o beta?
+194 Prendi la stabile per iniziare. Una beta esce prima di essere stata davvero provata: serve per i test, restando accanto alla stampante.
+195 Serve un MMU3?
+196 No. Senza, le sue pagine semplicemente non si usano. L’INDX non ha l’MMU3 né le misure con la cella di carico.
+197 Funziona su MK4, XL o MINI?
+198 No, solo su CORE One e CORE One L. La L e le INDX non sono ancora state provate su una macchina reale.
+199 Le protezioni restano?
+200 Sì: fuga termica, limiti di temperatura e controllo della ventola dell’ugello. Non sostituiscono la tua attenzione.
+201 Appare un codice di errore
+202 I codici da 60901 a 60907 sono spiegati in <a>questa pagina</a> (in inglese e francese).
+203 Progetto libero di OneDrop3D, non ufficiale. Prusa e CORE One sono marchi di Prusa Research. La stampante in 3D deriva dai file CORE One di Prusa Research, con <a>Open Community License (OCL)</a>.
+204 Codice di PrintForge (MIT)
+205 Codice di PrintForge OS (GPLv3)
+300 Scarica per {0}
+301 Vedi i dispositivi
+302 {0} non esiste ancora per iPhone e iPad.
+303 Versione {0}, {1}. Gratis, senza account.
+304 Versione {0}, {1}, chip Apple (M1 o successivo). Gratis, senza account.
+305 Da installare su un computer: Mac, Windows o Linux.
+306 Ferma
+307 Rivedi
+308 Guarda
+309 {0} MB
+310 CORE One, One+ e One+ Gen2
+311 Con o senza MMU3. Non ancora provato su una macchina reale.
+312 Senza le funzioni dell’MMU3. Non ancora provato su una macchina reale.
+313 Solo per i test: resta accanto alla stampante e leggi le novità.
+314 Scarica la beta
+315 Versione {0}, file .bbf per {1}.
+316 {0}: {1}
+317 Lingua
+318 App gratuita e libera per personalizzare una Prusa CORE One: temi, suoni, disegno a penna, invio di file e manutenzione.
+319 Firmware libero e non ufficiale per Prusa CORE One: touchscreen ridisegnato, temi, suoni, gestione delle bobine dell’MMU3 e calibrazioni.
+320 Home: le bobine, l’ultimo file, le temperature.
+321 I file della chiavetta, con le loro bobine in piccolo.
+322 Prima di stampare: ogni colore del file ha la sua bobina.
+323 Durante la stampa: il tempo, la fine e ogni regolazione a portata di dito.
+324 In pausa: la testina aspetta, basta un tocco per riprendere.
+325 Lo stop chiede sempre una conferma.
+326 L’officina: tutto ciò che riguarda l’MMU3. Scegli una bobina.
+327 La scheda di una bobina: caricare, scaricare, cambiare, misurare.
+328 Una nuova bobina: il materiale, il colore, il peso.
+329 Quello che resta sulla bobina, al grammo.
+330 Le impostazioni dell’MMU3, in una sola pagina.
+331 Ogni motore dell’MMU3 si comanda a mano.
+332 Il pressure advance, misurato dalla cella di carico.
+333 Ugello, piatto, camera e ventole.
+334 Preriscaldare: un materiale, un tocco.
+335 Le tue temperature per materiale, conservate da una stampa all’altra.
+336 Tutto ciò che differisce dalle impostazioni di Prusa è segnalato.
+337 Spostare gli assi, con il passo che vuoi.
+338 Le impostazioni, ordinate in dodici blocchi.
+339 L’assistente di calibrazione: verde vuol dire fatto.
+340 Seconda pagina delle calibrazioni.
+341 Ultima pagina delle calibrazioni.
+342 Le vibrazioni misurate, prima e dopo.
+343 Le velocità che fanno vibrare la macchina, da evitare nello slicer.
+344 Il tuo modello e ciò che vi è montato.
+345 La camera: ogni materiale ha la sua ricetta.
+346 Lo schermo: tema, luminosità, riposo.
+347 I temi illustrati.
+348 La rete, via cavo o Wi-Fi.
+349 Gli aggiornamenti, cercati dalla stampante.
+360 Slot 2
+361 Slot 3
+362 File
+363 Temperature
+364 Controllo
+365 Indietro
+366 Rialzo scrivania
+367 Torre
+368 Clip per cavo
+369 Regola
+370 Pausa
+371 Riprendi
+372 Ferma la stampa
+373 Continua
+374 Motori
+375 Valore PA
+376 Impostazioni MMU
+377 Chiudi
+378 Cambia bobina
+379 Materiale e colore
+380 Annulla
+381 Preriscalda
+382 Filamenti
+383 Calibrazione
+384 Filamento
+385 Hardware
+386 Camera
+387 Schermo
+388 Rete
+389 Info
+390 Input shaper
+391 Velocità critiche
+392 Pagina successiva
+393 Tema
+394 Home
+395 Officina
+396 Impostazioni

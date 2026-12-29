@@ -1,7 +1,10 @@
 /* Le site de Multibook et de PrintForge : fichier qui convient à l'appareil, démonstrations, aides à la lecture. La 3D est dans trois.js, chargée après le reste. */
+/* La langue de la page : outils/langues.py met les phrases traduites dans #mots ; le français est dans le code. */
+const MOTS = JSON.parse(document.querySelector('#mots')?.textContent || '{}'), RACINE = document.documentElement.dataset.racine || '', LANGUE = document.documentElement.lang, DOSSIER = LANGUE === 'fr' ? '' : LANGUE + '/';
+const dit = (fr, ...v) => (MOTS[fr] ?? fr).replace(/\{(\d)\}/g, (_, i) => v[i]);
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const calme = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const mo = (n) => Math.max(1, Math.round(n / 1e6)) + ' Mo';
+const mo = (n) => dit('{0} Mo', Math.max(1, Math.round(n / 1e6)));
 
 async function lire(url, delai = 5000) {
   const r = await fetch(url, { signal: AbortSignal.timeout ? AbortSignal.timeout(delai) : undefined });
@@ -44,11 +47,11 @@ if (prendre) {
   const ici = appareil(), nom = APPAREILS[ici];
   const peindre = () => {
     const f = fichiers()[ici];
-    if (nom) $('span', prendre).textContent = 'Télécharger pour ' + nom;
-    if (ici === 'ios') { $('span', prendre).textContent = 'Voir les appareils'; prendre.href = '#telecharger'; $('#detail').textContent = produit + ' n’existe pas encore sur iPhone et iPad.'; }
-    else if (f) $('#detail').textContent = 'Version ' + f.version + ', ' + f.poids + (ici === 'macos-arm64' ? ', puce Apple (M1 ou plus récente)' : '') + '. Gratuit, sans compte.';
+    if (nom) $('span', prendre).textContent = dit('Télécharger pour {0}', nom);
+    if (ici === 'ios') { $('span', prendre).textContent = dit('Voir les appareils'); prendre.href = '#telecharger'; $('#detail').textContent = dit('{0} n’existe pas encore sur iPhone et iPad.', produit); }
+    else if (f) $('#detail').textContent = dit(ici === 'macos-arm64' ? 'Version {0}, {1}, puce Apple (M1 ou plus récente). Gratuit, sans compte.' : 'Version {0}, {1}. Gratuit, sans compte.', f.version, f.poids);
     // PrintForge n'a pas de page à part : le bouton lance le fichier, et l'installation se montre dessous
-    if (prendre.dataset.app) { if (f) prendre.href = f.url; else { $('span', prendre).textContent = 'Télécharger ' + produit; if (ici === 'android-arm64') $('#detail').textContent = 'À installer sur un ordinateur : Mac, Windows ou Linux.'; } }
+    if (prendre.dataset.app) { if (f) prendre.href = f.url; else { $('span', prendre).textContent = dit('Télécharger PrintForge'); if (ici === 'android-arm64') $('#detail').textContent = dit('À installer sur un ordinateur : Mac, Windows ou Linux.'); } }
     for (const a of liens) a.classList.toggle('ici', a.dataset.fichier === ici);
   };
   peindre(); aJour.then(peindre);
@@ -106,15 +109,15 @@ class Fenetre {
     this.vue.observe(this.scene);
   }
   dire(joue) {
-    this.joue = joue; const t = joue ? 'Arrêter' : this.fini || this.arrete ? 'Revoir' : 'Voir';
+    this.joue = joue; const t = dit(joue ? 'Arrêter' : this.fini || this.arrete ? 'Revoir' : 'Voir');
     this.bouton.innerHTML = '<svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">' + ICONE[joue ? 'stop' : 'jouer'] + '</svg><span>' + t + '</span>';
     this.fig.classList.toggle('fini', !!this.fini); this.fig.classList.toggle('arret', !joue);
   }
   arreter() { this.jeton++; this.arrete = true; this.barre && this.barre.pause(); this.dire(false); }
   charger(nom) {
     if (!this.gardees.has(nom)) this.gardees.set(nom, (async () => {
-      const s = await lire('scenes/' + nom + '.json', 15000);
-      s.img = await Promise.all(Array.from({ length: s.n }, async (_, i) => { const im = new Image(); im.src = 'scenes/' + nom + '-' + i + '.webp'; await im.decode(); return im; }));
+      const s = await lire(RACINE + 'scenes/' + DOSSIER + nom + '.json', 15000);
+      s.img = await Promise.all(Array.from({ length: s.n }, async (_, i) => { const im = new Image(); im.src = RACINE + 'scenes/' + DOSSIER + nom + '-' + i + '.webp'; await im.decode(); return im; }));
       return s;
     })().catch((e) => { this.gardees.delete(nom); throw e; }));
     return this.gardees.get(nom);
@@ -191,7 +194,7 @@ function accueil(f) {
     bloc.m.voir = (v) => { if (v === vue) return; vue = v; if (!v) { tour++; f.jeton++; f.joue = false; } else if (marche && bloc.ouvert) montrer(ici); };
     bloc.image(calme ? await image(reperes[0].dataset.scene + '-fin') : premier.img[0]); vue3d.classList.add('vive');
   };
-  const image = async (n) => { const im = new Image(); im.src = 'scenes/' + n + '.webp'; await im.decode(); return im; };
+  const image = async (n) => { const im = new Image(); im.src = RACINE + 'scenes/' + DOSSIER + n + '.webp'; await im.decode(); return im; };
   apresTout(() => lancer().catch((e) => { console.warn('3D indisponible :', e.message || e); abandon(); }));
 }
 function apresTout(f) { if (document.readyState === 'complete') f(); else addEventListener('load', f); }
@@ -212,25 +215,38 @@ enVue($('#table'), async () => {
 
 /* ---- PrintForge : l'imprimante dessine un vrai tracé ---- */
 enVue($('#imprimante3d .vue3d'), async () => {
-  const zone = $('#imprimante3d .vue3d'), ecran = new Image(); ecran.src = 'images/imprimante/impression-stylo.webp';
-  const [M, trace] = await Promise.all([import('./trois.js'), lire('pf-trace.json', 15000), ecran.decode()]);
-  const vue = await M.imprimante(zone, { trace, ecran: M.texture(ecran), modele: 'modele/core-one.bin' }); vue.m.perdu = () => V3D.remove('v3d'); zone.classList.add('vive');
+  const zone = $('#imprimante3d .vue3d'), ecran = new Image(); ecran.src = RACINE + 'images/imprimante/' + DOSSIER + 'impression-stylo.webp';
+  const [M, trace] = await Promise.all([import('./trois.js'), lire(RACINE + 'pf-trace.json', 15000), ecran.decode()]);
+  const vue = await M.imprimante(zone, { trace, ecran: M.texture(ecran), modele: RACINE + 'modele/core-one.bin' }); vue.m.perdu = () => V3D.remove('v3d'); zone.classList.add('vive');
 });
 
 /* ---- PrintForge : on descend dans la page, la machine s'ouvre et montre les pièces du stylo ---- */
 if (!calme) enVue($('.vue-visite'), async () => {
-  const zone = $('.vue-visite'), ecran = new Image(); ecran.src = 'images/imprimante/themes-ambiances.webp';
-  const [M, trace] = await Promise.all([import('./trois.js'), lire('pf-trace.json', 15000), ecran.decode()]);
-  const vue = await M.visite(zone, $('.visite'), { trace, ecran: M.texture(ecran), modele: 'modele/core-one.bin' }); vue.m.perdu = () => V3D.remove('v3d'); zone.classList.add('vive');
+  const zone = $('.vue-visite'), ecran = new Image(); ecran.src = RACINE + 'images/imprimante/' + DOSSIER + 'themes-ambiances.webp';
+  const [M, trace] = await Promise.all([import('./trois.js'), lire(RACINE + 'pf-trace.json', 15000), ecran.decode()]);
+  const vue = await M.visite(zone, $('.visite'), { trace, ecran: M.texture(ecran), modele: RACINE + 'modele/core-one.bin' }); vue.m.perdu = () => V3D.remove('v3d'); zone.classList.add('vive');
 });
 if ('IntersectionObserver' in window && Element.prototype.animate) for (const fig of $$('.fenetre[data-scene]')) {
   const f = new Fenetre(fig), sec = fig.closest('.chapitre'); if (fig.closest('.matin')) accueil(f); if (!sec) continue;
   const boutons = $$('.fonctions button', sec); f.actif = boutons.find((b) => b.getAttribute('aria-pressed') === 'true');
   for (const b of boutons) b.onclick = () => {
     for (const x of boutons) x.setAttribute('aria-pressed', x === b);
-    f.img.alt = produit + ' : ' + $('b', b).textContent; f.jouer(b.dataset.scene, b);
+    f.img.alt = dit('{0} : {1}', produit, $('b', b).textContent); f.jouer(b.dataset.scene, b);
     const r = f.scene.getBoundingClientRect(); if (r.top < 60 || r.bottom > innerHeight) fig.scrollIntoView({ block: r.height < innerHeight - 90 ? 'center' : 'start' });
   };
+}
+
+/* ---- le visiteur lit une autre langue que la page : on la lui propose, sans l'y emmener de force ---- */
+{
+  const PHRASES = { fr: 'Cette page existe en français.', en: 'This page is available in English.', de: 'Diese Seite gibt es auf Deutsch.', es: 'Esta página está disponible en español.', it: 'Questa pagina è disponibile in italiano.', pl: 'Ta strona jest dostępna po polsku.', cs: 'Tato stránka je dostupná v češtině.' };
+  const voulue = (navigator.languages || [navigator.language || '']).map((l) => l.slice(0, 2).toLowerCase()).find((l) => PHRASES[l]), lien = voulue && $('.langues a[lang="' + voulue + '"]');
+  const vu = () => { try { return localStorage.getItem('langue-vue'); } catch { return null; } }, voir = () => { try { localStorage.setItem('langue-vue', '1'); } catch {} };
+  if (lien && voulue !== LANGUE && !vu()) {
+    const p = document.createElement('p'), a = document.createElement('a'), x = document.createElement('button'); p.className = 'autre-langue'; p.lang = voulue;
+    a.href = lien.href; a.textContent = PHRASES[voulue]; x.type = 'button'; x.textContent = '×'; x.setAttribute('aria-label', 'OK'); x.onclick = () => { voir(); p.remove(); }; p.append(a, x); $('.barre').after(p);
+  }
+  for (const a of $$('.langues a')) a.addEventListener('click', voir);
+  const menu = $('.langues'); if (menu) { document.addEventListener('click', (e) => { if (!menu.contains(e.target)) menu.open = false; }); menu.addEventListener('keydown', (e) => { if (e.key === 'Escape') { menu.open = false; $('summary', menu).focus(); } }); }
 }
 
 /* ---- les étapes du parcours ouvrent la bonne démonstration ---- */

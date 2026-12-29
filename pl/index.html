@@ -1,0 +1,193 @@
+<!doctype html><!-- Fait par outils/langues.py : ne pas modifier ici. -->
+<html lang="pl" data-racine="../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PrintForge: dostosuj swoją Prusa CORE One</title>
+<meta name="description" content="Motywy, dźwięki, nowy ekran i rysowanie pisakiem dla Twojej Prusa CORE One: aplikacja PrintForge i jej firmware, darmowe i otwarte. Mac, Windows, Linux.">
+<link rel="canonical" href="https://onedrop3d.github.io/PrintForge/pl/">
+<link rel="alternate" hreflang="fr" href="https://onedrop3d.github.io/PrintForge/">
+<link rel="alternate" hreflang="en" href="https://onedrop3d.github.io/PrintForge/en/">
+<link rel="alternate" hreflang="de" href="https://onedrop3d.github.io/PrintForge/de/">
+<link rel="alternate" hreflang="es" href="https://onedrop3d.github.io/PrintForge/es/">
+<link rel="alternate" hreflang="it" href="https://onedrop3d.github.io/PrintForge/it/">
+<link rel="alternate" hreflang="pl" href="https://onedrop3d.github.io/PrintForge/pl/">
+<link rel="alternate" hreflang="cs" href="https://onedrop3d.github.io/PrintForge/cs/">
+<link rel="alternate" hreflang="x-default" href="https://onedrop3d.github.io/PrintForge/en/">
+<link rel="icon" href="../icone-printforge.png">
+<link rel="apple-touch-icon" href="../icone-printforge.png">
+<link rel="preload" href="../images/printforge/nuit.webp" as="image" type="image/webp" fetchpriority="high">
+<link rel="preload" href="../atkinson-next.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../style.css">
+<script>try{if(document.createElement('canvas').getContext('webgl2',{failIfMajorPerformanceCaveat:true}))document.documentElement.classList.add('v3d')}catch(e){}</script>
+<meta name="theme-color" content="#16171a">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="OneDrop3D">
+<meta property="og:title" content="PrintForge: dostosuj swoją Prusa CORE One">
+<meta property="og:description" content="Motywy, dźwięki, nowy ekran i rysowanie pisakiem dla Twojej Prusa CORE One: aplikacja PrintForge i jej firmware, darmowe i otwarte. Mac, Windows, Linux.">
+<meta property="og:url" content="https://onedrop3d.github.io/PrintForge/pl/">
+<meta property="og:image" content="https://onedrop3d.github.io/PrintForge/partage/pl.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Prusa CORE One rysuje pisakiem na kartce">
+<meta property="og:locale" content="pl_PL">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://onedrop3d.github.io/#onedrop3d","name":"OneDrop3D","url":"https://onedrop3d.github.io/","logo":"https://onedrop3d.github.io/logo.png","sameAs":["https://github.com/OneDrop3D"]},{"@type":"SoftwareApplication","@id":"https://onedrop3d.github.io/PrintForge/#app","name":"PrintForge","url":"https://onedrop3d.github.io/PrintForge/pl/","description":"Darmowa, otwarta aplikacja do dostosowania Prusa CORE One: motywy, dźwięki, rysowanie pisakiem, wysyłanie plików i konserwacja.","applicationCategory":"UtilitiesApplication","operatingSystem":"macOS, Windows, Linux","inLanguage":["fr","en"],"isAccessibleForFree":true,"license":"https://opensource.org/license/mit","image":"https://onedrop3d.github.io/PrintForge/partage/pl.jpg","offers":{"@type":"Offer","price":"0","priceCurrency":"EUR"},"author":{"@id":"https://onedrop3d.github.io/#onedrop3d"},"sameAs":"https://github.com/OneDrop3D/PrintForge"},{"@type":"SoftwareApplication","@id":"https://onedrop3d.github.io/PrintForge/#os","name":"PrintForge OS","url":"https://onedrop3d.github.io/PrintForge/pl/","description":"Otwarty, nieoficjalny firmware dla Prusa CORE One: nowy ekran dotykowy, motywy, dźwięki, obsługa szpul MMU3 i kalibracje.","applicationCategory":"UtilitiesApplication","operatingSystem":"Prusa CORE One, CORE One L","isAccessibleForFree":true,"license":"https://www.gnu.org/licenses/gpl-3.0.html","image":"https://onedrop3d.github.io/PrintForge/partage/pl.jpg","offers":{"@type":"Offer","price":"0","priceCurrency":"EUR"},"author":{"@id":"https://onedrop3d.github.io/#onedrop3d"},"sameAs":"https://github.com/OneDrop3D/Prusa-Firmware-Buddy"},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"OneDrop3D","item":"https://onedrop3d.github.io/"},{"@type":"ListItem","position":2,"name":"PrintForge","item":"https://onedrop3d.github.io/PrintForge/pl/"}]}]}</script>
+<script type="application/json" id="mots">{"Télécharger PrintForge":"Pobierz PrintForge","Imprimer":"Drukuj","Terminé":"Gotowe","Avec ou sans MMU3. C’est l’imprimante du projet.":"Z MMU3 lub bez. To drukarka tego projektu.","Pour commencer. Son écran est plus ancien que celui de cette page.":"Na początek. Jej ekran jest starszy niż ten na tej stronie.","Télécharger le firmware":"Pobierz firmware","Télécharger pour {0}":"Pobierz na {0}","Voir les appareils":"Zobacz urządzenia","{0} n’existe pas encore sur iPhone et iPad.":"{0} nie ma jeszcze na iPhone’a i iPada.","Version {0}, {1}. Gratuit, sans compte.":"Wersja {0}, {1}. Za darmo, bez konta.","Version {0}, {1}, puce Apple (M1 ou plus récente). Gratuit, sans compte.":"Wersja {0}, {1}, procesor Apple (M1 lub nowszy). Za darmo, bez konta.","À installer sur un ordinateur : Mac, Windows ou Linux.":"Do instalacji na komputerze: Mac, Windows lub Linux.","Arrêter":"Zatrzymaj","Revoir":"Jeszcze raz","Voir":"Zobacz","{0} Mo":"{0} MB","CORE One, One+ et One+ Gen2":"CORE One, One+ i One+ Gen2","Avec ou sans MMU3. Pas encore essayé sur une vraie machine.":"Z MMU3 lub bez. Jeszcze nie wypróbowano na prawdziwej maszynie.","Sans les fonctions du MMU3. Pas encore essayé sur une vraie machine.":"Bez funkcji MMU3. Jeszcze nie wypróbowano na prawdziwej maszynie.","Seulement pour tester : restez à côté de l’imprimante et lisez ses nouveautés.":"Tylko do testów: zostań przy drukarce i przeczytaj nowości.","Télécharger la bêta":"Pobierz betę","Version {0}, fichier .bbf pour {1}.":"Wersja {0}, plik .bbf dla {1}.","{0} : {1}":"{0}: {1}","L’accueil : les bobines, le dernier fichier, les températures.":"Ekran główny: szpule, ostatni plik, temperatury.","Les fichiers de la clé, avec leurs bobines en petit.":"Pliki z pamięci, z małym podglądem szpul.","Avant d’imprimer : chaque couleur du fichier a sa bobine.":"Przed drukiem: każdy kolor z pliku ma swoją szpulę.","Pendant l’impression : le temps, la fin, et chaque réglage à un doigt.":"Podczas druku: czas, koniec i każde ustawienie pod palcem.","En pause : la tête attend, un doigt suffit pour reprendre.":"Pauza: głowica czeka, wystarczy jedno dotknięcie, by wznowić.","Un arrêt demande toujours une confirmation.":"Zatrzymanie zawsze wymaga potwierdzenia.","L’atelier : tout ce qui touche au MMU3. Choisissez une bobine.":"Warsztat: wszystko, co dotyczy MMU3. Wybierz szpulę.","La fiche d’une bobine : charger, décharger, changer, mesurer.":"Karta szpuli: ładowanie, rozładowanie, zmiana, pomiar.","Une nouvelle bobine : sa matière, sa couleur, son poids.":"Nowa szpula: materiał, kolor, waga.","Ce qui reste sur la bobine, au gramme.":"Ile zostało na szpuli, co do grama.","Les réglages du MMU3, sur une seule page.":"Ustawienia MMU3 na jednej stronie.","Chaque moteur du MMU3 se commande à la main.":"Każdym silnikiem MMU3 można sterować ręcznie.","La pression d’avance, mesurée par la cellule de charge.":"Pressure advance, zmierzone belką tensometryczną.","Buse, plateau, chambre et ventilateurs.":"Dysza, stół, komora i wentylatory.","Préchauffer : une matière, un toucher.":"Nagrzewanie: jeden materiał, jedno dotknięcie.","Vos températures par matière, gardées d’une impression à l’autre.":"Twoje temperatury dla materiałów, zachowane między wydrukami.","Tout ce qui change par rapport aux réglages de Prusa est signalé.":"Wszystko, co różni się od ustawień Prusa, jest oznaczone.","Déplacer les axes, avec le pas de votre choix.":"Przesuwanie osi, z wybranym krokiem.","Les réglages, rangés en douze blocs.":"Ustawienia, ułożone w dwunastu blokach.","L’assistant de calibration : vert, c’est fait.":"Asystent kalibracji: zielone znaczy gotowe.","Deuxième page des calibrations.":"Druga strona kalibracji.","Dernière page des calibrations.":"Ostatnia strona kalibracji.","Les vibrations mesurées, avant et après.":"Zmierzone drgania, przed i po.","Les vitesses qui font vibrer la machine, à éviter dans le trancheur.":"Prędkości, przy których maszyna drga, do unikania w slicerze.","Votre modèle et ce qui est monté dessus.":"Twój model i to, co jest na nim zamontowane.","La chambre : chaque matière a sa recette.":"Komora: każdy materiał ma swój przepis.","L’écran : thème, luminosité, veille.":"Ekran: motyw, jasność, uśpienie.","Les thèmes illustrés.":"Ilustrowane motywy.","Le réseau, par câble ou en Wi-Fi.":"Sieć, przewodowa lub Wi-Fi.","Les mises à jour, cherchées par l’imprimante.":"Aktualizacje, których szuka sama drukarka.","Bobine 2":"Slot 2","Bobine 3":"Slot 3","Fichiers":"Pliki","Températures":"Temperatury","Contrôle":"Sterowanie","Retour":"Wstecz","Rehausseur":"Podwyższenie biurka","Tour":"Wieża","Clip câble":"Klips na kabel","Ajuster":"Parametry","Pause":"Pauza","Reprendre":"Wznów","Arrêter l’impression":"Zatrzymaj druk","Continuer":"Kontynuuj","Moteurs":"Silniki","Avance PA":"Pomiar PA","Réglages MMU":"Ustawienia MMU","Fermer":"Zamknij","Changer la bobine":"Zmień szpulę","Matière et couleur":"Materiał i kolor","Annuler":"Anuluj","Préchauffer":"Nagrzej","Filaments":"Filamenty","Calibration":"Kalibracja","Matériel":"Sprzęt","Chambre":"Komora","Écran":"Ekran","Réseau":"Sieć","Ondulation des pièces":"Input shaper","Vitesses critiques":"Prędkości krytyczne","Page suivante":"Następna strona","Thème":"Motyw","Accueil":"Ekran główny","Atelier":"Warsztat","Réglages":"Ustawienia"}</script>
+<script src="../ecrans.js" defer></script>
+</head>
+<body class="imprimante-page forge">
+<a class="saut" href="#contenu">Przejdź do treści</a>
+<header class="barre"><div class="cadre">
+    <a class="marque" href="./"><img src="../icone-printforge.png" alt="" width="34" height="34">PrintForge</a>
+    <nav aria-label="Strony"><a href="#parcours">Kroki</a><a class="garde" href="#firmware">PrintForge OS</a><a href="#questions">Pytania</a></nav>
+    <details class="langues"><summary><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c5 5.4 5 12.6 0 18M12 3c-5 5.4-5 12.6 0 18"/></svg><span>Polski</span></summary><ul aria-label="Język"><li><a href="../" hreflang="fr" lang="fr">Français</a></li><li><a href="../en/" hreflang="en" lang="en">English</a></li><li><a href="../de/" hreflang="de" lang="de">Deutsch</a></li><li><a href="../es/" hreflang="es" lang="es">Español</a></li><li><a href="../it/" hreflang="it" lang="it">Italiano</a></li><li><a href="./" hreflang="pl" lang="pl">Polski</a></li><li><a href="../cs/" hreflang="cs" lang="cs">Čeština</a></li></ul></details>
+    <a class="bouton" href="#telecharger">Pobierz</a>
+</div></header>
+<main id="contenu">
+
+  <section class="matin forge-tete">
+    <div class="cadre tete">
+      <div><h1>Dostosuj swoją Prusa CORE One</h1>
+      <p class="chapeau">PrintForge to aplikacja na Twoim komputerze. PrintForge OS to firmware w drukarce. Razem zmieniają jej ekran, dźwięki i światła, a nawet pozwalają jej rysować pisakiem.</p></div>
+      <div class="prendre"><a class="bouton grand" id="prendre" href="#telecharger" data-app="PrintForge"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0 5-5m-5 5-5-5M4 20h16"/></svg><span>Pobierz PrintForge</span></a>
+      <p class="detail" id="detail">Wersja 0.1.37, na Maca, Windows i Linuksa. Darmowa i otwarta.</p></div>
+    </div>
+    <div class="scene3d" id="imprimante3d"><div class="vue3d"><img src="../images/printforge/nuit.webp" width="1500" height="900" alt="CORE One+ Gen2 rysuje pisakiem na kartce tort i napis „Merci Mamie !”"></div><p class="legende3d"><b>Prawdziwy rysunek z PrintForge</b><span>Trzy pisaki, 49 sekund rysowania. Tutaj idzie szybciej.</span><span class="geste">Przeciągnij drukarkę, aby ją obrócić.</span></p></div>
+  </section>
+
+  <section class="chaine parcours" id="parcours"><div class="cadre"><h2>Cała droga w sześciu krokach</h2>
+    <ol><li><a href="#telecharger">Pobierz</a><p>PrintForge, na Twoim komputerze.</p></li>
+      <li><a href="#firmware">Zainstaluj</a><p>PrintForge OS, z pamięci USB.</p></li>
+      <li><a href="#fonctions" data-voir="pf-imprimante">Połącz</a><p>Drukarkę i komputer, przez sieć.</p></li>
+      <li><a href="#fonctions" data-voir="pf-themes">Dostosuj</a><p>Motywy, dźwięki, pisak.</p></li>
+      <li><a href="#fonctions" data-voir="pf-envoyer">Drukuj</a><p>Wyślij plik, a potem śledź druk.</p></li>
+      <li><a href="#fonctions" data-voir="pf-manuel">Dbaj</a><p>Poradniki ze zdjęciami.</p></li></ol></div></section>
+
+  <div class="cadre partage" id="telecharger"><section><h2>1. Pobierz PrintForge</h2>
+    <ul class="liste">
+      <li><a href="https://github.com/OneDrop3D/mises-a-jour/releases/download/printforge-v0.1.37/OneDrop-PrintForge-0.1.37-mac-arm64.dmg" data-fichier="macos-arm64"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="5" width="16" height="11" rx="2"/><path d="M2 20h20"/></svg><span><b>Mac</b><small>Wersja <span data-version>0.1.37</span>, procesor Apple, M1 lub nowszy</small></span><span class="poids">5 MB</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0 5-5m-5 5-5-5M4 20h16"/></svg></a></li>
+      <li><a href="https://github.com/OneDrop3D/mises-a-jour/releases/download/printforge-v0.1.37/OneDrop-PrintForge_0.1.37_x64-setup.exe" data-fichier="windows-x64"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M12 16v4m-4 0h8"/></svg><span><b>Windows</b><small>Wersja <span data-version>0.1.37</span>, 64-bitowa</small></span><span class="poids">4 MB</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0 5-5m-5 5-5-5M4 20h16"/></svg></a></li>
+      <li><a href="https://github.com/OneDrop3D/mises-a-jour/releases/download/printforge-v0.1.37/OneDrop-PrintForge_0.1.37_amd64.deb" data-fichier="linux-x64-deb"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="m7 9 3 3-3 3m6 0h4"/></svg><span><b>Linux, plik .deb</b><small>Wersja <span data-version>0.1.37</span>, Ubuntu, Debian</small></span><span class="poids">5 MB</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0 5-5m-5 5-5-5M4 20h16"/></svg></a></li>
+      <li><a href="https://github.com/OneDrop3D/mises-a-jour/releases/download/printforge-v0.1.37/OneDrop-PrintForge-0.1.37-1.x86_64.rpm" data-fichier="linux-x64-rpm"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="m7 9 3 3-3 3m6 0h4"/></svg><span><b>Linux, plik .rpm</b><small>Wersja <span data-version>0.1.37</span>, Fedora</small></span><span class="poids">5 MB</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0 5-5m-5 5-5-5M4 20h16"/></svg></a></li>
+      <li><a href="https://github.com/OneDrop3D/mises-a-jour/releases/download/printforge-v0.1.37/OneDrop-PrintForge_0.1.37_amd64.AppImage" data-fichier="linux-x64-appimage"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="m7 9 3 3-3 3m6 0h4"/></svg><span><b>Linux, AppImage</b><small>Wersja <span data-version>0.1.37</span>, inne dystrybucje</small></span><span class="poids">95 MB</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0 5-5m-5 5-5-5M4 20h16"/></svg></a></li>
+    </ul>
+    <p class="petit">Kod jest publiczny: <a href="https://github.com/OneDrop3D/PrintForge">zobacz PrintForge na GitHubie</a>.</p>
+    </section><section><h2>A PrintForge OS?</h2>
+    <p class="intro">Możesz zacząć bez niego. Jest potrzebny do motywów i pisaka, których firmware Prusa nie obsługuje.</p>
+    <table class="accord"><thead><tr><th scope="col">Z PrintForge</th><th scope="col">Firmware Prusa</th><th scope="col">PrintForge OS</th></tr></thead><tbody>
+      <tr><th scope="row">Śledzenie drukarki i wysyłanie pliku</th><td>Tak</td><td>Tak</td></tr>
+      <tr><th scope="row">Przygotowanie pamięci USB z firmware</th><td>Tak</td><td>Tak</td></tr>
+      <tr><th scope="row">Motywy, dźwięki i światła</th><td>Nie</td><td>Tak</td></tr>
+      <tr><th scope="row">Rysowanie pisakiem</th><td>Nie</td><td>Tak, na CORE One</td></tr></tbody></table>
+    </section></div>
+  <section class="cadre" id="suite" hidden><h2>Potem, na Twoim urządzeniu</h2>
+    <div class="guide" data-etapes="macos-arm64" hidden>
+      <ol>
+        <li><div><b>Przeciągnij aplikację do folderu Aplikacje</b><p>Otwórz pobrany plik .dmg. Okno pokazuje PrintForge i folder Aplikacje: przeciągnij jedno na drugie.</p></div><div class="dessin" aria-hidden="true"><div class="mac dmg"><u><i></i><i></i><i></i></u><div class="corps"><img src="../icone-printforge.png" alt="" width="64" height="64"><svg class="fleche" viewBox="0 0 60 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h52m-9-8 9 8-9 8"/></svg><svg class="dossier" viewBox="0 0 64 64"><path d="M4 16a5 5 0 0 1 5-5h14l6 6h26a5 5 0 0 1 5 5v26a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5z" fill="#4aa8e8"/><path d="M4 24h56v24a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5z" fill="#6bbdf3"/><path d="m32 30-8 16m8-16 8 16m-14-5h12" stroke="#2a83c2" stroke-width="3" fill="none" stroke-linecap="round"/></svg><b>PrintForge</b><b>Aplikacje</b></div></div></div></li>
+        <li><div><b>Otwórz PrintForge pierwszy raz</b><p>Mac pokazuje to ostrzeżenie. Kliknij „Gotowe”, w żadnym razie „Przenieś do Kosza”.</p></div><div class="dessin" aria-hidden="true"><div class="mac alerte"><img src="../icone-printforge.png" alt="" width="64" height="64"><strong>Rzecz „PrintForge” nie została otwarta</strong><p>Apple nie może zweryfikować, czy „PrintForge” nie zawiera szkodliwego oprogramowania, które może uszkodzić Maca lub naruszyć Twoją prywatność.</p><span class="ok ici">Gotowe</span><span>Przenieś do Kosza</span></div></div></li>
+        <li><div><b>Otwórz Ustawienia systemowe</b><p>Menu Apple, potem Ustawienia systemowe, potem „Prywatność i ochrona”. Przewiń do „Bezpieczeństwo” i kliknij „Otwórz mimo to”. Przycisk jest tam przez około godzinę: jeśli zniknął, otwórz PrintForge ponownie.</p></div><div class="dessin" aria-hidden="true"><div class="mac reglages-mac"><u><i></i><i></i><i></i></u><div class="corps"><ul><li>Ogólne</li><li>Wygląd</li><li class="actif">Prywatność i ochrona</li><li>Powiadomienia</li><li>Dźwięk</li></ul><div><strong>Bezpieczeństwo</strong><div class="ligne-mac"><p>Zablokowano „PrintForge”, aby chronić Maca.</p><span class="ici">Otwórz mimo to</span></div></div></div></div></div></li>
+        <li><div><b>Potwierdź, tylko raz</b><p>Kliknij jeszcze raz „Otwórz mimo to”, a potem podaj hasło do Maca lub użyj odcisku palca. Później PrintForge otwiera się jak inne aplikacje.</p></div><div class="dessin" aria-hidden="true"><div class="mac alerte"><img src="../icone-printforge.png" alt="" width="64" height="64"><strong>Otworzyć „PrintForge”?</strong><p>Nie otwieraj, jeśli nie masz pewności, że pochodzi z wiarygodnego źródła.</p><span class="ici">Otwórz mimo to</span><span>Gotowe</span></div></div></li>
+      </ol>
+      <div class="pourquoi"><h3>Po co to wszystko?</h3>
+        <p>Aby Mac otwierał aplikację bez pytania, jej autor musi płacić abonament firmie Apple: <a href="https://developer.apple.com/support/enrollment/">99 dolarów rocznie</a>. Nie wykupiliśmy go, żeby PrintForge pozostał darmowy. Apple nie sprawdziło więc aplikacji i Mac Cię ostrzega.</p>
+        <p>To ostrzeżenie jest przydatne. Zezwalaj tylko na aplikacje, których pochodzenie znasz, i pobieraj PrintForge tylko z tej strony. <a href="https://support.apple.com/pl-pl/guide/mac-help/mh40616/mac">Apple opisuje tutaj te same kroki</a>. Słowa różnią się trochę zależnie od wersji macOS.</p></div>
+    </div>
+    <ol class="etapes" data-etapes="windows-x64" hidden>
+      <li><div><b>Otwórz plik .exe</b><p>Jest w folderze Pobrane.</p></div></li>
+      <li><div><b>Jeśli Windows pokaże ostrzeżenie</b><p>Kliknij „Więcej informacji”, a potem „Uruchom mimo to”.</p></div></li>
+      <li><div><b>Przejdź przez instalację</b><p>PrintForge jest potem w menu Start.</p></div></li>
+    </ol>
+  </section>
+
+  <section class="bande" id="firmware"><div class="cadre machine" id="ecran">
+    <div><h2>2. Zainstaluj PrintForge OS</h2>
+      <p class="chapeau">To firmware, czyli oprogramowanie, dzięki któremu drukarka działa. Opiera się na tym od Prusa i zmienia ekran dotykowy, obsługę szpul MMU3 i kalibracje. Jest otwarty, darmowy i nie jest produktem Prusa Research.</p>
+      <p class="chapeau">Wypróbuj jego ekran tutaj, zanim go zainstalujesz.</p></div>
+    <div class="console" id="console"><div class="facade"><img src="../images/printforge/facade.webp" width="1672" height="810" alt=""><div class="ecran-machine" id="machine"><img src="../images/imprimante/pl/accueil-image.webp" width="960" height="640" alt="Ekran główny drukarki: pięć szpul, ostatni plik i temperatury"></div>
+      <div class="molette" id="molette" tabindex="0" role="application" aria-label="Pokrętło: strzałki obracają, Enter naciska"><img src="../images/printforge/molette.webp" width="242" height="242" alt="" draggable="false"></div></div>
+      <p id="legende">Dotknij ekranu albo obróć pokrętło i je naciśnij.</p></div>
+  </div></section>
+  <div class="cadre machine" id="installer">
+    <div><h3 class="grand">Najprościej: z PrintForge</h3>
+    <ol class="etapes">
+      <li><div><b>Podłącz pamięć USB do komputera</b><p>W PrintForge otwórz Firmware i wybierz wersję. Aplikacja sprawdza plik, kopiuje go, a potem wysuwa pamięć.</p></div></li>
+      <li><div><b>Za pierwszym razem przełam plombę („appendix”)</b><p>Przy wyłączonej i odłączonej drukarce, zgodnie z <a href="https://help.prusa3d.com/pl/article/flashing-custom-firmware-core-one-l-core-one-mk4-s-mk3-9-s-mk3-5-s_814967">artykułem Prusa</a>.</p></div></li>
+      <li><div><b>Włącz z podłączoną pamięcią i wybierz FLASH</b><p>Nic się nie pojawia? Naciśnij reset, a potem raz pokrętło, gdy tylko pojawi się logo.</p></div></li>
+      <li><div><b>Sprawdź wersję</b><p>Ustawienia, potem Info. Zostań przy maszynie podczas pierwszych wydruków.</p></div></li>
+    </ol></div>
+    <figure class="fenetre" data-scene="pf-firmware"><div class="tenue"><div class="scene"><div class="plateau"><picture><source media="(prefers-reduced-motion: reduce)" srcset="../scenes/pl/pf-firmware-fin.webp"><img src="../scenes/pl/pf-firmware-0.webp" width="2000" height="1250" alt="PrintForge: przygotowanie pamięci USB z firmware, a potem poradnik ze zdjęciami" loading="lazy"></picture></div></div></div></figure>
+  </div>
+  <section class="obtenir" id="fichier"><div class="cadre"><p class="avis premier"><b>Instalujesz na własne ryzyko.</b> Za pierwszym razem trzeba przełamać „appendix”, małą plombę na płytce elektroniki. Tego nie da się cofnąć. <a href="https://help.prusa3d.com/pl/article/flashing-custom-firmware-core-one-l-core-one-mk4-s-mk3-9-s-mk3-5-s_814967">Najpierw przeczytaj artykuł Prusa</a>.</p>
+    <h3 class="grand">Albo pobierz plik samodzielnie</h3>
+    <p class="intro">Skopiuj go na pamięć USB w FAT32. Musi być jedynym plikiem .bbf i nie może być w folderze.</p>
+    <div class="formulaire"><div>
+      <div class="champ"><b id="q1">Twoja drukarka</b><div class="choix" role="group" aria-labelledby="q1" data-choix="modele"><button type="button" data-v="coreone" aria-pressed="true">CORE One, One+, Gen2</button><button type="button" data-v="coreonel" aria-pressed="false">CORE One L</button><button type="button" data-v="coreone_indx" aria-pressed="false">CORE One INDX</button><button type="button" data-v="coreonel_indx" aria-pressed="false">CORE One L INDX</button></div>
+        <p class="note" id="note-modele">Z MMU3 lub bez. To drukarka tego projektu.</p></div>
+      <div class="champ"><b id="q2">Wersja</b><div class="choix" role="group" aria-labelledby="q2" data-choix="canal"><button type="button" data-v="stable" aria-pressed="true">Stabilna</button><button type="button" data-v="beta" aria-pressed="false">Beta</button></div>
+        <p class="note" id="note-canal">Na początek. Jej ekran jest starszy niż ten na tej stronie.</p></div>
+    </div><div class="prendre"><a class="bouton grand" id="prendre-bbf" href="https://github.com/OneDrop3D/Prusa-Firmware-Buddy/releases/download/od3d-9.2.1.55/coreone_release_boot_9.2.1-OD3D.55.bbf"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0 5-5m-5 5-5-5M4 20h16"/></svg><span>Pobierz firmware</span></a>
+      <p class="detail" id="detail-bbf">Wersja 9.2.1.55, plik .bbf dla CORE One, One+ i One+ Gen2.</p>
+      <p class="detail"><a id="notes-bbf" href="https://github.com/OneDrop3D/Prusa-Firmware-Buddy/releases/tag/od3d-9.2.1.55">Przeczytaj nowości w tej wersji</a></p></div></div>
+  </div></section>
+  <div class="cadre large">
+    <div class="titre-bloc"><h2>Co się zmienia na ekranie CORE One</h2><p>Te ekrany rysuje kod firmware, z przykładowymi danymi. Pochodzą z najnowszej bety.</p></div>
+    <div class="planche relief">
+      <article><img src="../images/imprimante/pl/atelier.webp" width="960" height="640" alt="Warsztat: pięć szpul z materiałem i pozostałą wagą" loading="lazy"><h3>Twoje pięć szpul na jeden rzut oka</h3><p>Materiał, kolor i pozostałe gramy. Trójkąt ostrzega przed końcem.</p></article>
+      <article><img src="../images/imprimante/pl/avant-impression-deux-bobines.webp" width="960" height="640" alt="Przed drukiem: szpule z pliku i te w MMU" loading="lazy"><h3>Szpule wybierają się same</h3><p>Ten sam materiał i kolor co w pliku. Przed startem możesz jeszcze zmienić wybór.</p></article>
+      <article><img src="../images/imprimante/pl/impression.webp" width="960" height="640" alt="Trwa druk: zostało 1 h 23, 47%" loading="lazy"><h3>Pozostały czas, dużymi cyframi</h3><p>Godzina zakończenia, wysokość, bieżąca szpula i wypełniająca się część.</p></article>
+      <article><img src="../images/imprimante/pl/ecran-erreur-selecteur.webp" width="960" height="640" alt="Błąd MMU: filament nie dotarł, z dwiema strzałkami do przesuwania selektora" loading="lazy"><h3>Zablokowane MMU3 odblokujesz tutaj</h3><p>Ekran mówi, co się stało i co zrobić. Dwie strzałki przesuwają selektor.</p></article>
+      <article><img src="../images/imprimante/pl/objets.webp" width="960" height="640" alt="Anulowanie obiektów: stół widziany z góry" loading="lazy"><h3>Jedna część się nie udała? Anuluj tylko ją</h3><p>Dotknij jej na planie stołu. Pozostałe drukują się dalej.</p></article>
+      <article><img src="../images/imprimante/pl/calib-assistant-page-1.webp" width="960" height="640" alt="Kalibracja: testy wykonane i do zrobienia" loading="lazy"><h3>Kalibracje, jedna po drugiej</h3><p>Asystent uruchamia testy po kolei i mówi, co jest dobrze. Niektóre wymagają akcelerometru.</p></article>
+      <article><img src="../images/imprimante/pl/calib-pa-fini.webp" width="960" height="640" alt="Pressure advance szpuli: 0,0350, wiarygodność 87%" loading="lazy"><h3>Pressure advance, zmierzone</h3><p>Belka tensometryczna znajduje właściwą wartość dla każdej szpuli.</p></article>
+      <article><img src="../images/imprimante/pl/temperatures.webp" width="960" height="640" alt="Temperatury dyszy, stołu i komory" loading="lazy"><h3>Temperatury pod palcem</h3><p>Dysza, stół, komora i wentylatory na jednej stronie.</p></article>
+      <article><img src="../images/imprimante/pl/themes-ambiances.webp" width="960" height="640" alt="Sześć ilustrowanych motywów" loading="lazy"><h3>Motywy, także Twoje własne</h3><p>Kolory, obraz i dźwięki. Własne motywy wczytasz z pamięci USB.</p></article>
+    </div></div>
+
+  <section class="chapitre" data-c="forge" id="fonctions" style="--rang:0">
+    <div class="page">
+      <div class="volet"><header><h2>Potem wszystko robisz w PrintForge</h2><p>Drukarka i nazwy są wymyślone.</p></header>
+      <ul class="fonctions">
+        <li><button type="button" data-scene="pf-imprimante" aria-pressed="true"><b>3. Połącz drukarkę</b><span>PrintForge szuka jej w sieci. Wystarczy 6-cyfrowy kod, a potem widzisz jej stan i temperatury.</span></button></li>
+        <li><button type="button" data-scene="pf-themes" aria-pressed="false"><b>4. Zmień jej ekran</b><span>Kolory, obraz tła, dźwięki i światła: Twój motyw trafia do drukarki.</span></button></li>
+        <li><button type="button" data-scene="pf-stylo" aria-pressed="false"><b>4. Niech rysuje pisakiem</b><span>Tekst, obraz lub kształt, narysowane na kartce A5, w kilku kolorach.</span></button></li>
+        <li><button type="button" data-scene="pf-envoyer" aria-pressed="false"><b>5. Drukuj albo graj muzykę</b><span>Plik trafia do jednej drukarki albo do całej grupy. Plik MIDI grają silniki.</span></button></li>
+        <li><button type="button" data-scene="pf-manuel" aria-pressed="false"><b>6. Dbaj o nią</b><span>Czyszczenie, smarowanie, sprawdzanie: poradniki ze zdjęciami, krok po kroku, i co trzeba kupić.</span></button></li>
+      </ul></div>
+      <figure class="fenetre" data-scene="pf-imprimante"><div class="tenue"><div class="scene"><div class="plateau"><picture><source media="(prefers-reduced-motion: reduce)" srcset="../scenes/pl/pf-imprimante-fin.webp"><img src="../scenes/pl/pf-imprimante-0.webp" width="2000" height="1250" alt="PrintForge: połączenie drukarki" loading="lazy"></picture></div></div></div></figure>
+    </div>
+  </section>
+
+  <section class="visite" id="stylo"><div class="vue-visite" aria-hidden="true"></div><div class="cadre large">
+    <div class="titre-bloc"><h2>Pisak na CORE One</h2><p>Trzy części wydrukowane w 3D: uchwyt pisaka, jego śruba i podstawka na kartkę.</p></div>
+    <div class="planche photos">
+      <article><img src="../images/printforge/stylo-monte.webp" width="1600" height="1100" alt="Pomarańczowy uchwyt otacza głowicę; pisak przechodzi przez jego pierścień, dociśnięty czarną śrubą" loading="lazy"><h3>Uchwyt pisaka mocuje się na głowicy</h3><p>Pisak przechodzi przez pierścień. Śruba go trzyma, z końcówką niżej niż dysza.</p></article>
+      <article><img src="../images/printforge/stylo-base.webp" width="1600" height="1100" alt="Biała podstawka na stole trzyma kartkę A5" loading="lazy"><h3>Podstawka trzyma kartkę</h3><p>Kładzie się ją na stole. Kartka A5 jest zawsze w tym samym miejscu.</p></article>
+      <article><img src="../images/printforge/stylo-dessine.webp" width="1600" height="1100" alt="Pisak rysuje na kartce tort i napis „Merci Mamie !”" loading="lazy"><h3>Maszyna rysuje</h3><p>Kolor po kolorze: ekran drukarki mówi, kiedy zmienić pisak.</p></article>
+    </div></div></section>
+
+  <div class="cadre titre-bloc" id="questions"><h2>Pytania</h2></div>
+  <div class="cadre partage questions"><section><h3 class="grand">PrintForge</h3>
+      <details><summary>Jakie drukarki?</summary><p>Prusa CORE One, One+ i One+ Gen2, CORE One L oraz ich wersje INDX. Pisak działa tylko na CORE One.</p></details>
+      <details><summary>Kilka drukarek?</summary><p>Tak. Nadaj każdej nazwę i grupę. Plik może trafić do całej grupy.</p></details>
+      <details><summary>Czy muszą być w tej samej sieci?</summary><p>Tak, aby śledzić drukarkę i wysłać plik. W innym przypadku pamięć USB zawsze działa.</p></details>
+      <details><summary>Co trzyma pisak?</summary><p>Uchwyt mocowany na głowicy: <a href="#stylo">zobacz go na zdjęciach</a>. Ekran drukarki prowadzi przez każdy krok, przy zimnej dyszy.</p></details>
+      <details><summary>Czy to produkt Prusa?</summary><p>Nie. To otwarty, nieoficjalny projekt OneDrop3D.</p></details>
+      <details><summary>A PrusaSlicer?</summary><p>Zostaw go. Tnie model 3D na warstwy i ustawia druk. PrintForge wysyła potem plik do drukarki.</p></details>
+  </section><section><h3 class="grand">PrintForge OS</h3>
+      <details><summary>A „firmware OneDrop3D”?</summary><p>To dawna nazwa PrintForge OS. Ekran drukarki i pliki wciąż ją noszą: to jest to samo.</p></details>
+      <details><summary>Czy mogę wrócić do firmware Prusa?</summary><p>Tak, w każdej chwili. Umieść na pamięci USB tylko plik Prusa, naciśnij reset, potem raz pokrętło, gdy tylko pojawi się logo, i wybierz FLASH. Każda wersja na GitHubie zawiera też te oficjalne pliki. Plomba pozostaje jednak przełamana.</p></details>
+      <details><summary>A moja gwarancja?</summary><p>Prusa pisze, że przełamanie plomby nie unieważnia gwarancji, ale nie ponosi odpowiedzialności za szkody spowodowane przez drukarkę z przełamaną plombą.</p></details>
+      <details><summary>Stabilna czy beta?</summary><p>Na początek wybierz stabilną. Beta ukazuje się, zanim zostanie naprawdę wypróbowana: służy do testów, gdy jesteś przy drukarce.</p></details>
+      <details><summary>Czy potrzebuję MMU3?</summary><p>Nie. Bez niego jego strony są po prostu nieużywane. INDX nie ma MMU3 ani pomiarów belką tensometryczną.</p></details>
+      <details><summary>Czy działa na MK4, XL lub MINI?</summary><p>Nie, tylko na CORE One i CORE One L. Wersje L i INDX nie były jeszcze wypróbowane na prawdziwej maszynie.</p></details>
+      <details><summary>Czy zabezpieczenia pozostają?</summary><p>Tak: ochrona przed niekontrolowanym wzrostem temperatury, limity temperatur i nadzór wentylatora dyszy. Nie zastępują Twojej uwagi.</p></details>
+      <details><summary>Pojawia się kod błędu</summary><p>Kody od 60901 do 60907 są opisane na <a href="https://onedrop3d.github.io/e/">tej stronie</a> (po angielsku i francusku).</p></details>
+  </section></div>
+  <script type="application/json" id="versions">{"stable": {"version": "9.2.1.55", "fichiers": {"coreone": "https://github.com/OneDrop3D/Prusa-Firmware-Buddy/releases/download/od3d-9.2.1.55/coreone_release_boot_9.2.1-OD3D.55.bbf", "coreonel": "https://github.com/OneDrop3D/Prusa-Firmware-Buddy/releases/download/od3d-9.2.1.55/coreonel_release_boot_9.2.1_OD3D.55.bbf", "coreone_indx": "https://github.com/OneDrop3D/Prusa-Firmware-Buddy/releases/download/od3d-9.2.1.55/coreone_indx_release_boot_9.2.1_OD3D.55.bbf", "coreonel_indx": "https://github.com/OneDrop3D/Prusa-Firmware-Buddy/releases/download/od3d-9.2.1.55/coreonel_indx_release_boot_9.2.1_OD3D.55.bbf"}}, "beta": {"version": "9.2.1.60", "fichiers": {"coreone": "https://github.com/OneDrop3D/Prusa-Firmware-Buddy/releases/download/od3d-9.2.1.60/coreone_release_boot_9.2.1-OD3D.60.bbf", "coreonel": "https://github.com/OneDrop3D/Prusa-Firmware-Buddy/releases/download/od3d-9.2.1.60/coreonel_release_boot_9.2.1_OD3D.60.bbf", "coreone_indx": "https://github.com/OneDrop3D/Prusa-Firmware-Buddy/releases/download/od3d-9.2.1.60/coreone_indx_release_boot_9.2.1_OD3D.60.bbf", "coreonel_indx": "https://github.com/OneDrop3D/Prusa-Firmware-Buddy/releases/download/od3d-9.2.1.60/coreonel_indx_release_boot_9.2.1_OD3D.60.bbf"}}}</script>
+</main>
+<footer class="pied"><div class="cadre"><p>Otwarty, nieoficjalny projekt OneDrop3D. Prusa i CORE One to znaki towarowe Prusa Research. Model 3D drukarki pochodzi z plików CORE One firmy Prusa Research, na licencji <a href="../modele/LICENCE.txt">Open Community License (OCL)</a>.</p><a href="https://github.com/OneDrop3D/PrintForge">Kod PrintForge (MIT)</a><a href="https://github.com/OneDrop3D/Prusa-Firmware-Buddy">Kod PrintForge OS (GPLv3)</a><a href="https://onedrop3d.github.io/">OneDrop3D</a><a href="mailto:onedrop3d@gmail.com">onedrop3d@gmail.com</a></div></footer>
+<script src="../site.js" defer></script>
+<script src="../firmware.js" type="module"></script>
+</body>
+</html>
