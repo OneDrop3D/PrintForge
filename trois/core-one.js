@@ -2,7 +2,7 @@
 // Les pièces viennent des fichiers CORE One de Prusa Research, sous Open Community License, allégées et recolorées (voir modele/LISEZ-MOI.md).
 import { T } from './base.js';
 import { MeshoptDecoder } from 'meshoptimizer/decoder';
-import { facade, courroies, TRAJET, bras } from './pieces.js';
+import { facade, courroies, TRAJET } from './pieces.js';
 export const V = (x, y, z) => new T.Vector3(x, z, -y);
 const droit = (o) => { const g = new T.Group(); g.add(o); g.rotation.x = -Math.PI / 2; return g; };
 
@@ -32,8 +32,10 @@ const GOND = [-172, -210], POSE = { clip1: [42, 112, -134], clip2: [4, 112, -134
 /** Monte la machine. Rend ses parties mobiles : porte(angle), lit(hauteur), tete(dx, dy) en mm. */
 export async function coreOne(url, image) {
   const G = await pieces(url), M = new T.Group(), porte = new T.Group(), dedans = new T.Group();
+  // le fichier d'origine range un renvoi de courroie tout en bas, avec le portique : il flotterait et suivrait la tête
+  for (const o of G.portique.children) { const p = o.geometry.attributes.position, ix = o.geometry.index, g = ix.array; for (let i = 0; i < g.length; i += 3) if (p.getY(g[i]) * o.scale.y < 40) g[i + 1] = g[i + 2] = g[i]; ix.needsUpdate = true; }
   for (const [n, p] of Object.entries(POSE)) if (G[n]) { G[n].position.copy(V(...p)); M.add(G[n]); }
-  M.add(G.base, G.lit, G.portique, droit(facade(T)), ecran(image)); G.portique.add(G.tete); G.tete.add(droit(bras(T)), G.porteStylo, G.visStylo); G.lit.add(G.baseA5);
+  M.add(G.base, G.lit, G.portique, droit(facade(T)), ecran(image)); G.portique.add(G.tete); G.tete.add(G.porteStylo, G.visStylo); G.lit.add(G.baseA5);
   porte.position.copy(V(...GOND, 0)); dedans.position.copy(porte.position).negate(); dedans.add(G.porte); porte.add(dedans); M.add(porte);
   // les courroies suivent la tête : seuls leurs points accrochés au portique bougent
   const C = courroies(T, { ...TRAJET.one, pas: 1.5 }), suivies = [], tendues = droit(C); M.add(tendues);

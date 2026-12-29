@@ -18,8 +18,6 @@ export async function visite(zone, section, options) {
   const A = await atelier(zone, options), { m, machine, R, tex, feuille, stylo } = A, { oeil } = m, G = machine.G;
   // la carrosserie : tout, sauf ce qui bouge pendant une impression
   const mobiles = new Set([G.portique, G.lit, machine.courroies]), coque = machine.M.children.filter((o) => !mobiles.has(o)).concat(A.barre).map((o) => [o, o.position.y]);
-  // un renvoi de courroie posé tout en bas flotterait une fois la carrosserie partie
-  for (const o of G.portique.children) { const a = o.geometry?.attributes.position, ix = o.geometry?.index; if (a && ix) { const g = [...ix.array]; for (let i = 0; i < g.length; i += 3) if (a.getY(g[i]) * o.scale.y < 40) g[i + 1] = g[i + 2] = g[i]; ix.array.set(g); } }
   A.chambre.intensity = 34; machine.M.updateMatrixWorld(true);
   const lire = () => { const r = section.getBoundingClientRect(); return borne(-r.top / Math.max(1, r.height - innerHeight)) * (VUES.length - 1); };
   let but = lire(), p = but, sx = 0, sy = 0, vx = 0, vy = 0, fait = 0, image = 0, tx = 74, ty = 105, large = true, w = 1, hz = 1;

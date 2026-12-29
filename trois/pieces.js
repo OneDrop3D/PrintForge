@@ -26,7 +26,3 @@ export function courroies(T,o){const {cx,avant,moteur,fond,fond2,char1,char2,tet
  return ombre(G)}
 export const TRAJET={one:{cx:0,avant:[-182,-159],moteur:[-180,141.2],fond:[-182,167],fond2:[-159,167],char1:[-168.5,-14.5],char2:[182,-1],tete:[-22,20],zH:356.5,zB:346},
  l:{cx:5,avant:[-207,-311],moteur:[-205,74],fond:[-207,100],fond2:[-184,100],char1:[-193.5,26.5],char2:[207,40],tete:[-50,-20],zH:476.5,zB:466,galets:1}};
-// capot droit de la tête avec le bras qui pousse la grille d'aération (CORE One+ et Gen 2)
-export function bras(T,m=M(T,'#3a3b3d',{metalness:.05,roughness:.8})){const s=new T.Shape();s.moveTo(-28,364.5);s.lineTo(17,364.5);s.lineTo(17,405.5);s.lineTo(-5,405.5);s.lineTo(-5,395.5);s.lineTo(-25.5,395.5);s.absarc(-25.5,397.3,1.8,-Math.PI/2,-Math.PI*1.5,true);s.lineTo(-13,399.1);s.lineTo(-13,472);s.lineTo(-14.5,473.5);s.lineTo(-19.5,473.5);s.lineTo(-21,472);s.lineTo(-21,406);s.lineTo(-25.5,406);s.absarc(-25.5,397.3,8.7,Math.PI/2,Math.PI*1.28,false);s.lineTo(-24,383.5);s.lineTo(-30,378);s.lineTo(-30,367);s.closePath();
- const o=new T.Mesh(new T.ExtrudeGeometry(s,{depth:5.6,bevelThickness:.4,bevelSize:.4,bevelOffset:-.4,bevelSegments:1,curveSegments:16}),m);o.rotation.set(Math.PI/2,Math.PI/2,0);o.position.x=25.4;const G=new T.Group();G.add(o);
- for(const z of[370,400]){const v=new T.Mesh(new T.CylinderGeometry(2.7,2.7,1.8,20),M(T,'#cbcbcb',{metalness:.9,roughness:.35}));v.rotation.z=Math.PI/2;v.position.set(32.2,12,z);G.add(v)}return ombre(G)}
