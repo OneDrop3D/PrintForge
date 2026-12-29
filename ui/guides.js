@@ -233,7 +233,7 @@ const MANUEL = {
     },
     {
      "titre": "C’est installé",
-     "image": "<span class=\"schema plat\"><img src=\"img/fw/fr-accueil.webp\" data-fw=\"accueil\" alt=\"Accueil du firmware OneDrop3D\" width=\"960\" height=\"640\"></span>",
+     "image": "<span class=\"schema plat\"><img src=\"img/fw/fr-accueil.webp\" data-fw=\"accueil\" alt=\"Accueil du firmware PrintForge OS\" width=\"960\" height=\"640\"></span>",
      "points": [
       "Le nouvel accueil s’affiche.",
       "La version est dans Info › Infos Version."

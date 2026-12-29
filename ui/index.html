@@ -119,7 +119,7 @@
 
   /* ---------- Les pages : des zones qui se touchent, un trait fin entre elles ---------- */
   .vue { grid-column: 2; grid-row: 2; min-width: 0; min-height: 0; overflow: auto; background: var(--page); }
-  .page-simple { display: grid; gap: 26px; max-width: 1180px; padding: 32px clamp(18px, 4vw, 46px) 52px; align-content: start; }
+  .page-simple { display: grid; gap: 26px; width: 100%; padding: 32px clamp(18px, 3.4vw, 96px) 52px; align-content: start; }
   .colonne { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; }
   .colonne[hidden] { display: none; }
   .carte { padding: 24px 26px; border-radius: 12px; background: var(--bloc); --bg: var(--page); }
@@ -172,6 +172,11 @@
   .jauge { height: 10px; border-radius: 5px; overflow: hidden; background: var(--ligne); }
   .jauge i { display: block; width: calc(var(--p, 0) * 100%); height: 100%; background: var(--orange); transition: width .6s ease-out; }
   .v3d { position: relative; width: 100%; max-width: 440px; aspect-ratio: 1; margin: 0 auto; }
+  /* très grand écran : tout grandit, le texte aussi */
+  @media (min-width: 2000px) { .vue > .page-simple { zoom: 1.2; } .vue .v3d { max-width: 52vh; } }
+  @media (min-width: 2800px) { .vue > .page-simple { zoom: 1.5; } .vue .v3d { max-width: 42vh; } }
+  /* grande fenêtre : la 3D et les vignettes grandissent avec elle, sans vide sur le côté */
+  @media (min-width: 1400px) { .v3d { max-width: min(900px, 62vh); } .vignettes { grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); } }
   .v3d :is(img, canvas) { position: absolute; inset: 0; width: 100%; height: 100%; display: block; border-radius: 12px; }
   .v3d img { background: var(--figure); }
   .v3d canvas { cursor: grab; touch-action: pan-y; }
@@ -993,7 +998,7 @@
     <section class="carte choix-version">
       <h2 data-en="Version to install">Version à installer</h2>
       <details class="aide"><summary data-en="Which version to choose">Quelle version choisir</summary>
-      <p class="muet" data-en="The OneDrop3D firmware starts from Prusa’s latest official firmware and adds our features. The “Official Prusa” versions are for going back. Each printer has its own file: choose yours (a printer you link is chosen by itself).">Le firmware OneDrop3D part du dernier firmware officiel de Prusa et y ajoute nos fonctions. Les versions « Officiel Prusa » servent à revenir en arrière. Chaque imprimante a son propre fichier : choisissez la vôtre (une imprimante que vous reliez est choisie d’elle-même).</p>
+      <p class="muet" data-en="The PrintForge OS firmware starts from Prusa’s latest official firmware and adds our features. The “Official Prusa” versions are for going back. Each printer has its own file: choose yours (a printer you link is chosen by itself).">Le firmware PrintForge OS part du dernier firmware officiel de Prusa et y ajoute nos fonctions. Les versions « Officiel Prusa » servent à revenir en arrière. Chaque imprimante a son propre fichier : choisissez la vôtre (une imprimante que vous reliez est choisie d’elle-même).</p>
       </details>
       <label class="champ"><span data-en="Printer">Imprimante</span><select id="modele">
         <option value="coreone">CORE One (One+, One+ Gen2)</option>
@@ -1026,7 +1031,7 @@
     </section>
 
     <section class="carte">
-      <h2 data-en="First installation of the OneDrop3D firmware">Première installation du firmware OneDrop3D</h2>
+      <h2 data-en="First installation of the PrintForge OS firmware">Première installation du firmware PrintForge OS</h2>
       <p class="alerte" data-en="Once, you must break the appendix on the xBuddy board: without that, the printer refuses any unofficial firmware. This is irreversible and it is your decision. Official versions install without it.">Une seule fois, il faut casser l’appendice de la carte xBuddy : sans cela, l’imprimante refuse tout firmware non officiel. Ce geste est irréversible et c’est votre décision. Les versions officielles s’installent sans lui.</p>
       <div class="ligne" style="margin-bottom: 14px"><button class="bouton principal" data-guide="installation" data-en="Open the picture guide">Ouvrir le guide en images</button></div>
       <details class="aide"><summary data-en="The steps">Les étapes</summary>
@@ -1043,10 +1048,10 @@
 
     <section class="carte">
       <h2 data-en="MMU3 firmware">Firmware du MMU3</h2>
-      <p class="muet" data-en="The OneDrop3D MMU firmware enables the pulley controls (MMU axes). The “Official Prusa” versions are for going back. PrintForge installs it through the MMU’s USB port, like PrusaSlicer, then reads back everything it wrote.">Le firmware OneDrop3D du MMU active les commandes de la poulie (Axes du MMU). Les versions « Officiel Prusa » servent à revenir en arrière. PrintForge l’installe par le port USB du MMU, comme PrusaSlicer, puis relit tout ce qu’il a écrit.</p>
+      <p class="muet" data-en="The PrintForge OS MMU firmware enables the pulley controls (MMU axes). The “Official Prusa” versions are for going back. PrintForge installs it through the MMU’s USB port, like PrusaSlicer, then reads back everything it wrote.">Le firmware PrintForge OS du MMU active les commandes de la poulie (Axes du MMU). Les versions « Officiel Prusa » servent à revenir en arrière. PrintForge l’installe par le port USB du MMU, comme PrusaSlicer, puis relit tout ce qu’il a écrit.</p>
       <details class="aide"><summary data-en="The steps">Les étapes</summary>
       <ol>
-        <li data-en="Leave the MMU connected to the printer, which must be on and idle: the printer powers it. On CORE One, first enable Workshop › MMU › Settings › “Prepare MMU USB update” (OneDrop3D firmware 8.0.2.27 or newer): the printer stops talking to the MMU during the installation.">Laissez le MMU branché sur l’imprimante, allumée et au repos : c’est elle qui l’alimente. Sur CORE One, activez d’abord Atelier › MMU › Réglages › « Préparer la mise à jour USB du MMU » (firmware OneDrop3D 8.0.2.27 ou plus récent) : l’imprimante cesse de parler au MMU pendant l’installation.</li>
+        <li data-en="Leave the MMU connected to the printer, which must be on and idle: the printer powers it. On CORE One, first enable Workshop › MMU › Settings › “Prepare MMU USB update” (PrintForge OS firmware 8.0.2.27 or newer): the printer stops talking to the MMU during the installation.">Laissez le MMU branché sur l’imprimante, allumée et au repos : c’est elle qui l’alimente. Sur CORE One, activez d’abord Atelier › MMU › Réglages › « Préparer la mise à jour USB du MMU » (firmware PrintForge OS 8.0.2.27 ou plus récent) : l’imprimante cesse de parler au MMU pendant l’installation.</li>
         <li data-en="Connect the micro-USB port of the MMU board to this computer, with a cable that carries data (not a charge-only cable).">Reliez le port micro-USB de la carte du MMU à cet ordinateur, avec un câble qui transmet les données (pas un câble de charge seule).</li>
         <li data-en="Choose the version, then “Install on the MMU”. Don’t unplug anything before the end, less than a minute.">Choisissez la version, puis « Installer sur le MMU ». Ne débranchez rien avant la fin, moins d’une minute.</li>
         <li data-en="On CORE One, then touch “Finish” on the printer: the MMU restarts and its new version is shown.">Sur CORE One, touchez ensuite « Terminer » sur l’imprimante : le MMU redémarre et sa nouvelle version s’affiche.</li>
@@ -1100,7 +1105,7 @@
   <div class="colonne" id="bibliotheque">
     <section class="carte vos-themes">
       <h2 data-en="Your themes">Vos thèmes</h2>
-      <p class="muet" data-en="A theme changes the colours, the background image, the start-up image and the sounds of the printer (OneDrop3D firmware). Your themes are kept on this computer.">Un thème change les couleurs, l’image de fond, l’image de démarrage et les sons de l’imprimante (firmware OneDrop3D). Vos thèmes sont gardés sur cet ordinateur.</p>
+      <p class="muet" data-en="A theme changes the colours, the background image, the start-up image and the sounds of the printer (PrintForge OS firmware). Your themes are kept on this computer.">Un thème change les couleurs, l’image de fond, l’image de démarrage et les sons de l’imprimante (firmware PrintForge OS). Vos thèmes sont gardés sur cet ordinateur.</p>
       <div class="ligne"><button class="bouton principal" id="themeNouveau" data-en="New theme">Nouveau thème</button><button class="bouton" id="themeImporter" data-en="Import a .od3t file…">Importer un fichier .od3t…</button></div>
       <input type="file" id="themeFichier" accept=".od3t" hidden>
       <div id="themesListe"></div>

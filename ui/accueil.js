@@ -294,7 +294,7 @@ function blocCle() {
   const version = () => versions.find((v) => v.source === 'OneDrop3D' && duModele(v) && (beta.checked || !v.beta));
   const poser = () => {
     const v = version();
-    nom.textContent = v ? `OneDrop3D ${v.version}` : versions.length ? P('Aucune version normale n’est publiée pour ce modèle.', 'No normal version is published for this model.') : P('Lecture des versions sur GitHub…', 'Reading the versions on GitHub…');
+    nom.textContent = v ? `PrintForge OS ${v.version}` : versions.length ? P('Aucune version normale n’est publiée pour ce modèle.', 'No normal version is published for this model.') : P('Lecture des versions sur GitHub…', 'Reading the versions on GitHub…');
     genre.textContent = !v ? '' : v.beta ? P('Une bêta n’a pas encore été essayée sur une imprimante.', 'A beta has not been tried on a printer yet.') : P('Version normale, conseillée pour une première installation', 'Normal version, recommended for a first installation');
   };
   beta.onchange = poser;

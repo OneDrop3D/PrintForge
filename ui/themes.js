@@ -173,7 +173,7 @@
   async function exporter(t) {
     const m = $('#msgThemes');
     const propose = t.nom.replace(/[\\/:*?"<>|]/g, '_') + '.od3t';
-    const chemin = await ouEnregistrer(propose, { name: L('Thème OneDrop3D', 'OneDrop3D theme'), extensions: ['od3t'] });
+    const chemin = await ouEnregistrer(propose, { name: L('Thème PrintForge OS', 'PrintForge OS theme'), extensions: ['od3t'] });
     if (!chemin) return;
     const nom = nomEnregistre(chemin, propose);
     try { await invoke('theme_exporter', { id: t.id, chemin }); dire(m, L(`${cite(t.nom)} est exporté : ${nom}.`, `${cite(t.nom)} is exported: ${nom}.`), 'ok'); }

@@ -260,7 +260,7 @@ let versions = [], versionsMmu = [];
 const betaPermise = () => $('#firmwareBeta').checked;
 // garder : pour l'imprimante, les versions du modèle choisi ; pour le MMU, toutes
 function remplir(liste, lues, garder = () => true) {
-  liste.replaceChildren(...[['OneDrop3D', 'OneDrop3D'], ['Prusa', L('Officiel Prusa', 'Official Prusa')]].map(([source, titre]) => {
+  liste.replaceChildren(...[['OneDrop3D', 'PrintForge OS'], ['Prusa', L('Officiel Prusa', 'Official Prusa')]].map(([source, titre]) => {
     const groupe = document.createElement('optgroup');
     groupe.label = titre;
     lues.forEach((v, i) => { if (v.source === source && garder(v) && (!v.beta || betaPermise())) groupe.append(new Option(v.version + (v.beta ? L(' (bêta)', ' (beta)') : ''), i)); });

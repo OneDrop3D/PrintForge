@@ -1,4 +1,4 @@
-/* Les thèmes personnels de l’imprimante (contrat : doc/od3d/THEME_PERSO.md du firmware OneDrop3D) : la bibliothèque
+/* Les thèmes personnels de l’imprimante (contrat : doc/od3d/THEME_PERSO.md du firmware PrintForge OS) : la bibliothèque
  * de cet ordinateur, l’envoi par PrusaLink et l’écriture sur une clé USB. Les fichiers .od3t sont fabriqués et vérifiés
  * en entier par la page (ui/od3t.js) ; ici, leur en-tête est revérifié avant de quitter l’ordinateur. L’imprimante a le
  * dernier mot. */
@@ -197,8 +197,8 @@ fn refus(code: u16, corps: &str) -> String {
         tr!("Le thème est arrivé abîmé sur l’imprimante : réessayez.", "The theme arrived damaged on the printer: try again.")
     } else if est(&["too_small", "bad_magic", "bad_version", "bad_size", "bad_layout"]) {
         tr!(
-            "L’imprimante ne reconnaît pas ce fichier de thème ({m}) : mettez PrintForge et le firmware OneDrop3D à jour.",
-            "The printer does not recognise this theme file ({m}): update PrintForge and the OneDrop3D firmware."
+            "L’imprimante ne reconnaît pas ce fichier de thème ({m}) : mettez PrintForge et le firmware PrintForge OS à jour.",
+            "The printer does not recognise this theme file ({m}): update PrintForge and the PrintForge OS firmware."
         )
     } else if est(&["bad_name", "bad_category"]) {
         tr!("L’imprimante refuse le nom ou la catégorie du thème : retirez les caractères spéciaux.", "The printer refuses the theme’s name or category: remove the special characters.")
@@ -219,8 +219,8 @@ fn refus(code: u16, corps: &str) -> String {
         )
     } else if code == 404 || code == 405 {
         tr!(
-            "Le firmware de l’imprimante ne connaît pas encore les thèmes personnels : installez la dernière version OneDrop3D (onglet Firmware).",
-            "The printer’s firmware does not know custom themes yet: install the latest OneDrop3D version (Firmware tab)."
+            "Le firmware de l’imprimante ne connaît pas encore les thèmes personnels : installez la dernière version PrintForge OS (onglet Firmware).",
+            "The printer’s firmware does not know custom themes yet: install the latest PrintForge OS version (Firmware tab)."
         )
     } else {
         tr!("L’imprimante a refusé (code {code}).", "The printer refused (code {code}).")

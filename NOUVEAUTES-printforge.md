@@ -6,6 +6,5 @@
   Mets aussi à jour le README / la documentation si une fonction change.
   Ne mets pas de numéro de version : le Publieur le gère. Il vide ce fichier après la publication.
 -->
-
-- **Vos pièces** : dans Réglages, activez ou désactivez ce que possède chaque imprimante (essuie-buse, courroies, joints, capot, aération, filtre). L’image 3D suit. Une CORE One simple peut recevoir les pièces de la Gen 2.
-- **Barre de gauche** : elle a maintenant la même largeur sur toutes les pages.
+- **Grandes fenêtres** : les pages prennent toute la largeur, sans vide à droite. Sur un très grand écran, le texte et les images grandissent aussi.
+- **PrintForge OS** : c’est le nouveau nom du firmware OneDrop3D pour l’imprimante. L’écran de l’imprimante l’affichera avec une prochaine version du firmware.

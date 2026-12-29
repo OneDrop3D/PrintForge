@@ -2745,10 +2745,10 @@
     const fw = v.firmware || '?', refus = v.modele && v.modele !== 'coreone' ? 'modele' : G.firmwareStylo(v.firmware);
     const enregistrer = L(' Vous pouvez enregistrer le fichier.', ' You can save the file.');
     if (refus === 'modele') { dire(m, L('Envoi refusé : le tracé au stylo est pour la CORE One seulement.', 'Sending refused: pen drawing is for the CORE One only.'), 'ko'); return null; }
-    if (refus === 'pas_od3d') { dire(m, L(`Envoi refusé : le firmware ${fw} n’a pas le mode stylo. Installez le firmware OneDrop3D (onglet Firmware).`,
-      `Sending refused: firmware ${fw} has no pen mode. Install the OneDrop3D firmware (Firmware tab).`) + enregistrer, 'ko'); return null; }
-    if (refus === 'ancien') { dire(m, L(`Envoi refusé : le firmware ${fw} est trop ancien pour le mode stylo. Installez la dernière version OneDrop3D (onglet Firmware).`,
-      `Sending refused: firmware ${fw} is too old for pen mode. Install the latest OneDrop3D version (Firmware tab).`) + enregistrer, 'ko'); return null; }
+    if (refus === 'pas_od3d') { dire(m, L(`Envoi refusé : le firmware ${fw} n’a pas le mode stylo. Installez le firmware PrintForge OS (onglet Firmware).`,
+      `Sending refused: firmware ${fw} has no pen mode. Install the PrintForge OS firmware (Firmware tab).`) + enregistrer, 'ko'); return null; }
+    if (refus === 'ancien') { dire(m, L(`Envoi refusé : le firmware ${fw} est trop ancien pour le mode stylo. Installez la dernière version PrintForge OS (onglet Firmware).`,
+      `Sending refused: firmware ${fw} is too old for pen mode. Install the latest PrintForge OS version (Firmware tab).`) + enregistrer, 'ko'); return null; }
     dire(m, '');
     return { ...v, essai: refus === 'essai' };
   }

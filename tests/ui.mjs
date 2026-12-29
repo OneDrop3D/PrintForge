@@ -231,7 +231,7 @@ try {
     // sans « Autoriser les versions bêta » (par défaut) : la bêta n'est pas proposée
     await p.waitForFunction(() => document.querySelectorAll('#version option').length === 2);
     assert.equal(await p.isChecked('#firmwareBeta'), false);
-    assert.deepEqual(await p.$$eval('#version optgroup', (g) => g.map((x) => x.label)), ['OneDrop3D', 'Officiel Prusa']);
+    assert.deepEqual(await p.$$eval('#version optgroup', (g) => g.map((x) => x.label)), ['PrintForge OS', 'Officiel Prusa']);
     assert.deepEqual(await p.$$eval('#version option', (o) => o.map((x) => x.textContent)), ['od3d-8.0.2', 'v8.0.2']);
     // cochée : la bêta apparaît, marquée, sans relire GitHub ; le choix est gardé
     const lectures = (await appels(p, 'firmware_versions')).length;
@@ -583,7 +583,7 @@ try {
     await p.locator('#themesListe .tuile', { hasText: 'Aube' }).getByRole('button', { name: 'Exporter…' }).click();
     await attendreAppel(p, 'theme_exporter');
     assert.deepEqual((await appels(p, 'theme_exporter'))[0], { id: '0a0a0a0a0a0a0a0a', chemin: '/Users/moi/Aube.od3t' });
-    assert.deepEqual((await appels(p, 'dialog.save'))[0].filters, [{ name: 'Thème OneDrop3D', extensions: ['od3t'] }]);
+    assert.deepEqual((await appels(p, 'dialog.save'))[0].filters, [{ name: 'Thème PrintForge OS', extensions: ['od3t'] }]);
     // catégories : une de trop longue refusée, une ajoutée, une renommée (l'en-tête du fichier change, les images restent)
     await p.fill('#categorieNouvelle', 'Une catégorie bien trop longue');
     await p.click('#categorieAjouter');
@@ -2362,6 +2362,13 @@ try {
     await p.waitForFunction(() => /Impression|Au repos/.test(document.querySelector('#celle').textContent));
     assert.ok(await p.locator('#parc').isHidden(), 'une seule imprimante : pas de liste sur l’accueil');
     await p.click('#onglet-reglages');
+    const taille = p.viewportSize();
+    for (const width of [1300, 1920, 3440]) {
+      await p.setViewportSize({ width, height: 900 });
+      const [page, zone] = await p.evaluate(() => { const v = document.querySelector('#reglages'); return [v.firstElementChild.getBoundingClientRect().width, v.clientWidth]; });
+      assert.ok(page > zone - 2, `la page prend toute la largeur à ${width} px : ${page} sur ${zone}`);
+    }
+    await p.setViewportSize(taille);
     const piece = (k) => p.locator(`#pieces [data-piece="${k}"] input`);
     await piece('filtre').check();
     assert.ok(!(await piece('essuie').isChecked()) && await piece('aeration').isChecked(), 'l’équipement d’usine de la CORE One+');
