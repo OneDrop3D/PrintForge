@@ -9,7 +9,7 @@
 .imprimante-page{--fond:#16171a;--gris:#1e2024;--encre:#f1efec;--doux:#b4b1ab;--trait:#34363c;--accent:#fa6831;--accent-fort:#ff8250;--sur-accent:#1b0d06;color-scheme:dark}
 *{box-sizing:border-box}
 html{scroll-behavior:smooth;scroll-padding-top:84px;-webkit-text-size-adjust:100%}
-body{margin:0;background:var(--fond);color:var(--encre);font:400 1.125rem/1.55 "Atkinson Next",system-ui,-apple-system,"Segoe UI",sans-serif}
+body{margin:0;overflow-x:clip;background:var(--fond);color:var(--encre);font:400 1.125rem/1.55 "Atkinson Next",system-ui,-apple-system,"Segoe UI",sans-serif}
 img,svg{display:block;max-width:100%}
 img{height:auto}
 a{color:var(--accent);text-underline-offset:.18em}
