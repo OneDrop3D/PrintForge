@@ -1,4 +1,4 @@
-# PrintForge : application et firmware pour Prusa CORE One
+# PrintForge : firmware personnalisé et application pour Prusa CORE One
 
 [![PrintForge : firmware et application pour Prusa CORE One](https://onedrop3d.github.io/PrintForge/partage-printforge.jpg)](https://onedrop3d.github.io/PrintForge/)
 
@@ -11,9 +11,13 @@ Deux logiciels gratuits et libres, faits pour aller ensemble :
 
 **[Télécharger PrintForge](https://onedrop3d.github.io/PrintForge/#telecharger)** · [Le firmware personnalisé](https://onedrop3d.github.io/PrintForge/firmware/) · [Écrire et dessiner au stylo](https://onedrop3d.github.io/PrintForge/stylo/) · [L'essuie-buse](https://onedrop3d.github.io/PrintForge/essuie-buse/)
 
+**Compatible :** Prusa CORE One, CORE One+, One+ Gen2 et CORE One L (à l'essai), avec ou sans MMU3.
+
+**Base :** PrintForge OS est un custom firmware, une alternative au firmware officiel. Il est construit sur Prusa-Firmware-Buddy 9.2.1-alpha et garde les protections de Prusa : emballement thermique, températures limites, ventilateur de la buse. [Le comparer au firmware officiel](https://onedrop3d.github.io/PrintForge/comparatif/).
+
 PrintForge OS s'appelait « firmware OneDrop3D » : c'est le même. Projet non officiel, sans lien avec Prusa Research.
 
-**In English:** PrintForge is a free app for Mac, Windows and Linux, and PrintForge OS is custom, unofficial firmware for the Prusa CORE One. Together: screen themes, pen writing and drawing, a custom nozzle wiper (beta) and MMU3 spools. [Website in English](https://onedrop3d.github.io/PrintForge/en/).
+**In English:** PrintForge is a free app for Mac, Windows and Linux, and PrintForge OS is custom, unofficial firmware for the Prusa CORE One, CORE One+ and CORE One L (in testing), based on Prusa 9.2.1-alpha. Together: screen themes, pen writing and drawing, a custom nozzle wiper (beta) and MMU3 spools. [Website in English](https://onedrop3d.github.io/PrintForge/en/) · [PrintForge OS vs official Prusa firmware](https://onedrop3d.github.io/PrintForge/en/comparison/).
 
 ## En détail
 - **Accueil** : votre imprimante en 3D (on la tourne en glissant), son état, ce qui s'imprime, le prochain entretien et les guides.
