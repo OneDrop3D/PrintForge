@@ -278,3 +278,113 @@
 394 Accueil
 395 Atelier
 396 Réglages
+400 PrintForge : firmware et application pour Prusa CORE One
+401 Un firmware personnalisé et une application gratuite pour Prusa CORE One : thèmes, écriture au stylo, essuie-buse, MMU3. Mac, Windows, Linux.
+402 Firmware
+403 Stylo
+404 Essuie-buse
+405 Firmware et application pour Prusa CORE One
+406 Un firmware dans l’imprimante, une application sur l’ordinateur : deux logiciels gratuits qui se complètent. Vos thèmes à l’écran, votre essuie-buse, et un vrai stylo pour écrire et dessiner.
+407 Deux logiciels, une seule imprimante
+408 Chacun marche sans l’autre. Ensemble, ils font bien plus.
+409 PrintForge sur l’ordinateur : l’imprimante en 3D, son impression en cours et ses températures
+410 PrintForge, l’application
+411 Sur votre ordinateur. Elle suit l’imprimante, envoie les fichiers, crée vos thèmes, prépare vos pages au stylo et installe le firmware.
+412 L’accueil de PrintForge OS sur une CORE One : bobines, dernier fichier et températures
+413 PrintForge OS, le firmware
+414 Dans l’imprimante, à la place de celui de Prusa. Il refait l’écran tactile, suit les bobines du MMU3, nettoie la buse et guide le stylo.
+415 Voir le firmware
+416 Ce que vous pouvez faire
+418 Écrire et dessiner au stylo
+419 Une carte, une lettre ou un dessin sur une feuille A5. <a>Voir le stylo</a>
+420 Essuyeur de buse : type, nombre de couches entre deux nettoyages, dernier nettoyage
+421 Un essuie-buse à vous
+422 Brosse, silicone, sur le plateau ou sur le châssis (bêta). <a>Voir l’essuie-buse</a>
+423 Un écran à votre goût
+424 Des thèmes tout prêts, ou les vôtres : couleurs, image de fond, sons et lumières.
+425 Firmware personnalisé pour Prusa CORE One : PrintForge OS
+426 Un firmware libre et gratuit pour Prusa CORE One : écran tactile refait, thèmes, bobines du MMU3, essuie-buse et stylo. Basé sur celui de Prusa, non officiel.
+427 Un firmware personnalisé pour Prusa CORE One
+428 PrintForge OS prend la place du firmware d’origine. Il part de celui de Prusa, garde ses protections, et refait l’écran tactile. Il est libre, gratuit et non officiel.
+429 Essayer son écran ici
+430 Ce qu’il ajoute à votre CORE One
+432 Un dessin au stylo en cours : stylo 2 sur 3, 4 minutes restantes
+433 L’écriture au stylo
+434 L’imprimante guide la pose du stylo, puis écrit et dessine. <a>Voir le stylo</a>
+437 Ces écrans viennent de la dernière bêta. La version stable est plus ancienne et n’a pas encore toutes ces fonctions.
+438 Firmware de Prusa ou PrintForge OS ?
+439 Fonction
+440 Celui de Prusa
+441 Celui de Prusa, ou le vôtre (bêta)
+442 Protections contre la surchauffe
+443 Oui, les mêmes
+444 Assistance de Prusa
+445 S’installe sans rien casser
+446 Non, il faut casser l’appendice
+447 Il va avec l’application PrintForge
+448 PrintForge, sur votre ordinateur, prépare la clé USB pour installer le firmware. Ensuite, elle crée vos thèmes, prépare vos pages au stylo et envoie vos fichiers. <a>Télécharger PrintForge</a>
+449 Peut-on installer un firmware non officiel sur une CORE One ?
+450 Oui. La première fois, il faut casser l’appendice, un petit sceau de la carte électronique. Ce geste est irréversible, et vous l’installez à vos risques. <a>Lisez d’abord l’article de Prusa</a>.
+451 Écrire et dessiner au stylo avec une Prusa CORE One
+452 Transformez votre Prusa CORE One en traceur : un vrai stylo écrit et dessine sur une feuille A5, en plusieurs couleurs. Application et firmware gratuits.
+453 Votre imprimante 3D devient un traceur. Elle tient un vrai stylo et écrit sur une feuille A5 : une carte, une lettre, un dessin, en plusieurs couleurs.
+454 Installer PrintForge OS
+455 De l’idée à la feuille
+456 L’atelier du stylo dans PrintForge : une feuille avec un cœur et « Merci Mamie ! »
+457 1. Préparez la page
+458 Dans PrintForge, posez un texte, une image, une forme ou le contour d’un modèle 3D. Vous voyez le tracé avant de l’envoyer.
+459 2. Fixez le stylo
+460 Un porte-stylo imprimé en 3D se fixe sur la tête, buse froide. Une vis serre le stylo.
+461 L’écran de l’imprimante montre où poser la base et la feuille
+462 3. Suivez l’écran
+463 PrintForge OS montre où poser la base et la feuille, puis règle la hauteur du stylo.
+464 4. Elle écrit
+465 Une couleur après l’autre. L’écran dit quand changer de stylo et combien de temps il reste.
+466 Ce qu’il vous faut
+467 Une Prusa CORE One, One+ ou One+ Gen2.
+468 PrintForge, l’application, sur Mac, Windows ou Linux.
+469 PrintForge OS, le firmware, dans l’imprimante. <a>Voir le firmware</a>
+471 Un stylo et du papier A5.
+472 Quels stylos marchent ?
+473 Ceux de 3,1 à 20 mm de diamètre : feutre, feutre fin ou stylo à bille.
+474 Peut-on encore imprimer en 3D ?
+475 Oui. Retirez le porte-stylo avant : l’imprimante vous demande de le confirmer.
+476 Et avec le firmware de Prusa ?
+477 Non. Le mode stylo n’existe que dans PrintForge OS.
+478 Et sur la CORE One L ?
+479 Non, pas pour le moment : le porte-stylo et la base sont faits pour la CORE One.
+480 Essuie-buse pour Prusa CORE One : plateau ou châssis
+481 Une buse propre pendant toute l’impression : PrintForge OS gère la brosse de Prusa ou votre propre essuie-buse, sur le plateau ou sur le châssis de la CORE One.
+482 Votre essuie-buse sur Prusa CORE One
+483 PrintForge OS nettoie la buse pendant l’impression, toutes les quelques couches. Avec la brosse de Prusa, une languette en silicone ou une autre brosse.
+484 <b>Encore en bêta.</b> Cette fonction n’a pas encore été vraiment essayée sur une imprimante. Pour le premier essai, videz le plateau et restez près de l’interrupteur.
+485 Sur le plateau ou sur le châssis ?
+486 Sur la CORE One, la buse reste à la même hauteur et le plateau descend. La place de l’essuie-buse change donc tout. Vous choisissez dans les réglages.
+487 Différence
+488 Sur le plateau
+489 Sur le châssis
+490 Exemple
+491 La brosse de Prusa
+492 Un essuie-buse fixé à la hauteur de la buse
+493 Pendant l’impression
+494 Il descend avec la pièce
+495 Il ne bouge pas
+496 Quand la pièce est haute
+497 Le nettoyage est sauté si la pièce risque de toucher la tête
+498 La buse l’atteint à toute hauteur
+499 À régler
+500 Les coins et la hauteur
+501 Les coins seulement
+502 Comment le régler
+503 Choisissez le type
+504 Brosse de Prusa, silicone ou autre brosse, dans les réglages du matériel.
+505 Montrez sa place
+506 Amenez la buse aux coins avec les flèches de l’écran, ou poussez la tête à la main. L’imprimante retient la place.
+507 Choisissez quand nettoyer
+508 Toutes les 20 couches par exemple, ou seulement quand vous le demandez.
+509 Pourquoi nettoyer la buse ?
+510 Du plastique reste parfois collé à la buse. Il peut ensuite tomber sur la pièce ou l’accrocher. Un essuie-buse l’enlève pendant l’impression.
+511 La CORE One a-t-elle déjà un essuie-buse ?
+512 La One+ Gen2 a la brosse de Prusa, devant le plateau. PrintForge OS sait s’en servir.
+513 Faut-il l’application PrintForge ?
+514 Non, tout se règle sur l’écran de l’imprimante. L’application sert à installer le firmware et à envoyer vos fichiers.

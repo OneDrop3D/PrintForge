@@ -278,3 +278,113 @@
 394 Home
 395 Werkstatt
 396 Einstellungen
+400 PrintForge: Firmware und App für Prusa CORE One
+401 Custom Firmware und eine kostenlose App für Prusa CORE One: Themes, Schreiben mit dem Stift, Düsenwischer, MMU3. Mac, Windows, Linux.
+402 Firmware
+403 Stift
+404 Düsenwischer
+405 Firmware und App für Prusa CORE One
+406 Eine Firmware im Drucker, eine App auf dem Computer: zwei kostenlose Programme, die sich ergänzen. Ihre Themes auf dem Bildschirm, Ihr Düsenwischer und ein echter Stift zum Schreiben und Zeichnen.
+407 Zwei Programme, ein Drucker
+408 Jedes läuft auch allein. Zusammen können sie viel mehr.
+409 PrintForge auf dem Computer: der Drucker in 3D, sein laufender Druck und seine Temperaturen
+410 PrintForge, die App
+411 Auf Ihrem Computer. Sie zeigt den Drucker, sendet Dateien, erstellt Ihre Themes, bereitet Ihre Stiftseiten vor und installiert die Firmware.
+412 Der Startbildschirm von PrintForge OS auf einem CORE One: Spulen, letzte Datei und Temperaturen
+413 PrintForge OS, die Firmware
+414 Im Drucker, anstelle der von Prusa. Sie gestaltet den Touchscreen neu, verwaltet die MMU3-Spulen, reinigt die Düse und führt den Stift.
+415 Firmware ansehen
+416 Was Sie damit machen können
+418 Mit dem Stift schreiben und zeichnen
+419 Eine Karte, ein Brief oder eine Zeichnung auf einem A5-Blatt. <a>Stift ansehen</a>
+420 Düsenwischer: Typ, Anzahl der Schichten zwischen zwei Reinigungen, letzte Reinigung
+421 Ihr eigener Düsenwischer
+422 Bürste oder Silikon, am Bett oder am Rahmen (Beta). <a>Düsenwischer ansehen</a>
+423 Ein Bildschirm nach Ihrem Geschmack
+424 Fertige Themes oder Ihre eigenen: Farben, Hintergrundbild, Töne und Lichter.
+425 Custom Firmware für Prusa CORE One: PrintForge OS
+426 Kostenlose, quelloffene Firmware für Prusa CORE One: neuer Touchscreen, Themes, MMU3-Spulen, Düsenwischer und Stift. Basiert auf der von Prusa, inoffiziell.
+427 Custom Firmware für Prusa CORE One
+428 PrintForge OS ersetzt die Original-Firmware. Sie baut auf der von Prusa auf, behält deren Schutzfunktionen und gestaltet den Touchscreen neu. Sie ist quelloffen, kostenlos und inoffiziell.
+429 Bildschirm hier ausprobieren
+430 Was sie Ihrem CORE One hinzufügt
+432 Eine laufende Stiftzeichnung: Stift 2 von 3, noch 4 Minuten
+433 Schreiben mit dem Stift
+434 Der Drucker führt Sie beim Einsetzen des Stifts, dann schreibt und zeichnet er. <a>Stift ansehen</a>
+437 Diese Bildschirme stammen aus der neuesten Beta. Die stabile Version ist älter und hat noch nicht alle diese Funktionen.
+438 Prusa-Firmware oder PrintForge OS?
+439 Funktion
+440 Der von Prusa
+441 Der von Prusa oder Ihr eigener (Beta)
+442 Schutz vor Überhitzung
+443 Ja, dieselben
+444 Support durch Prusa
+445 Installation, ohne etwas zu brechen
+446 Nein, der „Appendix“ muss gebrochen werden
+447 Sie gehört zur App PrintForge
+448 PrintForge auf Ihrem Computer bereitet den USB-Stick für die Installation der Firmware vor. Danach erstellt die App Ihre Themes, bereitet Ihre Stiftseiten vor und sendet Ihre Dateien. <a>PrintForge herunterladen</a>
+449 Kann man inoffizielle Firmware auf einem CORE One installieren?
+450 Ja. Beim ersten Mal müssen Sie den „Appendix“ brechen, ein kleines Siegel auf der Elektronikplatine. Das lässt sich nicht rückgängig machen, und Sie installieren auf eigenes Risiko. <a>Lesen Sie zuerst den Artikel von Prusa</a>.
+451 Mit dem Stift schreiben und zeichnen: Prusa CORE One
+452 Machen Sie Ihren Prusa CORE One zum Stiftplotter: Ein echter Stift schreibt und zeichnet auf A5, in mehreren Farben. App und Firmware kostenlos.
+453 Ihr 3D-Drucker wird zum Stiftplotter. Er hält einen echten Stift und schreibt auf ein A5-Blatt: eine Karte, einen Brief, eine Zeichnung, in mehreren Farben.
+454 PrintForge OS installieren
+455 Von der Idee zum Blatt
+456 Die Stift-Werkstatt in PrintForge: ein Blatt mit Herz und „Merci Mamie !“
+457 1. Seite vorbereiten
+458 Fügen Sie in PrintForge einen Text, ein Bild, eine Form oder den Umriss eines 3D-Modells ein. Sie sehen die Zeichnung vor dem Senden.
+459 2. Stift befestigen
+460 Ein 3D-gedruckter Stifthalter kommt an den Druckkopf, bei kalter Düse. Eine Schraube hält den Stift.
+461 Der Bildschirm des Druckers zeigt, wohin Auflage und Blatt gehören
+462 3. Dem Bildschirm folgen
+463 PrintForge OS zeigt, wohin Auflage und Blatt gehören, und stellt dann die Höhe des Stifts ein.
+464 4. Er schreibt
+465 Eine Farbe nach der anderen. Der Bildschirm sagt, wann Sie den Stift wechseln und wie lange es noch dauert.
+466 Was Sie brauchen
+467 Einen Prusa CORE One, One+ oder One+ Gen2.
+468 PrintForge, die App, auf Mac, Windows oder Linux.
+469 PrintForge OS, die Firmware, im Drucker. <a>Firmware ansehen</a>
+471 Einen Stift und A5-Papier.
+472 Welche Stifte passen?
+473 Stifte mit 3,1 bis 20 mm Durchmesser: Filzstift, Fineliner oder Kugelschreiber.
+474 Kann man weiterhin in 3D drucken?
+475 Ja. Nehmen Sie vorher den Stifthalter ab: Der Drucker bittet Sie um Bestätigung.
+476 Und mit der Firmware von Prusa?
+477 Nein. Den Stiftmodus gibt es nur in PrintForge OS.
+478 Und auf dem CORE One L?
+479 Nein, im Moment nicht: Stifthalter und Auflage sind für den CORE One gemacht.
+480 Düsenwischer für Prusa CORE One: Bett oder Rahmen
+481 Eine saubere Düse während des ganzen Drucks: PrintForge OS nutzt die Prusa-Bürste oder Ihren eigenen Düsenwischer, am Bett oder am Rahmen des CORE One.
+482 Ihr Düsenwischer am Prusa CORE One
+483 PrintForge OS reinigt die Düse beim Drucken, alle paar Schichten. Mit der Prusa-Bürste, einem Silikonstück oder einer anderen Bürste.
+484 <b>Noch Beta.</b> Diese Funktion wurde noch nicht richtig an einem Drucker getestet. Räumen Sie beim ersten Versuch das Bett frei und bleiben Sie am Netzschalter.
+485 Am Bett oder am Rahmen?
+486 Beim CORE One bleibt die Düse auf gleicher Höhe und das Bett fährt nach unten. Der Platz des Wischers ändert also alles. Sie wählen ihn in den Einstellungen.
+487 Unterschied
+488 Am Bett
+489 Am Rahmen
+490 Beispiel
+491 Die Prusa-Bürste
+492 Ein Wischer, auf Höhe der Düse befestigt
+493 Beim Drucken
+494 Er fährt mit dem Teil nach unten
+495 Er bewegt sich nicht
+496 Wenn das Teil hoch ist
+497 Die Reinigung entfällt, wenn das Teil den Druckkopf berühren könnte
+498 Die Düse erreicht ihn in jeder Höhe
+499 Einzustellen
+500 Die Ecken und die Höhe
+501 Nur die Ecken
+502 So stellen Sie ihn ein
+503 Typ wählen
+504 Prusa-Bürste, Silikon oder andere Bürste, in den Hardware-Einstellungen.
+505 Platz zeigen
+506 Führen Sie die Düse mit den Pfeilen auf dem Bildschirm zu den Ecken, oder schieben Sie den Kopf von Hand. Der Drucker merkt sich den Platz.
+507 Wählen, wann gereinigt wird
+508 Zum Beispiel alle 20 Schichten, oder nur auf Wunsch.
+509 Warum die Düse reinigen?
+510 Manchmal bleibt Kunststoff an der Düse hängen. Er kann dann auf das Teil fallen oder daran hängen bleiben. Ein Düsenwischer entfernt ihn beim Drucken.
+511 Hat der CORE One schon einen Düsenwischer?
+512 Der One+ Gen2 hat die Prusa-Bürste, vor dem Bett. PrintForge OS kann sie nutzen.
+513 Braucht man die App PrintForge?
+514 Nein, alles wird am Bildschirm des Druckers eingestellt. Die App installiert die Firmware und sendet Ihre Dateien.

@@ -320,6 +320,20 @@ details p{padding-bottom:18px;color:var(--doux)}
 .avis{border-left:5px solid #f0b429;padding:4px 0 4px 18px;margin-top:20px;color:var(--doux);max-width:46em}
 .avis b{color:var(--encre)}
 .planche{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-top:1px solid var(--trait);border-left:1px solid var(--trait)}
+.planche.deux{grid-template-columns:repeat(2,minmax(0,1fr))}
+.planche.deux img{aspect-ratio:3/2;height:auto;object-fit:cover;object-position:0 0}
+.sujet{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center}
+.sujet h1{font-size:clamp(2.1rem,3.9vw,3.5rem)}
+.sujet>img{width:100%;height:auto;border-radius:12px}
+.actes{display:flex;flex-wrap:wrap;gap:12px;margin-top:28px}
+.bloc{padding-block:clamp(28px,4vw,56px)}
+.bloc h2{margin-bottom:18px}
+.bloc .accord{table-layout:fixed}
+.bloc .accord thead th:first-child{width:34%}
+.bloc .accord th,.bloc .accord td{overflow-wrap:break-word;hyphens:manual}
+.note{color:var(--doux);margin-top:-20px;padding-bottom:28px}
+.besoins{margin:0;padding-left:1.2em;font-size:1.15rem;line-height:1.9}
+.alerte-beta{border-left:4px solid #f2b632;padding:4px 0 4px 18px;margin:0 0 34px;max-width:44em}
 .planche article{border-right:1px solid var(--trait);border-bottom:1px solid var(--trait);padding:clamp(16px,1.8vw,26px)}
 .planche img{width:100%;border-radius:6px;margin-bottom:16px;border:1px solid var(--trait)}
 .photos img{background:var(--gris)}
@@ -479,6 +493,8 @@ h3.grand{font-size:clamp(1.35rem,2vw,1.7rem)}
   body{font-size:1.09rem}
   .barre nav a:not(.garde){display:none}
   .barre .bouton{display:none}
+  .bloc .accord{font-size:.9rem}.bloc .accord th,.bloc .accord td{padding-right:8px}.bloc .accord thead th:first-child{width:43%}
+  .planche.deux,.sujet{grid-template-columns:minmax(0,1fr)}
   .barre nav{margin-left:auto}.barre nav a{white-space:nowrap}.barre .langues summary span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.barre .cadre{gap:10px}
   .barre .cadre{gap:16px}
   .tete,.partage,.formulaire{grid-template-columns:minmax(0,1fr)}

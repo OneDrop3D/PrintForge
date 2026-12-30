@@ -1,0 +1,20 @@
+<title>Écrire et dessiner au stylo avec une Prusa CORE One</title>
+<meta name="description" content="Transformez votre Prusa CORE One en traceur : un vrai stylo écrit et dessine sur une feuille A5, en plusieurs couleurs. Application et firmware gratuits.">
+<section class="cadre tete sujet"><div><h1>Écrire et dessiner au stylo avec une Prusa CORE One</h1>
+  <p class="chapeau">Votre imprimante 3D devient un traceur. Elle tient un vrai stylo et écrit sur une feuille A5 : une carte, une lettre, un dessin, en plusieurs couleurs.</p>
+  <p class="actes"><a class="bouton" href="{m}#telecharger">Télécharger PrintForge</a><a class="bouton clair" href="{m}#firmware">Installer PrintForge OS</a></p></div>
+  <img src="{r}images/printforge/stylo-dessine.webp" width="1600" height="1100" alt="Le stylo dessine un gâteau et « Merci Mamie ! » sur la feuille" fetchpriority="high"></section>
+<div class="cadre large"><div class="titre-bloc"><h2>De l’idée à la feuille</h2></div>
+  <div class="planche relief deux">
+    <article><img src="{s}pf-stylo-fin.webp" width="1000" height="625" alt="L’atelier du stylo dans PrintForge : une feuille avec un cœur et « Merci Mamie ! »" loading="lazy"><h3>1. Préparez la page</h3><p>Dans PrintForge, posez un texte, une image, une forme ou le contour d’un modèle 3D. Vous voyez le tracé avant de l’envoyer.</p></article>
+    <article><img src="{r}images/printforge/stylo-monte.webp" width="1600" height="1100" alt="Le porte-stylo orange entoure la tête d’impression ; un stylo passe dans sa bague, serré par une vis noire" loading="lazy"><h3>2. Fixez le stylo</h3><p>Un porte-stylo imprimé en 3D se fixe sur la tête, buse froide. Une vis serre le stylo.</p></article>
+    <article><img src="{i}stylo-e5-base.webp" width="960" height="640" alt="L’écran de l’imprimante montre où poser la base et la feuille" loading="lazy"><h3>3. Suivez l’écran</h3><p>PrintForge OS montre où poser la base et la feuille, puis règle la hauteur du stylo.</p></article>
+    <article><img src="{i}impression-stylo.webp" width="960" height="640" alt="Un dessin au stylo en cours : stylo 2 sur 3, 4 minutes restantes" loading="lazy"><h3>4. Elle écrit</h3><p>Une couleur après l’autre. L’écran dit quand changer de stylo et combien de temps il reste.</p></article>
+  </div></div>
+<section class="cadre bloc"><h2>Ce qu’il vous faut</h2>
+  <ul class="besoins"><li>Une Prusa CORE One, One+ ou One+ Gen2.</li><li>PrintForge, l’application, sur Mac, Windows ou Linux.</li><li>PrintForge OS, le firmware, dans l’imprimante. <a href="{p:firmware}">Voir le firmware</a></li><li>Trois pièces imprimées en 3D : le porte-stylo, sa vis et la base pour la feuille.</li><li>Un stylo et du papier A5.</li></ul></section>
+<section class="cadre questions bloc"><h2>Questions</h2>
+  <details><summary>Quels stylos marchent ?</summary><p>Ceux de 3,1 à 20 mm de diamètre : feutre, feutre fin ou stylo à bille.</p></details>
+  <details><summary>Peut-on encore imprimer en 3D ?</summary><p>Oui. Retirez le porte-stylo avant : l’imprimante vous demande de le confirmer.</p></details>
+  <details><summary>Et avec le firmware de Prusa ?</summary><p>Non. Le mode stylo n’existe que dans PrintForge OS.</p></details>
+  <details><summary>Et sur la CORE One L ?</summary><p>Non, pas pour le moment : le porte-stylo et la base sont faits pour la CORE One.</p></details></section>

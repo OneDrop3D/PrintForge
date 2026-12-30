@@ -278,3 +278,113 @@
 394 Home
 395 Workshop
 396 Settings
+400 PrintForge: firmware and app for Prusa CORE One
+401 Custom firmware and a free app for Prusa CORE One: themes, pen writing and drawing, nozzle wiper, MMU3. Mac, Windows, Linux.
+402 Firmware
+403 Pen
+404 Nozzle wiper
+405 Firmware and app for Prusa CORE One
+406 Firmware in the printer, an app on the computer: two free programs that complete each other. Your themes on the screen, your nozzle wiper, and a real pen to write and draw.
+407 Two programs, one printer
+408 Each one works without the other. Together, they do much more.
+409 PrintForge on the computer: the printer in 3D, its current print and its temperatures
+410 PrintForge, the app
+411 On your computer. It follows the printer, sends files, creates your themes, prepares your pen pages and installs the firmware.
+412 The PrintForge OS home screen on a CORE One: spools, latest file and temperatures
+413 PrintForge OS, the firmware
+414 In the printer, in place of Prusa’s. It redesigns the touchscreen, tracks the MMU3 spools, cleans the nozzle and guides the pen.
+415 See the firmware
+416 What you can do
+418 Write and draw with a pen
+419 A card, a letter or a drawing on an A5 sheet. <a>See the pen</a>
+420 Nozzle wiper: type, number of layers between two cleanings, last cleaning
+421 A nozzle wiper of your own
+422 Brush or silicone, on the bed or on the frame (beta). <a>See the nozzle wiper</a>
+423 A screen to your taste
+424 Ready-made themes, or your own: colors, background picture, sounds and lights.
+425 Custom firmware for Prusa CORE One: PrintForge OS
+426 Free, open-source firmware for Prusa CORE One: redesigned touchscreen, themes, MMU3 spools, nozzle wiper and pen. Based on Prusa’s firmware, unofficial.
+427 Custom firmware for Prusa CORE One
+428 PrintForge OS replaces the original firmware. It starts from Prusa’s, keeps its protections, and redesigns the touchscreen. It is open source, free and unofficial.
+429 Try its screen here
+430 What it adds to your CORE One
+432 A pen drawing in progress: pen 2 of 3, 4 minutes left
+433 Pen writing
+434 The printer guides you to fit the pen, then writes and draws. <a>See the pen</a>
+437 These screens come from the latest beta. The stable version is older and does not have all these functions yet.
+438 Prusa firmware or PrintForge OS?
+439 Function
+440 Prusa’s own
+441 Prusa’s, or your own (beta)
+442 Overheating protections
+443 Yes, the same
+444 Support from Prusa
+445 Installs without breaking anything
+446 No, you must break the appendix
+447 It goes with the PrintForge app
+448 PrintForge, on your computer, prepares the USB drive to install the firmware. Then it creates your themes, prepares your pen pages and sends your files. <a>Download PrintForge</a>
+449 Can you install unofficial firmware on a CORE One?
+450 Yes. The first time, you must break the appendix, a small seal on the electronics board. This cannot be undone, and you install it at your own risk. <a>Read Prusa’s article first</a>.
+451 Write and draw with a pen on a Prusa CORE One
+452 Turn your Prusa CORE One into a pen plotter: a real pen writes and draws on an A5 sheet, in several colors. Free app and firmware.
+453 Your 3D printer becomes a pen plotter. It holds a real pen and writes on an A5 sheet: a card, a letter, a drawing, in several colors.
+454 Install PrintForge OS
+455 From the idea to the sheet
+456 The pen workshop in PrintForge: a sheet with a heart and “Merci Mamie !”
+457 1. Prepare the page
+458 In PrintForge, add a text, a picture, a shape or the outline of a 3D model. You see the drawing before you send it.
+459 2. Fit the pen
+460 A 3D-printed pen holder fits on the head, with the nozzle cold. A screw holds the pen.
+461 The printer’s screen shows where to place the base and the sheet
+462 3. Follow the screen
+463 PrintForge OS shows where to place the base and the sheet, then sets the pen height.
+464 4. It writes
+465 One color after another. The screen says when to change pens and how much time is left.
+466 What you need
+467 A Prusa CORE One, One+ or One+ Gen2.
+468 PrintForge, the app, on Mac, Windows or Linux.
+469 PrintForge OS, the firmware, in the printer. <a>See the firmware</a>
+471 A pen and A5 paper.
+472 Which pens work?
+473 Pens from 3.1 to 20 mm in diameter: felt-tip, fineliner or ballpoint.
+474 Can you still print in 3D?
+475 Yes. Remove the pen holder first: the printer asks you to confirm it.
+476 And with Prusa’s firmware?
+477 No. Pen mode only exists in PrintForge OS.
+478 And on the CORE One L?
+479 No, not for now: the pen holder and the base are made for the CORE One.
+480 Nozzle wiper for Prusa CORE One: bed or frame
+481 A clean nozzle during the whole print: PrintForge OS handles the Prusa brush or your own nozzle wiper, on the bed or on the frame of the CORE One.
+482 Your own nozzle wiper on a Prusa CORE One
+483 PrintForge OS cleans the nozzle while printing, every few layers. With the Prusa brush, a silicone pad or another brush.
+484 <b>Still in beta.</b> This function has not really been tested on a printer yet. For the first try, clear the bed and stay near the power switch.
+485 On the bed or on the frame?
+486 On the CORE One, the nozzle stays at the same height and the bed goes down. So the place of the wiper changes everything. You choose it in the settings.
+487 Difference
+488 On the bed
+489 On the frame
+490 Example
+491 The Prusa brush
+492 A wiper fixed at nozzle height
+493 While printing
+494 It goes down with the part
+495 It does not move
+496 When the part is tall
+497 Cleaning is skipped if the part could touch the head
+498 The nozzle reaches it at any height
+499 To set
+500 The corners and the height
+501 Only the corners
+502 How to set it up
+503 Choose the type
+504 Prusa brush, silicone or another brush, in the hardware settings.
+505 Show where it is
+506 Bring the nozzle to the corners with the arrows on the screen, or push the head by hand. The printer remembers the place.
+507 Choose when to clean
+508 Every 20 layers for example, or only when you ask.
+509 Why clean the nozzle?
+510 Plastic sometimes sticks to the nozzle. It can then fall on the part or catch it. A nozzle wiper removes it during the print.
+511 Does the CORE One already have a nozzle wiper?
+512 The One+ Gen2 has the Prusa brush, in front of the bed. PrintForge OS can use it.
+513 Do you need the PrintForge app?
+514 No, everything is set on the printer’s screen. The app installs the firmware and sends your files.

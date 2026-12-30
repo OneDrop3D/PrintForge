@@ -278,3 +278,113 @@
 394 Home
 395 Officina
 396 Impostazioni
+400 PrintForge: firmware e app per Prusa CORE One
+401 Firmware personalizzato e app gratuita per Prusa CORE One: temi, scrittura a penna, pulisci ugello, MMU3. Mac, Windows, Linux.
+402 Firmware
+403 Penna
+404 Pulisci ugello
+405 Firmware e app per Prusa CORE One
+406 Un firmware nella stampante, un’app sul computer: due programmi gratuiti che si completano. I tuoi temi sullo schermo, il tuo pulisci ugello e una vera penna per scrivere e disegnare.
+407 Due programmi, una sola stampante
+408 Ognuno funziona senza l’altro. Insieme fanno molto di più.
+409 PrintForge sul computer: la stampante in 3D, la stampa in corso e le temperature
+410 PrintForge, l’app
+411 Sul tuo computer. Segue la stampante, invia i file, crea i tuoi temi, prepara le pagine a penna e installa il firmware.
+412 La schermata iniziale di PrintForge OS su una CORE One: bobine, ultimo file e temperature
+413 PrintForge OS, il firmware
+414 Nella stampante, al posto di quello di Prusa. Ridisegna il touchscreen, segue le bobine dell’MMU3, pulisce l’ugello e guida la penna.
+415 Vedi il firmware
+416 Cosa puoi fare
+418 Scrivere e disegnare a penna
+419 Un biglietto, una lettera o un disegno su un foglio A5. <a>Vedi la penna</a>
+420 Pulisci ugello: tipo, numero di strati tra due pulizie, ultima pulizia
+421 Un pulisci ugello tutto tuo
+422 Spazzola o silicone, sul piano o sul telaio (beta). <a>Vedi il pulisci ugello</a>
+423 Uno schermo a tuo gusto
+424 Temi già pronti, o i tuoi: colori, immagine di sfondo, suoni e luci.
+425 Firmware personalizzato per Prusa CORE One: PrintForge OS
+426 Firmware libero e gratuito per Prusa CORE One: touchscreen ridisegnato, temi, bobine dell’MMU3, pulisci ugello e penna. Basato su Prusa, non ufficiale.
+427 Un firmware personalizzato per Prusa CORE One
+428 PrintForge OS sostituisce il firmware originale. Parte da quello di Prusa, ne conserva le protezioni e ridisegna il touchscreen. È libero, gratuito e non ufficiale.
+429 Prova qui il suo schermo
+430 Cosa aggiunge alla tua CORE One
+432 Un disegno a penna in corso: penna 2 di 3, 4 minuti rimanenti
+433 Scrittura a penna
+434 La stampante ti guida nel montaggio della penna, poi scrive e disegna. <a>Vedi la penna</a>
+437 Queste schermate vengono dall’ultima beta. La versione stabile è più vecchia e non ha ancora tutte queste funzioni.
+438 Firmware di Prusa o PrintForge OS?
+439 Funzione
+440 Quello di Prusa
+441 Quello di Prusa, o il tuo (beta)
+442 Protezioni contro il surriscaldamento
+443 Sì, le stesse
+444 Assistenza di Prusa
+445 Si installa senza rompere nulla
+446 No, bisogna rompere l’appendice
+447 Va insieme all’app PrintForge
+448 PrintForge, sul tuo computer, prepara la chiavetta USB per installare il firmware. Poi crea i tuoi temi, prepara le pagine a penna e invia i file. <a>Scarica PrintForge</a>
+449 Si può installare un firmware non ufficiale su una CORE One?
+450 Sì. La prima volta bisogna rompere l’appendice, un piccolo sigillo della scheda elettronica. È irreversibile e lo installi a tuo rischio. <a>Leggi prima l’articolo di Prusa</a>.
+451 Scrivere e disegnare a penna con una Prusa CORE One
+452 Trasforma la tua Prusa CORE One in un pen plotter: una vera penna scrive e disegna su un foglio A5, in più colori. App e firmware gratuiti.
+453 La tua stampante 3D diventa un pen plotter. Tiene una vera penna e scrive su un foglio A5: un biglietto, una lettera, un disegno, in più colori.
+454 Installa PrintForge OS
+455 Dall’idea al foglio
+456 L’officina della penna in PrintForge: un foglio con un cuore e «Merci Mamie !»
+457 1. Prepara la pagina
+458 In PrintForge, aggiungi un testo, un’immagine, una forma o il contorno di un modello 3D. Vedi il tracciato prima di inviarlo.
+459 2. Fissa la penna
+460 Un portapenna stampato in 3D si fissa alla testina, a ugello freddo. Una vite tiene la penna.
+461 Lo schermo della stampante mostra dove mettere la base e il foglio
+462 3. Segui lo schermo
+463 PrintForge OS mostra dove mettere la base e il foglio, poi regola l’altezza della penna.
+464 4. Scrive
+465 Un colore dopo l’altro. Lo schermo dice quando cambiare penna e quanto tempo resta.
+466 Cosa ti serve
+467 Una Prusa CORE One, One+ o One+ Gen2.
+468 PrintForge, l’app, su Mac, Windows o Linux.
+469 PrintForge OS, il firmware, nella stampante. <a>Vedi il firmware</a>
+471 Una penna e carta A5.
+472 Quali penne funzionano?
+473 Quelle da 3,1 a 20 mm di diametro: pennarello, pennarello fine o penna a sfera.
+474 Si può ancora stampare in 3D?
+475 Sì. Togli prima il portapenna: la stampante ti chiede di confermarlo.
+476 E con il firmware di Prusa?
+477 No. La modalità penna esiste solo in PrintForge OS.
+478 E sulla CORE One L?
+479 No, per ora no: il portapenna e la base sono fatti per la CORE One.
+480 Pulisci ugello per Prusa CORE One: piano o telaio
+481 Un ugello pulito per tutta la stampa: PrintForge OS gestisce la spazzola di Prusa o il tuo pulisci ugello, sul piano o sul telaio della CORE One.
+482 Il tuo pulisci ugello su Prusa CORE One
+483 PrintForge OS pulisce l’ugello durante la stampa, ogni pochi strati. Con la spazzola di Prusa, una linguetta in silicone o un’altra spazzola.
+484 <b>Ancora in beta.</b> Questa funzione non è ancora stata provata davvero su una stampante. Per la prima prova, svuota il piano e resta vicino all’interruttore.
+485 Sul piano o sul telaio?
+486 Sulla CORE One l’ugello resta alla stessa altezza e il piano scende. La posizione del pulisci ugello cambia quindi tutto. La scegli nelle impostazioni.
+487 Differenza
+488 Sul piano
+489 Sul telaio
+490 Esempio
+491 La spazzola di Prusa
+492 Un pulisci ugello fissato all’altezza dell’ugello
+493 Durante la stampa
+494 Scende con il pezzo
+495 Non si muove
+496 Quando il pezzo è alto
+497 La pulizia viene saltata se il pezzo rischia di toccare la testina
+498 L’ugello lo raggiunge a qualsiasi altezza
+499 Da regolare
+500 Gli angoli e l’altezza
+501 Solo gli angoli
+502 Come regolarlo
+503 Scegli il tipo
+504 Spazzola di Prusa, silicone o altra spazzola, nelle impostazioni hardware.
+505 Mostra dov’è
+506 Porta l’ugello agli angoli con le frecce sullo schermo, o spingi la testina a mano. La stampante ricorda la posizione.
+507 Scegli quando pulire
+508 Ogni 20 strati per esempio, o solo quando lo chiedi.
+509 Perché pulire l’ugello?
+510 A volte della plastica resta attaccata all’ugello. Può poi cadere sul pezzo o agganciarlo. Un pulisci ugello la toglie durante la stampa.
+511 La CORE One ha già un pulisci ugello?
+512 La One+ Gen2 ha la spazzola di Prusa, davanti al piano. PrintForge OS sa usarla.
+513 Serve l’app PrintForge?
+514 No, tutto si regola sullo schermo della stampante. L’app serve a installare il firmware e a inviare i file.

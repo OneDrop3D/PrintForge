@@ -278,3 +278,113 @@
 394 Inicio
 395 Taller
 396 Ajustes
+400 PrintForge: firmware y aplicación para Prusa CORE One
+401 Firmware personalizado y aplicación gratuita para Prusa CORE One: temas, escritura con bolígrafo, limpiaboquillas, MMU3. Mac, Windows, Linux.
+402 Firmware
+403 Bolígrafo
+404 Limpiaboquillas
+405 Firmware y aplicación para Prusa CORE One
+406 Un firmware en la impresora y una aplicación en el ordenador: dos programas gratuitos que se complementan. Tus temas en la pantalla, tu limpiaboquillas y un bolígrafo de verdad para escribir y dibujar.
+407 Dos programas, una sola impresora
+408 Cada uno funciona sin el otro. Juntos hacen mucho más.
+409 PrintForge en el ordenador: la impresora en 3D, su impresión en curso y sus temperaturas
+410 PrintForge, la aplicación
+411 En tu ordenador. Sigue la impresora, envía los archivos, crea tus temas, prepara tus páginas a bolígrafo e instala el firmware.
+412 El inicio de PrintForge OS en una CORE One: bobinas, último archivo y temperaturas
+413 PrintForge OS, el firmware
+414 En la impresora, en lugar del de Prusa. Rediseña la pantalla táctil, sigue las bobinas del MMU3, limpia la boquilla y guía el bolígrafo.
+415 Ver el firmware
+416 Lo que puedes hacer
+418 Escribir y dibujar con bolígrafo
+419 Una tarjeta, una carta o un dibujo en una hoja A5. <a>Ver el bolígrafo</a>
+420 Limpiaboquillas: tipo, número de capas entre dos limpiezas, última limpieza
+421 Tu propio limpiaboquillas
+422 Cepillo o silicona, en la base o en el marco (beta). <a>Ver el limpiaboquillas</a>
+423 Una pantalla a tu gusto
+424 Temas ya hechos o los tuyos: colores, imagen de fondo, sonidos y luces.
+425 Firmware personalizado para Prusa CORE One: PrintForge OS
+426 Firmware libre y gratuito para Prusa CORE One: pantalla táctil rediseñada, temas, bobinas del MMU3, limpiaboquillas y bolígrafo. Basado en Prusa, no oficial.
+427 Un firmware personalizado para Prusa CORE One
+428 PrintForge OS sustituye al firmware original. Parte del de Prusa, conserva sus protecciones y rediseña la pantalla táctil. Es libre, gratuito y no oficial.
+429 Prueba su pantalla aquí
+430 Lo que añade a tu CORE One
+432 Un dibujo a bolígrafo en curso: bolígrafo 2 de 3, quedan 4 minutos
+433 Escritura con bolígrafo
+434 La impresora te guía para poner el bolígrafo, luego escribe y dibuja. <a>Ver el bolígrafo</a>
+437 Estas pantallas son de la última beta. La versión estable es más antigua y aún no tiene todas estas funciones.
+438 ¿Firmware de Prusa o PrintForge OS?
+439 Función
+440 El de Prusa
+441 El de Prusa o el tuyo (beta)
+442 Protecciones contra el sobrecalentamiento
+443 Sí, las mismas
+444 Asistencia de Prusa
+445 Se instala sin romper nada
+446 No, hay que romper el apéndice
+447 Va con la aplicación PrintForge
+448 PrintForge, en tu ordenador, prepara la memoria USB para instalar el firmware. Después crea tus temas, prepara tus páginas a bolígrafo y envía tus archivos. <a>Descargar PrintForge</a>
+449 ¿Se puede instalar un firmware no oficial en una CORE One?
+450 Sí. La primera vez hay que romper el apéndice, un pequeño sello de la placa electrónica. Es irreversible y lo instalas bajo tu responsabilidad. <a>Lee antes el artículo de Prusa</a>.
+451 Escribir y dibujar con bolígrafo en una Prusa CORE One
+452 Convierte tu Prusa CORE One en un plóter: un bolígrafo de verdad escribe y dibuja en una hoja A5, en varios colores. Aplicación y firmware gratuitos.
+453 Tu impresora 3D se convierte en un plóter. Sujeta un bolígrafo de verdad y escribe en una hoja A5: una tarjeta, una carta, un dibujo, en varios colores.
+454 Instalar PrintForge OS
+455 De la idea a la hoja
+456 El taller del bolígrafo en PrintForge: una hoja con un corazón y «Merci Mamie !»
+457 1. Prepara la página
+458 En PrintForge, añade un texto, una imagen, una forma o el contorno de un modelo 3D. Ves el trazado antes de enviarlo.
+459 2. Fija el bolígrafo
+460 Un portabolígrafos impreso en 3D se fija al cabezal, con la boquilla fría. Un tornillo sujeta el bolígrafo.
+461 La pantalla de la impresora muestra dónde poner el soporte y la hoja
+462 3. Sigue la pantalla
+463 PrintForge OS muestra dónde poner el soporte y la hoja, luego ajusta la altura del bolígrafo.
+464 4. Escribe
+465 Un color tras otro. La pantalla dice cuándo cambiar de bolígrafo y cuánto tiempo queda.
+466 Lo que necesitas
+467 Una Prusa CORE One, One+ o One+ Gen2.
+468 PrintForge, la aplicación, en Mac, Windows o Linux.
+469 PrintForge OS, el firmware, en la impresora. <a>Ver el firmware</a>
+471 Un bolígrafo y papel A5.
+472 ¿Qué bolígrafos sirven?
+473 Los de 3,1 a 20 mm de diámetro: rotulador, rotulador fino o bolígrafo.
+474 ¿Se puede seguir imprimiendo en 3D?
+475 Sí. Quita antes el portabolígrafos: la impresora te pide que lo confirmes.
+476 ¿Y con el firmware de Prusa?
+477 No. El modo bolígrafo solo existe en PrintForge OS.
+478 ¿Y en la CORE One L?
+479 No, por ahora no: el portabolígrafos y el soporte están hechos para la CORE One.
+480 Limpiaboquillas para Prusa CORE One: base o marco
+481 Una boquilla limpia durante toda la impresión: PrintForge OS usa el cepillo de Prusa o tu propio limpiaboquillas, en la base o en el marco de la CORE One.
+482 Tu limpiaboquillas en una Prusa CORE One
+483 PrintForge OS limpia la boquilla durante la impresión, cada pocas capas. Con el cepillo de Prusa, una lengüeta de silicona u otro cepillo.
+484 <b>Todavía en beta.</b> Esta función aún no se ha probado de verdad en una impresora. Para la primera prueba, vacía la base y quédate cerca del interruptor.
+485 ¿En la base o en el marco?
+486 En la CORE One, la boquilla se queda a la misma altura y la base baja. Por eso el lugar del limpiaboquillas lo cambia todo. Lo eliges en los ajustes.
+487 Diferencia
+488 En la base
+489 En el marco
+490 Ejemplo
+491 El cepillo de Prusa
+492 Un limpiaboquillas fijado a la altura de la boquilla
+493 Durante la impresión
+494 Baja con la pieza
+495 No se mueve
+496 Cuando la pieza es alta
+497 La limpieza se omite si la pieza puede tocar el cabezal
+498 La boquilla llega a cualquier altura
+499 Qué ajustar
+500 Las esquinas y la altura
+501 Solo las esquinas
+502 Cómo ajustarlo
+503 Elige el tipo
+504 Cepillo de Prusa, silicona u otro cepillo, en los ajustes de hardware.
+505 Muestra dónde está
+506 Lleva la boquilla a las esquinas con las flechas de la pantalla, o empuja el cabezal con la mano. La impresora recuerda el lugar.
+507 Elige cuándo limpiar
+508 Cada 20 capas, por ejemplo, o solo cuando lo pidas.
+509 ¿Por qué limpiar la boquilla?
+510 A veces queda plástico pegado a la boquilla. Luego puede caer sobre la pieza o engancharla. Un limpiaboquillas lo quita durante la impresión.
+511 ¿La CORE One ya tiene limpiaboquillas?
+512 La One+ Gen2 tiene el cepillo de Prusa, delante de la base. PrintForge OS sabe usarlo.
+513 ¿Hace falta la aplicación PrintForge?
+514 No, todo se ajusta en la pantalla de la impresora. La aplicación sirve para instalar el firmware y enviar tus archivos.

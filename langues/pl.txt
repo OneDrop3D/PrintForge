@@ -278,3 +278,113 @@
 394 Ekran główny
 395 Warsztat
 396 Ustawienia
+400 PrintForge: firmware i aplikacja dla Prusa CORE One
+401 Niestandardowy firmware i darmowa aplikacja dla Prusa CORE One: motywy, pisanie pisakiem, wycieraczka dyszy, MMU3. Mac, Windows, Linux.
+402 Firmware
+403 Pisak
+404 Wycieraczka
+405 Firmware i aplikacja dla Prusa CORE One
+406 Firmware w drukarce, aplikacja na komputerze: dwa darmowe programy, które się uzupełniają. Twoje motywy na ekranie, Twoja wycieraczka dyszy i prawdziwy pisak do pisania i rysowania.
+407 Dwa programy, jedna drukarka
+408 Każdy działa bez drugiego. Razem potrafią dużo więcej.
+409 PrintForge na komputerze: drukarka w 3D, bieżący wydruk i temperatury
+410 PrintForge, aplikacja
+411 Na Twoim komputerze. Śledzi drukarkę, wysyła pliki, tworzy motywy, przygotowuje strony dla pisaka i instaluje firmware.
+412 Ekran główny PrintForge OS na CORE One: szpule, ostatni plik i temperatury
+413 PrintForge OS, firmware
+414 W drukarce, zamiast firmware Prusa. Zmienia ekran dotykowy, śledzi szpule MMU3, czyści dyszę i prowadzi pisak.
+415 Zobacz firmware
+416 Co możesz zrobić
+418 Pisanie i rysowanie pisakiem
+419 Kartka z życzeniami, list albo rysunek na papierze A5. <a>Zobacz pisak</a>
+420 Wycieraczka dyszy: typ, liczba warstw między czyszczeniami, ostatnie czyszczenie
+421 Twoja własna wycieraczka dyszy
+422 Szczotka lub silikon, na stole albo na ramie (beta). <a>Zobacz wycieraczkę</a>
+423 Ekran w Twoim stylu
+424 Gotowe motywy albo własne: kolory, obraz tła, dźwięki i światła.
+425 Niestandardowy firmware dla Prusa CORE One: PrintForge OS
+426 Darmowy, otwarty firmware dla Prusa CORE One: nowy ekran dotykowy, motywy, szpule MMU3, wycieraczka dyszy i pisak. Oparty na firmware Prusa, nieoficjalny.
+427 Niestandardowy firmware dla Prusa CORE One
+428 PrintForge OS zastępuje oryginalny firmware. Opiera się na firmware Prusa, zachowuje jego zabezpieczenia i zmienia ekran dotykowy. Jest otwarty, darmowy i nieoficjalny.
+429 Wypróbuj jego ekran tutaj
+430 Co dodaje do Twojej CORE One
+432 Trwa rysowanie pisakiem: pisak 2 z 3, zostały 4 minuty
+433 Pisanie pisakiem
+434 Drukarka pomaga założyć pisak, a potem pisze i rysuje. <a>Zobacz pisak</a>
+437 Te ekrany pochodzą z najnowszej bety. Wersja stabilna jest starsza i nie ma jeszcze wszystkich tych funkcji.
+438 Firmware Prusa czy PrintForge OS?
+439 Funkcja
+440 Od Prusa
+441 Od Prusa albo Twoja własna (beta)
+442 Ochrona przed przegrzaniem
+443 Tak, taka sama
+444 Wsparcie Prusa
+445 Instalacja bez łamania czegokolwiek
+446 Nie, trzeba przełamać „appendix”
+447 Działa razem z aplikacją PrintForge
+448 PrintForge na Twoim komputerze przygotowuje pamięć USB do instalacji firmware. Potem tworzy motywy, przygotowuje strony dla pisaka i wysyła pliki. <a>Pobierz PrintForge</a>
+449 Czy na CORE One można zainstalować nieoficjalny firmware?
+450 Tak. Za pierwszym razem trzeba przełamać „appendix”, małą plombę na płytce elektroniki. Tego nie da się cofnąć, a instalujesz na własne ryzyko. <a>Najpierw przeczytaj artykuł Prusa</a>.
+451 Pisanie i rysowanie pisakiem na Prusa CORE One
+452 Zmień Prusa CORE One w ploter: prawdziwy pisak pisze i rysuje na kartce A5, w kilku kolorach. Darmowa aplikacja i firmware.
+453 Twoja drukarka 3D staje się ploterem. Trzyma prawdziwy pisak i pisze na kartce A5: życzenia, list, rysunek, w kilku kolorach.
+454 Zainstaluj PrintForge OS
+455 Od pomysłu do kartki
+456 Warsztat pisaka w PrintForge: kartka z sercem i napisem „Merci Mamie !”
+457 1. Przygotuj stronę
+458 W PrintForge dodaj tekst, obraz, kształt albo obrys modelu 3D. Widzisz rysunek przed wysłaniem.
+459 2. Zamocuj pisak
+460 Wydrukowany w 3D uchwyt pisaka mocuje się na głowicy, przy zimnej dyszy. Śruba trzyma pisak.
+461 Ekran drukarki pokazuje, gdzie położyć podstawkę i kartkę
+462 3. Postępuj zgodnie z ekranem
+463 PrintForge OS pokazuje, gdzie położyć podstawkę i kartkę, a potem ustawia wysokość pisaka.
+464 4. Drukarka pisze
+465 Kolor po kolorze. Ekran mówi, kiedy zmienić pisak i ile czasu zostało.
+466 Czego potrzebujesz
+467 Prusa CORE One, One+ lub One+ Gen2.
+468 PrintForge, aplikacja na Mac, Windows lub Linux.
+469 PrintForge OS, firmware w drukarce. <a>Zobacz firmware</a>
+471 Pisak i papier A5.
+472 Jakie pisaki pasują?
+473 O średnicy od 3,1 do 20 mm: flamaster, cienkopis albo długopis.
+474 Czy nadal można drukować w 3D?
+475 Tak. Najpierw zdejmij uchwyt pisaka: drukarka poprosi o potwierdzenie.
+476 A z firmware Prusa?
+477 Nie. Tryb pisaka istnieje tylko w PrintForge OS.
+478 A na CORE One L?
+479 Nie, na razie nie: uchwyt i podstawka są przeznaczone dla CORE One.
+480 Wycieraczka dyszy dla Prusa CORE One: stół lub rama
+481 Czysta dysza przez cały wydruk: PrintForge OS obsługuje szczotkę Prusa albo Twoją wycieraczkę, na stole lub na ramie CORE One.
+482 Twoja wycieraczka dyszy na Prusa CORE One
+483 PrintForge OS czyści dyszę podczas druku, co kilka warstw. Szczotką Prusa, silikonową nakładką albo inną szczotką.
+484 <b>Nadal beta.</b> Ta funkcja nie została jeszcze naprawdę sprawdzona na drukarce. Przy pierwszej próbie opróżnij stół i stój przy wyłączniku.
+485 Na stole czy na ramie?
+486 W CORE One dysza pozostaje na tej samej wysokości, a stół się obniża. Miejsce wycieraczki zmienia więc wszystko. Wybierasz je w ustawieniach.
+487 Różnica
+488 Na stole
+489 Na ramie
+490 Przykład
+491 Szczotka Prusa
+492 Wycieraczka zamocowana na wysokości dyszy
+493 Podczas druku
+494 Obniża się razem z wydrukiem
+495 Nie rusza się
+496 Gdy wydruk jest wysoki
+497 Czyszczenie jest pomijane, jeśli wydruk mógłby dotknąć głowicy
+498 Dysza sięga do niej na każdej wysokości
+499 Do ustawienia
+500 Rogi i wysokość
+501 Tylko rogi
+502 Jak ją ustawić
+503 Wybierz typ
+504 Szczotka Prusa, silikon albo inna szczotka, w ustawieniach sprzętu.
+505 Pokaż, gdzie jest
+506 Podjedź dyszą do rogów strzałkami na ekranie albo przesuń głowicę ręką. Drukarka zapamięta miejsce.
+507 Wybierz, kiedy czyścić
+508 Na przykład co 20 warstw albo tylko na żądanie.
+509 Po co czyścić dyszę?
+510 Czasem do dyszy przykleja się plastik. Może potem spaść na wydruk albo o niego zahaczyć. Wycieraczka usuwa go podczas druku.
+511 Czy CORE One ma już wycieraczkę dyszy?
+512 One+ Gen2 ma szczotkę Prusa, przed stołem. PrintForge OS potrafi jej używać.
+513 Czy potrzebna jest aplikacja PrintForge?
+514 Nie, wszystko ustawia się na ekranie drukarki. Aplikacja służy do instalacji firmware i wysyłania plików.

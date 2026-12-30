@@ -278,3 +278,113 @@
 394 Domů
 395 Dílna
 396 Nastavení
+400 PrintForge: firmware a aplikace pro Prusa CORE One
+401 Vlastní firmware a bezplatná aplikace pro Prusa CORE One: motivy, psaní perem, stírač trysky, MMU3. Mac, Windows, Linux.
+402 Firmware
+403 Pero
+404 Stírač trysky
+405 Firmware a aplikace pro Prusa CORE One
+406 Firmware v tiskárně, aplikace v počítači: dva bezplatné programy, které se doplňují. Vaše motivy na obrazovce, váš stírač trysky a skutečné pero na psaní a kreslení.
+407 Dva programy, jedna tiskárna
+408 Každý funguje i bez druhého. Společně umí mnohem víc.
+409 PrintForge v počítači: tiskárna ve 3D, probíhající tisk a teploty
+410 PrintForge, aplikace
+411 Ve vašem počítači. Sleduje tiskárnu, posílá soubory, vytváří motivy, připravuje stránky pro pero a instaluje firmware.
+412 Úvodní obrazovka PrintForge OS na CORE One: cívky, poslední soubor a teploty
+413 PrintForge OS, firmware
+414 V tiskárně, místo firmwaru od Prusy. Mění dotykovou obrazovku, sleduje cívky MMU3, čistí trysku a vede pero.
+415 Zobrazit firmware
+416 Co můžete dělat
+418 Psaní a kreslení perem
+419 Přání, dopis nebo kresba na listu A5. <a>Zobrazit pero</a>
+420 Stírač trysky: typ, počet vrstev mezi čištěními, poslední čištění
+421 Váš vlastní stírač trysky
+422 Kartáček nebo silikon, na podložce nebo na rámu (beta). <a>Zobrazit stírač</a>
+423 Obrazovka podle vašeho vkusu
+424 Hotové motivy, nebo vaše vlastní: barvy, obrázek na pozadí, zvuky a světla.
+425 Vlastní firmware pro Prusa CORE One: PrintForge OS
+426 Bezplatný firmware s otevřeným kódem pro Prusa CORE One: nová dotyková obrazovka, motivy, cívky MMU3, stírač trysky a pero. Založený na Prusa, neoficiální.
+427 Vlastní firmware pro Prusa CORE One
+428 PrintForge OS nahrazuje původní firmware. Vychází z firmwaru od Prusy, zachovává jeho ochrany a mění dotykovou obrazovku. Má otevřený kód, je zdarma a neoficiální.
+429 Vyzkoušet jeho obrazovku zde
+430 Co přidá vaší CORE One
+432 Probíhající kreslení perem: pero 2 ze 3, zbývají 4 minuty
+433 Psaní perem
+434 Tiskárna vás provede nasazením pera, pak píše a kreslí. <a>Zobrazit pero</a>
+437 Tyto obrazovky jsou z nejnovější bety. Stabilní verze je starší a nemá ještě všechny tyto funkce.
+438 Firmware od Prusy, nebo PrintForge OS?
+439 Funkce
+440 Od Prusy
+441 Od Prusy, nebo váš vlastní (beta)
+442 Ochrana proti přehřátí
+443 Ano, stejná
+444 Podpora od Prusy
+445 Instalace bez zlomení čehokoli
+446 Ne, je nutné zlomit „appendix“
+447 Patří k aplikaci PrintForge
+448 PrintForge ve vašem počítači připraví USB disk pro instalaci firmwaru. Pak vytváří motivy, připravuje stránky pro pero a posílá soubory. <a>Stáhnout PrintForge</a>
+449 Lze na CORE One nainstalovat neoficiální firmware?
+450 Ano. Poprvé je nutné zlomit „appendix“, malou pečeť na desce elektroniky. Nejde to vrátit zpět a instalujete na vlastní riziko. <a>Nejdřív si přečtěte článek od Prusy</a>.
+451 Psaní a kreslení perem na Prusa CORE One
+452 Udělejte ze své Prusa CORE One plotr: skutečné pero píše a kreslí na list A5, v několika barvách. Aplikace i firmware zdarma.
+453 Z vaší 3D tiskárny se stane plotr. Drží skutečné pero a píše na list A5: přání, dopis, kresbu, v několika barvách.
+454 Nainstalovat PrintForge OS
+455 Od nápadu k listu
+456 Dílna pera v PrintForge: list se srdcem a „Merci Mamie !“
+457 1. Připravte stránku
+458 V PrintForge přidejte text, obrázek, tvar nebo obrys 3D modelu. Kresbu uvidíte před odesláním.
+459 2. Upevněte pero
+460 Držák pera vytištěný ve 3D se nasadí na hlavu, se studenou tryskou. Šroub drží pero.
+461 Obrazovka tiskárny ukazuje, kam položit podstavec a list
+462 3. Postupujte podle obrazovky
+463 PrintForge OS ukáže, kam položit podstavec a list, a pak nastaví výšku pera.
+464 4. Tiskárna píše
+465 Jedna barva po druhé. Obrazovka řekne, kdy vyměnit pero a kolik času zbývá.
+466 Co potřebujete
+467 Prusa CORE One, One+ nebo One+ Gen2.
+468 PrintForge, aplikace pro Mac, Windows nebo Linux.
+469 PrintForge OS, firmware v tiskárně. <a>Zobrazit firmware</a>
+471 Pero a papír A5.
+472 Která pera fungují?
+473 S průměrem 3,1 až 20 mm: fix, liner nebo propiska.
+474 Dá se dál tisknout ve 3D?
+475 Ano. Nejdřív sundejte držák pera: tiskárna vás požádá o potvrzení.
+476 A s firmwarem od Prusy?
+477 Ne. Režim pera je jen v PrintForge OS.
+478 A na CORE One L?
+479 Ne, zatím ne: držák pera a podstavec jsou pro CORE One.
+480 Stírač trysky pro Prusa CORE One: podložka nebo rám
+481 Čistá tryska po celou dobu tisku: PrintForge OS umí kartáček od Prusy i váš vlastní stírač, na podložce nebo na rámu CORE One.
+482 Váš stírač trysky na Prusa CORE One
+483 PrintForge OS čistí trysku během tisku, každých pár vrstev. Kartáčkem od Prusy, silikonovou destičkou nebo jiným kartáčkem.
+484 <b>Stále beta.</b> Tato funkce ještě nebyla pořádně vyzkoušena na tiskárně. Při prvním pokusu vyprázdněte podložku a zůstaňte u vypínače.
+485 Na podložce, nebo na rámu?
+486 U CORE One zůstává tryska ve stejné výšce a podložka klesá. Umístění stírače proto mění všechno. Vyberete ho v nastavení.
+487 Rozdíl
+488 Na podložce
+489 Na rámu
+490 Příklad
+491 Kartáček od Prusy
+492 Stírač upevněný ve výšce trysky
+493 Během tisku
+494 Klesá spolu s výtiskem
+495 Nehýbe se
+496 Když je výtisk vysoký
+497 Čištění se vynechá, pokud by se výtisk mohl dotknout hlavy
+498 Tryska na něj dosáhne v každé výšce
+499 Co nastavit
+500 Rohy a výška
+501 Jen rohy
+502 Jak ho nastavit
+503 Vyberte typ
+504 Kartáček od Prusy, silikon nebo jiný kartáček, v nastavení hardwaru.
+505 Ukažte, kde je
+506 Najeďte tryskou do rohů šipkami na obrazovce, nebo hlavu posuňte rukou. Tiskárna si místo zapamatuje.
+507 Zvolte, kdy čistit
+508 Například každých 20 vrstev, nebo jen na požádání.
+509 Proč čistit trysku?
+510 Na trysce někdy ulpí plast. Může pak spadnout na výtisk nebo o něj zavadit. Stírač ho během tisku odstraní.
+511 Má už CORE One stírač trysky?
+512 One+ Gen2 má kartáček od Prusy, před podložkou. PrintForge OS ho umí používat.
+513 Je potřeba aplikace PrintForge?
+514 Ne, vše se nastavuje na obrazovce tiskárny. Aplikace slouží k instalaci firmwaru a odesílání souborů.

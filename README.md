@@ -9,6 +9,7 @@
 - `modele/core-one.bin` : l’imprimante, dérivée des fichiers CORE One de Prusa Research, sous [Open Community License](modele/LICENCE.txt). `outils/pieces-stylo.mjs` y ajoute le porte-stylo, sa vis et la base A5.
 - `outils/photos.mjs` (stylo, façade) et `outils/heros.mjs` (la machine la nuit) refont les images dans cette 3D.
 - `index.html` est la source, en français. `python3 outils/langues.py` en fait `en/`, `de/`, `es/`, `it/`, `pl/`, `cs/` et `sitemap.xml` avec les phrases de `langues/` : à relancer après chaque changement (`--verifier` dit si c'est à jour). Ce sont les langues de PrintForge OS.
+- `pages/` : le texte français des pages par sujet (`firmware/`, `stylo/`, `essuie-buse/` ; ailleurs `firmware/`, `pen/`, `nozzle-wiper/`). `outils/langues.py` leur donne la tête, la barre et le pied d'`index.html`, puis les traduit. Ne pas modifier les pages fabriquées.
 - Chaque langue a ses démonstrations (`outils/captures.mjs … --langue en`, dans `scenes/en/`), ses écrans (`images/imprimante/en/`) et son image de partage (`outils/heros.mjs <adresse> en de es it pl cs`).
 - `ecrans.js` : la place de chaque bouton sur les écrans de l’imprimante.
 

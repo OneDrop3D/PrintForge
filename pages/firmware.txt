@@ -1,0 +1,32 @@
+<title>Firmware personnalisé pour Prusa CORE One : PrintForge OS</title>
+<meta name="description" content="Un firmware libre et gratuit pour Prusa CORE One : écran tactile refait, thèmes, bobines du MMU3, essuie-buse et stylo. Basé sur celui de Prusa, non officiel.">
+<section class="cadre tete sujet"><div><h1>Un firmware personnalisé pour Prusa CORE One</h1>
+  <p class="chapeau">PrintForge OS prend la place du firmware d’origine. Il part de celui de Prusa, garde ses protections, et refait l’écran tactile. Il est libre, gratuit et non officiel.</p>
+  <p class="actes"><a class="bouton" href="{m}#firmware">Télécharger le firmware</a><a class="bouton clair" href="{m}#ecran">Essayer son écran ici</a></p></div>
+  <img src="{i}accueil-image.webp" width="960" height="640" alt="L’accueil de PrintForge OS sur une CORE One : bobines, dernier fichier et températures" fetchpriority="high"></section>
+<div class="cadre large"><div class="titre-bloc"><h2>Ce qu’il ajoute à votre CORE One</h2></div>
+  <div class="planche relief">
+    <article><img src="{i}themes-ambiances.webp" width="960" height="640" alt="Six thèmes illustrés" loading="lazy"><h3>Un écran à votre goût</h3><p>Des thèmes tout prêts, ou les vôtres : couleurs, image de fond, sons et lumières.</p></article>
+    <article><img src="{i}atelier.webp" width="960" height="640" alt="Atelier : cinq bobines avec leur matière et leur poids restant" loading="lazy"><h3>Vos cinq bobines d’un coup d’œil</h3><p>La matière, la couleur et les grammes qui restent. Un triangle prévient avant la fin.</p></article>
+    <article><img src="{i}essuyeur.webp" width="960" height="640" alt="Essuyeur de buse : type, nombre de couches entre deux nettoyages, dernier nettoyage" loading="lazy"><h3>Un essuie-buse à vous</h3><p>Brosse, silicone, sur le plateau ou sur le châssis (bêta). <a href="{p:essuie-buse}">Voir l’essuie-buse</a></p></article>
+    <article><img src="{i}impression-stylo.webp" width="960" height="640" alt="Un dessin au stylo en cours : stylo 2 sur 3, 4 minutes restantes" loading="lazy"><h3>L’écriture au stylo</h3><p>L’imprimante guide la pose du stylo, puis écrit et dessine. <a href="{p:stylo}">Voir le stylo</a></p></article>
+    <article><img src="{i}calib-pa-fini.webp" width="960" height="640" alt="Avance de pression d’une bobine : 0,0350, fiable à 87 %" loading="lazy"><h3>La pression d’avance, mesurée</h3><p>La cellule de charge trouve la bonne valeur pour chaque bobine.</p></article>
+    <article><img src="{i}ecran-erreur-selecteur.webp" width="960" height="640" alt="Erreur du MMU : filament pas arrivé, avec deux flèches pour déplacer le sélecteur" loading="lazy"><h3>Un MMU3 bloqué se débloque ici</h3><p>L’écran dit ce qui s’est passé et quoi faire. Deux flèches déplacent le sélecteur.</p></article>
+  </div>
+  <p class="note">Ces écrans viennent de la dernière bêta. La version stable est plus ancienne et n’a pas encore toutes ces fonctions.</p></div>
+<section class="cadre bloc"><h2>Firmware de Prusa ou PrintForge OS ?</h2>
+  <table class="accord"><thead><tr><th scope="col">Fonction</th><th scope="col">Firmware Prusa</th><th scope="col">PrintForge OS</th></tr></thead><tbody>
+    <tr><th scope="row">Thèmes, sons et lumières</th><td>Non</td><td>Oui</td></tr>
+    <tr><th scope="row">Écrire et dessiner au stylo</th><td>Non</td><td>Oui, sur CORE One</td></tr>
+    <tr><th scope="row">Essuie-buse</th><td>Celui de Prusa</td><td>Celui de Prusa, ou le vôtre (bêta)</td></tr>
+    <tr><th scope="row">Protections contre la surchauffe</th><td>Oui</td><td>Oui, les mêmes</td></tr>
+    <tr><th scope="row">Assistance de Prusa</th><td>Oui</td><td>Non</td></tr>
+    <tr><th scope="row">S’installe sans rien casser</th><td>Oui</td><td>Non, il faut casser l’appendice</td></tr></tbody></table></section>
+<section class="cadre bloc"><h2>Il va avec l’application PrintForge</h2>
+  <p class="intro">PrintForge, sur votre ordinateur, prépare la clé USB pour installer le firmware. Ensuite, elle crée vos thèmes, prépare vos pages au stylo et envoie vos fichiers. <a href="{m}#telecharger">Télécharger PrintForge</a></p></section>
+<section class="cadre questions bloc"><h2>Questions</h2>
+  <details><summary>Peut-on installer un firmware non officiel sur une CORE One ?</summary><p>Oui. La première fois, il faut casser l’appendice, un petit sceau de la carte électronique. Ce geste est irréversible, et vous l’installez à vos risques. <a href="https://help.prusa3d.com/article/flashing-custom-firmware-core-one-l-core-one-mk4-s-mk3-9-s-mk3-5-s_814967">Lisez d’abord l’article de Prusa</a>.</p></details>
+  <details><summary>Et ma garantie ?</summary><p>Prusa écrit que casser le sceau n’annule pas la garantie, mais décline toute responsabilité pour les dommages causés par une imprimante dont le sceau est cassé.</p></details>
+  <details><summary>Puis-je revenir au firmware de Prusa ?</summary><p>Oui, à tout moment. Mettez le fichier de Prusa seul sur la clé USB, appuyez sur reset, puis une fois sur la molette dès que le logo apparaît, et choisissez FLASH. Chaque version sur GitHub contient aussi ces fichiers officiels. L’appendice, lui, reste cassé.</p></details>
+  <details><summary>Stable ou bêta ?</summary><p>Prenez la stable pour commencer. Une bêta sort avant d’avoir été vraiment essayée : elle sert à tester, en restant à côté de l’imprimante.</p></details>
+  <details><summary>Marche-t-il sur MK4, XL ou MINI ?</summary><p>Non, seulement sur les CORE One et CORE One L. La L et les INDX n’ont pas encore été essayées sur une vraie machine.</p></details></section>
