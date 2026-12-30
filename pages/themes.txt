@@ -1,0 +1,21 @@
+<title>Thèmes pour l’écran de la Prusa CORE One</title>
+<meta name="description" content="Changez l’écran de votre Prusa CORE One : thèmes tout prêts, vos couleurs, votre image de fond, votre image de démarrage et vos sons. Gratuit.">
+<section class="cadre tete sujet"><div><h1>Des thèmes pour l’écran de la Prusa CORE One</h1>
+  <p class="chapeau">Avec le firmware PrintForge OS, l’écran de votre imprimante change de couleurs, d’image et de sons. Prenez un thème tout prêt, ou faites le vôtre.</p>
+  <p class="actes"><a class="bouton" href="{p:installer}">Installer PrintForge OS</a><a class="bouton clair" href="{m}#ecran">Essayer son écran ici</a></p></div>
+  <img src="{i}themes-ambiances.webp" width="960" height="640" alt="Six thèmes illustrés" fetchpriority="high"></section>
+<div class="cadre large"><div class="titre-bloc"><h2>Ce qu’un thème change</h2></div>
+  <div class="planche relief deux">
+    <article><img src="{s}pf-themes-fin.webp" width="1000" height="625" alt="L’éditeur de thème de PrintForge : aperçu de l’écran et choix des couleurs" loading="lazy"><h3>Les couleurs et l’image de fond</h3><p>Choisissez les couleurs et ajoutez votre image. L’aperçu montre l’écran en taille réelle avant l’envoi.</p></article>
+    <article><img src="{i}accueil-image.webp" width="960" height="640" alt="L’accueil de PrintForge OS sur une CORE One : bobines, dernier fichier et températures" loading="lazy"><h3>Les sons, les lumières et le démarrage</h3><p>Un thème peut aussi changer les sons, la couleur des LED et l’image montrée au démarrage du firmware.</p></article>
+  </div></div>
+<section class="cadre bloc"><h2>Faire son thème en trois étapes</h2>
+  <ol class="etapes">
+    <li><div><b>Ouvrez Thèmes dans PrintForge</b><p>Partez d’un thème tout prêt, ou d’un thème vide.</p></div></li>
+    <li><div><b>Réglez les couleurs, l’image et les sons</b><p>Les textes restent blancs et gris clair. Si une couleur les rend illisibles, le thème est refusé.</p></div></li>
+    <li><div><b>Envoyez-le à l’imprimante</b><p>Par le réseau, ou avec une clé USB : Réglages, Écran, Thème, puis Importer depuis la clé.</p></div></li>
+  </ol></section>
+<section class="cadre questions bloc"><h2>Questions</h2>
+  <details><summary>Et avec le firmware de Prusa ?</summary><p>Non. Ces thèmes n’existent que dans PrintForge OS.</p></details>
+  <details><summary>Le premier écran Prusa change-t-il ?</summary><p>Non. Le tout premier écran appartient au chargeur de Prusa et ne change jamais.</p></details>
+  <details><summary>Peut-on partager un thème ?</summary><p>Oui. Un thème est un fichier .od3t : PrintForge sait l’importer.</p></details></section>

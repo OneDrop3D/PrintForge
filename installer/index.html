@@ -1,0 +1,78 @@
+<!doctype html>
+<!-- Fait par outils/langues.py : ne pas modifier ici. -->
+<html lang="fr" data-racine="../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Installer un firmware personnalisé sur Prusa CORE One</title>
+<meta name="description" content="Comment installer un custom firmware sur Prusa CORE One : le sceau à casser, la clé USB, la mise à jour et le retour au firmware officiel. Pas à pas.">
+<link rel="canonical" href="https://onedrop3d.github.io/PrintForge/installer/">
+<link rel="alternate" hreflang="fr" href="https://onedrop3d.github.io/PrintForge/installer/">
+<link rel="alternate" hreflang="en" href="https://onedrop3d.github.io/PrintForge/en/install/">
+<link rel="alternate" hreflang="de" href="https://onedrop3d.github.io/PrintForge/de/install/">
+<link rel="alternate" hreflang="es" href="https://onedrop3d.github.io/PrintForge/es/install/">
+<link rel="alternate" hreflang="it" href="https://onedrop3d.github.io/PrintForge/it/install/">
+<link rel="alternate" hreflang="pl" href="https://onedrop3d.github.io/PrintForge/pl/install/">
+<link rel="alternate" hreflang="cs" href="https://onedrop3d.github.io/PrintForge/cs/install/">
+<link rel="alternate" hreflang="x-default" href="https://onedrop3d.github.io/PrintForge/en/install/">
+<link rel="icon" href="../icone-printforge.png">
+<link rel="apple-touch-icon" href="../icone-printforge.png">
+<link rel="preload" href="../atkinson-next.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../style.css">
+<meta name="theme-color" content="#16171a">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="OneDrop3D">
+<meta property="og:title" content="Installer un firmware personnalisé sur Prusa CORE One">
+<meta property="og:description" content="Comment installer un custom firmware sur Prusa CORE One : le sceau à casser, la clé USB, la mise à jour et le retour au firmware officiel. Pas à pas.">
+<meta property="og:url" content="https://onedrop3d.github.io/PrintForge/installer/">
+<meta property="og:image" content="https://onedrop3d.github.io/PrintForge/partage-printforge.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Une Prusa CORE One dessine au stylo sur une feuille">
+<meta property="og:locale" content="fr_FR">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://onedrop3d.github.io/#onedrop3d","name":"OneDrop3D","url":"https://onedrop3d.github.io/","logo":"https://onedrop3d.github.io/logo.png","sameAs":["https://github.com/OneDrop3D"]},{"@type":"SoftwareApplication","@id":"https://onedrop3d.github.io/PrintForge/#app","name":"PrintForge","alternateName":["OneDrop PrintForge","PrintForge OneDrop3D"],"url":"https://onedrop3d.github.io/PrintForge/","description":"Application gratuite et libre pour personnaliser une Prusa CORE One : thèmes, sons, dessin au stylo, envoi de fichiers et entretien.","applicationCategory":"UtilitiesApplication","operatingSystem":"macOS, Windows, Linux","inLanguage":["fr","en"],"isAccessibleForFree":true,"license":"https://opensource.org/license/mit","image":"https://onedrop3d.github.io/PrintForge/partage-printforge.jpg","offers":{"@type":"Offer","price":"0","priceCurrency":"EUR"},"author":{"@id":"https://onedrop3d.github.io/#onedrop3d"},"sameAs":"https://github.com/OneDrop3D/PrintForge"},{"@type":"SoftwareApplication","@id":"https://onedrop3d.github.io/PrintForge/#os","name":"PrintForge OS","alternateName":["PrintForge OS OneDrop3D","firmware OneDrop3D"],"url":"https://onedrop3d.github.io/PrintForge/firmware/","description":"Firmware libre et non officiel pour Prusa CORE One : écran tactile refait, thèmes, sons, suivi des bobines du MMU3 et calibrations.","applicationCategory":"UtilitiesApplication","operatingSystem":"Prusa CORE One, CORE One+, CORE One+ Gen2, CORE One L","isAccessibleForFree":true,"license":"https://www.gnu.org/licenses/gpl-3.0.html","image":"https://onedrop3d.github.io/PrintForge/partage-printforge.jpg","offers":{"@type":"Offer","price":"0","priceCurrency":"EUR"},"author":{"@id":"https://onedrop3d.github.io/#onedrop3d"},"sameAs":"https://github.com/OneDrop3D/Prusa-Firmware-Buddy"},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"OneDrop3D","item":"https://onedrop3d.github.io/"},{"@type":"ListItem","position":2,"name":"PrintForge","item":"https://onedrop3d.github.io/PrintForge/"},{"@type":"ListItem","position":3,"name":"Installer un firmware personnalisé sur Prusa CORE One","item":"https://onedrop3d.github.io/PrintForge/installer/"}]},{"@type":"WebPage","@id":"https://onedrop3d.github.io/PrintForge/installer/","url":"https://onedrop3d.github.io/PrintForge/installer/","name":"Installer un firmware personnalisé sur Prusa CORE One","description":"Comment installer un custom firmware sur Prusa CORE One : le sceau à casser, la clé USB, la mise à jour et le retour au firmware officiel. Pas à pas.","inLanguage":"fr","about":[{"@id":"https://onedrop3d.github.io/PrintForge/#app"},{"@id":"https://onedrop3d.github.io/PrintForge/#os"}]}]}</script>
+</head>
+<body class="imprimante-page forge">
+<a class="saut" href="#contenu">Aller au contenu</a>
+<header class="barre"><div class="cadre">
+    <a class="marque" href="../"><img src="../icone-printforge.png" alt="" width="34" height="34">PrintForge</a>
+    <nav aria-label="Pages"><a class="garde" href="../firmware/">Firmware</a><a href="../stylo/">Stylo</a><a href="../essuie-buse/">Essuie-buse</a><a href="../#code">GitHub</a><a href="../#questions">Questions</a></nav>
+    <details class="langues"><summary><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c5 5.4 5 12.6 0 18M12 3c-5 5.4-5 12.6 0 18"/></svg><span>Français</span></summary><ul aria-label="Langue"><li><a href="./" hreflang="fr" lang="fr">Français</a></li><li><a href="../en/install/" hreflang="en" lang="en">English</a></li><li><a href="../de/install/" hreflang="de" lang="de">Deutsch</a></li><li><a href="../es/install/" hreflang="es" lang="es">Español</a></li><li><a href="../it/install/" hreflang="it" lang="it">Italiano</a></li><li><a href="../pl/install/" hreflang="pl" lang="pl">Polski</a></li><li><a href="../cs/install/" hreflang="cs" lang="cs">Čeština</a></li></ul></details>
+    <a class="bouton" href="../#telecharger">Télécharger</a>
+</div></header>
+<main id="contenu">
+<section class="cadre tete sujet"><div><h1>Installer un firmware personnalisé sur une Prusa CORE One</h1>
+  <p class="chapeau">Le guide pour mettre PrintForge OS dans votre imprimante, avec une clé USB. Et pour revenir au firmware de Prusa quand vous voulez.</p>
+  <p class="compatible"><b>Compatible :</b> Prusa CORE One, CORE One+, One+ Gen2 et CORE One L (à l’essai), avec ou sans MMU3.</p>
+  <p class="actes"><a class="bouton" href="../#fichier">Télécharger le firmware</a><a class="bouton clair" href="../#telecharger">Télécharger PrintForge</a></p></div>
+  <img src="../scenes/pf-firmware-fin.webp" width="1000" height="625" alt="Le guide en images de PrintForge : reconnaître le sceau de la carte, puis le casser avec un tournevis" fetchpriority="high"></section>
+<section class="cadre bloc"><h2>Avant de commencer</h2>
+  <p class="intro">La première fois, il faut casser l’appendice, un petit sceau de la carte électronique. Ce geste est irréversible, et vous installez le firmware à vos risques. <a href="https://help.prusa3d.com/article/flashing-custom-firmware-core-one-l-core-one-mk4-s-mk3-9-s-mk3-5-s_814967">Lisez d’abord l’article de Prusa</a>.</p>
+  <ul class="besoins"><li>Une Prusa CORE One, One+, One+ Gen2 ou CORE One L.</li><li>Une clé USB en FAT32.</li><li>PrintForge sur votre ordinateur, ou le fichier .bbf téléchargé à la main.</li></ul></section>
+<section class="cadre bloc"><h2>Avec PrintForge, le plus simple</h2>
+  <ol class="etapes">
+    <li><div><b>Branchez une clé USB sur l’ordinateur</b><p>Dans PrintForge, ouvrez Firmware et choisissez la version. Il vérifie le fichier, le copie, puis éjecte la clé.</p></div></li>
+    <li><div><b>La première fois, cassez l’appendice</b><p>Imprimante éteinte et débranchée. PrintForge montre où se trouve le sceau, en images.</p></div></li>
+    <li><div><b>Allumez avec la clé, puis choisissez FLASH</b><p>Rien n’est proposé ? Appuyez sur reset, puis une fois sur la molette dès que le logo apparaît.</p></div></li>
+    <li><div><b>Vérifiez la version</b><p>Réglages, puis Info. Restez près de la machine pour les premières impressions.</p></div></li>
+  </ol></section>
+<section class="cadre bloc"><h2>Sans l’application</h2>
+  <ol class="etapes">
+    <li><div><b>Téléchargez le fichier de votre imprimante</b><p>Chaque modèle a son fichier. Prenez la version stable pour commencer.</p></div></li>
+    <li><div><b>Copiez-le sur la clé USB</b><p>Il doit être le seul fichier .bbf, et pas dans un dossier.</p></div></li>
+    <li><div><b>La première fois, cassez l’appendice</b><p>Imprimante éteinte et débranchée, en suivant l’article de Prusa.</p></div></li>
+    <li><div><b>Allumez avec la clé, puis choisissez FLASH</b><p>Rien n’est proposé ? Appuyez sur reset, puis une fois sur la molette dès que le logo apparaît.</p></div></li>
+  </ol></section>
+<section class="cadre bloc"><h2>Revenir au firmware de Prusa</h2>
+  <p class="intro">Mettez le fichier de Prusa seul sur la clé USB, appuyez sur reset, puis une fois sur la molette dès que le logo apparaît, et choisissez FLASH. L’appendice, lui, reste cassé.</p></section>
+<section class="cadre questions bloc"><h2>Questions</h2>
+  <details><summary>Faut-il casser le sceau à chaque mise à jour ?</summary><p>Non, une seule fois. Ensuite, une nouvelle version s’installe par clé USB, ou par le réseau avec PrintForge.</p></details>
+  <details><summary>Et ma garantie ?</summary><p>Prusa écrit que casser le sceau n’annule pas la garantie, mais décline toute responsabilité pour les dommages causés par une imprimante dont le sceau est cassé.</p></details>
+  <details><summary>Quel fichier pour quelle imprimante ?</summary><p>Un fichier pour les CORE One, One+ et Gen2, un pour la CORE One L, et un pour chacune de leurs versions INDX. PrintForge choisit le bon.</p></details>
+  <details><summary>La version ne change pas ?</summary><p>Pour la même version ou une plus ancienne, l’imprimante ne propose rien toute seule : appuyez sur reset, puis une fois sur la molette dès que le logo apparaît.</p></details></section>
+</main>
+<footer class="pied"><div class="cadre"><p>Projet libre de OneDrop3D, non officiel. Prusa et CORE One sont des marques de Prusa Research. L’imprimante en 3D est dérivée des fichiers CORE One de Prusa Research, sous <a href="../modele/LICENCE.txt">Open Community License (OCL)</a>.</p><a href="./" aria-current="page">Installer le firmware</a><a href="../themes/">Thèmes de l’écran</a><a href="../mmu3/">MMU3</a><a href="../comparatif/">Comparatif</a><a href="https://github.com/OneDrop3D/PrintForge">Code de PrintForge (MIT)</a><a href="https://github.com/OneDrop3D/Prusa-Firmware-Buddy">Code de PrintForge OS (GPLv3)</a><a href="https://onedrop3d.github.io/">OneDrop3D</a><a href="mailto:onedrop3d@gmail.com">onedrop3d@gmail.com</a></div></footer>
+<script src="../site.js" defer></script>
+</body>
+</html>

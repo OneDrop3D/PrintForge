@@ -456,3 +456,93 @@
 580 Impostazioni di sistema: esporta e importa le impostazioni
 581 Griglie in alto: automatiche, con il posto della leva
 582 Stampante
+583 Installare il firmware
+584 Temi dello schermo
+585 Confronto
+586 Che cosa si può disegnare?
+587 Un testo, un’immagine, una forma o il contorno di un modello 3D. PrintForge lo trasforma in un tracciato.
+588 Più colori?
+589 Sì. La penna si cambia a mano quando lo schermo lo chiede.
+590 La modalità penna è finita?
+591 No, è ancora sperimentale. Restate vicino alla stampante mentre disegna.
+592 Serve un altro slicer?
+593 No. Si fa lo slicing come prima con PrusaSlicer.
+594 Si perdono le funzioni di Prusa?
+595 PrintForge OS parte dal firmware Prusa e aggiunge le sue schermate. Alcuni comandi sono disposti diversamente.
+596 Si può provare senza installare nulla?
+597 Sì, lo schermo di PrintForge OS si usa direttamente su questo sito. <a>Provate qui il suo schermo</a>
+598 Installare un firmware personalizzato su Prusa CORE One
+599 Come installare un custom firmware su Prusa CORE One: il sigillo da rompere, la chiavetta USB, gli aggiornamenti e il ritorno a quello ufficiale.
+600 Installare un firmware personalizzato su una Prusa CORE One
+601 La guida per mettere PrintForge OS nella stampante con una chiavetta USB. E per tornare al firmware Prusa quando volete.
+602 La guida illustrata di PrintForge: riconoscere il sigillo sulla scheda e romperlo con un cacciavite
+603 Prima di cominciare
+604 La prima volta bisogna rompere l’appendice, un piccolo sigillo sulla scheda elettronica. È un’operazione irreversibile e il firmware si installa a proprio rischio. <a>Leggete prima l’articolo di Prusa</a>.
+605 Una Prusa CORE One, One+, One+ Gen2 o CORE One L.
+606 Una chiavetta USB in FAT32.
+607 PrintForge sul computer, oppure il file .bbf scaricato a mano.
+608 Con PrintForge, il modo più semplice
+609 Stampante spenta e scollegata. PrintForge mostra con le immagini dove si trova il sigillo.
+610 Non viene proposto nulla? Premete reset, poi una volta la manopola appena compare il logo.
+611 Senza l’applicazione
+612 Scaricate il file della vostra stampante
+613 Ogni modello ha il suo file. Per cominciare scegliete la versione stabile.
+614 Copiatelo sulla chiavetta USB
+615 Deve essere l’unico file .bbf e non stare in una cartella.
+616 Stampante spenta e scollegata, seguendo l’articolo di Prusa.
+617 Tornare al firmware Prusa
+618 Mettete solo il file Prusa sulla chiavetta USB, premete reset, poi una volta la manopola appena compare il logo, e scegliete FLASH. L’appendice resta rotta.
+619 Bisogna rompere il sigillo a ogni aggiornamento?
+620 No, una sola volta. Poi una nuova versione si installa con la chiavetta USB, o via rete con PrintForge.
+621 Quale file per quale stampante?
+622 Un file per CORE One, One+ e Gen2, uno per CORE One L e uno per ciascuna delle versioni INDX. PrintForge sceglie quello giusto.
+623 La versione non cambia?
+624 Per la stessa versione o una più vecchia, la stampante non propone nulla da sola: premete reset, poi una volta la manopola appena compare il logo.
+625 Temi per lo schermo della Prusa CORE One
+626 Cambiate lo schermo della Prusa CORE One: temi pronti, i vostri colori, la vostra immagine di sfondo, quella di avvio e i vostri suoni. Gratis.
+627 Temi per lo schermo della Prusa CORE One
+628 Con il firmware PrintForge OS lo schermo della stampante cambia colori, immagine e suoni. Scegliete un tema pronto o create il vostro.
+629 Che cosa cambia un tema
+630 L’editor dei temi di PrintForge: anteprima dello schermo e scelta dei colori
+631 I colori e l’immagine di sfondo
+632 Scegliete i colori e aggiungete la vostra immagine. L’anteprima mostra lo schermo a grandezza reale prima dell’invio.
+633 Suoni, luci e avvio
+634 Un tema può cambiare anche i suoni, il colore dei LED e l’immagine mostrata all’avvio del firmware.
+635 Creare il proprio tema in tre passi
+636 Aprite Temi in PrintForge
+637 Partite da un tema pronto o da uno vuoto.
+638 Regolate colori, immagine e suoni
+639 I testi restano bianchi e grigio chiaro. Se un colore li rende illeggibili, il tema viene rifiutato.
+640 Inviatelo alla stampante
+641 Via rete o con una chiavetta USB: Impostazioni, Schermo, Tema, poi importa da USB.
+642 No. Questi temi esistono solo in PrintForge OS.
+643 La prima schermata Prusa cambia?
+644 No. La primissima schermata appartiene al bootloader di Prusa e non cambia mai.
+645 Si può condividere un tema?
+646 Sì. Un tema è un file .od3t: PrintForge può importarlo.
+647 MMU3 su Prusa CORE One: bobine e inceppamenti
+648 Seguire e sbloccare un MMU3 dallo schermo della CORE One: colore e grammi di ogni bobina, staffetta, test di attrito. Firmware libero.
+649 Seguire meglio l’MMU3 su una Prusa CORE One
+650 PrintForge OS aggiunge allo schermo della stampante quello che serve per l’MMU3: le cinque bobine, quanto resta e un aiuto quando si blocca.
+651 Officina: cinque bobine con materiale e peso residuo
+652 Sullo schermo della stampante
+653 Scheda di una bobina: PLA bianco, circa 640 g, con i pulsanti per scaricarla o cambiarla
+654 Una scheda per bobina
+655 Caricare, precaricare, espellere, tagliare, materiale, colore e filamento residuo, nello stesso posto.
+656 Prima della stampa: le bobine del file e quelle dell’MMU
+657 Errore dell’MMU: filamento non arrivato, con due frecce per spostare il selettore
+658 Motori dell’MMU: puleggia, selettore e rullo, comandati uno per uno
+659 I motori, uno per uno
+660 Puleggia, selettore e rullo si comandano a mano per trovare che cosa si inceppa.
+661 Impostazioni dell’MMU: tagliafilamento, staffetta delle bobine, modalità silenziosa
+662 La staffetta delle bobine
+663 Quando una bobina è vuota, un’altra dello stesso materiale e colore prende il suo posto.
+664 Bobina 3: restano 523 g, avviso di fine a 25 g
+665 I grammi rimasti
+666 La stampante conta quello che usa e avvisa prima che la bobina finisca.
+667 Queste schermate vengono dall’ultima beta. La maggior parte di queste funzioni è ancora in prova.
+668 Si può aggiornare l’MMU3?
+669 Sì, dalla porta USB anteriore della stampante, con PrintForge.
+670 Che cos’è il test di attrito?
+671 L’MMU3 spinge e ritira il filamento più volte e dice dove scivola.
+672 <a>Installare il firmware</a> · <a>Temi dello schermo</a> · <a>MMU3</a>

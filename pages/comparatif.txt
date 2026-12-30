@@ -21,3 +21,7 @@
   <ul class="besoins"><li><b>Gardez celui de Prusa</b> si vous voulez l’assistance de Prusa et le moins de risques.</li><li><b>Prenez PrintForge OS</b> si vous voulez vos thèmes, le stylo ou un meilleur suivi du MMU3, et si un projet non officiel ne vous gêne pas.</li></ul>
   <p class="intro">Vous pouvez revenir au firmware de Prusa à tout moment. L’appendice, lui, reste cassé.</p>
   <p class="actes"><a class="bouton" href="{p:firmware}">Voir le firmware</a></p></section>
+<section class="cadre questions bloc"><h2>Questions</h2>
+  <details><summary>Faut-il changer de trancheur ?</summary><p>Non. Vous découpez comme avant avec PrusaSlicer.</p></details>
+  <details><summary>Perd-on les fonctions de Prusa ?</summary><p>PrintForge OS part du firmware de Prusa et ajoute ses écrans. Certaines commandes sont rangées autrement.</p></details>
+  <details><summary>Peut-on essayer sans rien installer ?</summary><p>Oui, l’écran de PrintForge OS se manipule sur ce site. <a href="{m}#ecran">Essayer son écran ici</a></p></details></section>

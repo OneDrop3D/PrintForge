@@ -456,3 +456,93 @@
 580 System settings: export the settings, import settings
 581 Top vents: automatic, with the place of the lever
 582 Printer
+583 Install the firmware
+584 Screen themes
+585 Comparison
+586 What can you draw?
+587 Text, a picture, a shape or the outline of a 3D model. PrintForge turns it into a path.
+588 Several colors?
+589 Yes. You change pens by hand, when the screen asks.
+590 Is pen mode finished?
+591 No, it is still experimental. Stay near the printer while it draws.
+592 Do you need another slicer?
+593 No. You slice as before with PrusaSlicer.
+594 Do you lose Prusa’s features?
+595 PrintForge OS starts from Prusa’s firmware and adds its own screens. Some controls are arranged differently.
+596 Can you try it without installing anything?
+597 Yes, the PrintForge OS screen works right on this site. <a>Try its screen here</a>
+598 Install custom firmware on Prusa CORE One
+599 How to install custom firmware on a Prusa CORE One: the seal to break, the USB drive, updates and going back to the official firmware. Step by step.
+600 Installing custom firmware on a Prusa CORE One
+601 The guide to putting PrintForge OS into your printer with a USB drive. And to going back to Prusa’s firmware whenever you like.
+602 PrintForge’s picture guide: find the seal on the board, then break it with a screwdriver
+603 Before you start
+604 The first time, you have to break the appendix, a small seal on the electronic board. This cannot be undone, and you install the firmware at your own risk. <a>Read Prusa’s article first</a>.
+605 A Prusa CORE One, One+, One+ Gen2 or CORE One L.
+606 A FAT32 USB drive.
+607 PrintForge on your computer, or the .bbf file downloaded by hand.
+608 With PrintForge, the easiest way
+609 Printer off and unplugged. PrintForge shows where the seal is, in pictures.
+610 Nothing offered? Press reset, then press the knob once as soon as the logo appears.
+611 Without the app
+612 Download the file for your printer
+613 Each model has its own file. Take the stable version to start.
+614 Copy it to the USB drive
+615 It must be the only .bbf file, and not inside a folder.
+616 Printer off and unplugged, following Prusa’s article.
+617 Going back to Prusa’s firmware
+618 Put Prusa’s file alone on the USB drive, press reset, then press the knob once as soon as the logo appears, and choose FLASH. The appendix stays broken.
+619 Do you have to break the seal at every update?
+620 No, only once. After that, a new version installs from a USB drive, or over the network with PrintForge.
+621 Which file for which printer?
+622 One file for CORE One, One+ and Gen2, one for CORE One L, and one for each of their INDX versions. PrintForge picks the right one.
+623 The version does not change?
+624 For the same version or an older one, the printer offers nothing by itself: press reset, then press the knob once as soon as the logo appears.
+625 Themes for the Prusa CORE One screen
+626 Change your Prusa CORE One screen: ready-made themes, your colors, your background image, your startup image and your sounds. Free.
+627 Themes for the Prusa CORE One screen
+628 With the PrintForge OS firmware, your printer’s screen changes colors, image and sounds. Take a ready-made theme, or make your own.
+629 What a theme changes
+630 PrintForge’s theme editor: preview of the screen and color choice
+631 Colors and background image
+632 Choose the colors and add your image. The preview shows the screen at real size before sending.
+633 Sounds, lights and startup
+634 A theme can also change the sounds, the LED color and the image shown when the firmware starts.
+635 Make your theme in three steps
+636 Open Themes in PrintForge
+637 Start from a ready-made theme, or from an empty one.
+638 Set the colors, the image and the sounds
+639 Texts stay white and light grey. If a color makes them unreadable, the theme is refused.
+640 Send it to the printer
+641 Over the network, or with a USB drive: Settings, Screen, Theme, then import from the drive.
+642 No. These themes only exist in PrintForge OS.
+643 Does the first Prusa screen change?
+644 No. The very first screen belongs to Prusa’s bootloader and never changes.
+645 Can you share a theme?
+646 Yes. A theme is an .od3t file: PrintForge can import it.
+647 MMU3 on Prusa CORE One: spools and jams
+648 Track and unjam an MMU3 from the CORE One screen: color and grams of each spool, spool backup, rub test. Open-source firmware.
+649 Keeping better track of the MMU3 on a Prusa CORE One
+650 PrintForge OS adds to the printer’s screen what you need for the MMU3: your five spools, what is left on them, and help when it jams.
+651 Workshop: five spools with their material and remaining weight
+652 On the printer’s screen
+653 Spool page: white PLA, about 640 g, with buttons to unload or change it
+654 One page per spool
+655 Load, preload, eject, cut, material, color and remaining filament, in one place.
+656 Before printing: the spools in the file and those in the MMU
+657 MMU error: filament did not arrive, with two arrows to move the selector
+658 MMU motors: pulley, selector and idler, driven one by one
+659 The motors, one by one
+660 Drive the pulley, selector and idler by hand to find what is stuck.
+661 MMU settings: filament cutter, spool backup, stealth mode
+662 Spool backup
+663 When a spool runs out, another of the same material and color takes over.
+664 Spool 3: 523 g left, end warning at 25 g
+665 The grams left
+666 The printer counts what it uses and warns before the spool runs out.
+667 These screens come from the latest beta. Most of these features are still being tested.
+668 Can you update the MMU3?
+669 Yes, through the printer’s front USB port, with PrintForge.
+670 What is the rub test?
+671 The MMU3 pushes and pulls back the filament several times, and says where it slips.
+672 <a>Install the firmware</a> · <a>Screen themes</a> · <a>MMU3</a>

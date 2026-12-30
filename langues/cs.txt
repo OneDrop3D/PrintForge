@@ -456,3 +456,93 @@
 580 Nastavení systému: export a import nastavení
 581 Horní průduchy: automatické, s místem páčky
 582 Tiskárna
+583 Nainstalovat firmware
+584 Motivy obrazovky
+585 Srovnání
+586 Co se dá nakreslit?
+587 Text, obrázek, tvar nebo obrys 3D modelu. PrintForge z toho udělá dráhu kreslení.
+588 Více barev?
+589 Ano. Pero vyměníte ručně, když o to obrazovka požádá.
+590 Je režim pera hotový?
+591 Ne, je stále experimentální. Při kreslení zůstaňte u tiskárny.
+592 Potřebujete jiný slicer?
+593 Ne. Slicujete jako dřív v PrusaSliceru.
+594 Přijdete o funkce od Prusy?
+595 PrintForge OS vychází z firmwaru Prusa a přidává vlastní obrazovky. Některé ovládací prvky jsou uspořádány jinak.
+596 Dá se vyzkoušet bez instalace?
+597 Ano, obrazovka PrintForge OS funguje přímo na tomto webu. <a>Vyzkoušejte si ji zde</a>
+598 Instalace vlastního firmwaru na Prusa CORE One
+599 Jak nainstalovat custom firmware na Prusa CORE One: pečeť k vylomení, USB disk, aktualizace a návrat k oficiálnímu firmwaru. Krok za krokem.
+600 Jak nainstalovat vlastní firmware na Prusa CORE One
+601 Návod, jak dostat PrintForge OS do tiskárny z USB disku. A jak se kdykoli vrátit k firmwaru Prusa.
+602 Obrázkový návod PrintForge: najít pečeť na desce a pak ji vylomit šroubovákem
+603 Než začnete
+604 Poprvé je třeba vylomit appendix, malou pečeť na desce elektroniky. Nelze to vrátit a firmware instalujete na vlastní riziko. <a>Nejprve si přečtěte článek od Prusy</a>.
+605 Prusa CORE One, One+, One+ Gen2 nebo CORE One L.
+606 USB disk ve formátu FAT32.
+607 PrintForge v počítači, nebo ručně stažený soubor .bbf.
+608 S PrintForge, nejjednodušší cesta
+609 Tiskárna vypnutá a odpojená ze zásuvky. PrintForge na obrázcích ukáže, kde pečeť je.
+610 Nic se nenabízí? Stiskněte reset a pak jednou kolečko, jakmile se objeví logo.
+611 Bez aplikace
+612 Stáhněte soubor pro svou tiskárnu
+613 Každý model má svůj soubor. Na začátek vezměte stabilní verzi.
+614 Zkopírujte ho na USB disk
+615 Musí to být jediný soubor .bbf a nesmí být ve složce.
+616 Tiskárna vypnutá a odpojená ze zásuvky, podle článku od Prusy.
+617 Návrat k firmwaru Prusa
+618 Na USB disk dejte jen soubor od Prusy, stiskněte reset, pak jednou kolečko, jakmile se objeví logo, a zvolte FLASH. Appendix zůstane vylomený.
+619 Musí se pečeť vylomit při každé aktualizaci?
+620 Ne, jen jednou. Potom se nová verze instaluje z USB disku nebo po síti přes PrintForge.
+621 Který soubor pro kterou tiskárnu?
+622 Jeden soubor pro CORE One, One+ a Gen2, jeden pro CORE One L a po jednom pro jejich verze INDX. PrintForge vybere ten správný.
+623 Verze se nemění?
+624 U stejné nebo starší verze tiskárna sama nic nenabídne: stiskněte reset a pak jednou kolečko, jakmile se objeví logo.
+625 Motivy obrazovky pro Prusa CORE One
+626 Změňte obrazovku své Prusa CORE One: hotové motivy, vlastní barvy, obrázek na pozadí, úvodní obrázek a zvuky. Zdarma.
+627 Motivy obrazovky pro Prusa CORE One
+628 S firmwarem PrintForge OS mění obrazovka tiskárny barvy, obrázek i zvuky. Vezměte hotový motiv, nebo si vytvořte vlastní.
+629 Co motiv mění
+630 Editor motivů PrintForge: náhled obrazovky a výběr barev
+631 Barvy a obrázek na pozadí
+632 Vyberte barvy a přidejte svůj obrázek. Náhled ukáže obrazovku ve skutečné velikosti ještě před odesláním.
+633 Zvuky, světla a spuštění
+634 Motiv může změnit i zvuky, barvu LED a obrázek zobrazený při spuštění firmwaru.
+635 Vlastní motiv ve třech krocích
+636 Otevřete Motivy v PrintForge
+637 Začněte s hotovým motivem, nebo s prázdným.
+638 Nastavte barvy, obrázek a zvuky
+639 Texty zůstávají bílé a světle šedé. Pokud je barva udělá nečitelnými, motiv je odmítnut.
+640 Pošlete ho do tiskárny
+641 Po síti, nebo na USB disku: Nastavení, Obrazovka, Motiv a pak import z USB.
+642 Ne. Tyto motivy existují jen v PrintForge OS.
+643 Mění se první obrazovka Prusa?
+644 Ne. Úplně první obrazovka patří bootloaderu od Prusy a nikdy se nemění.
+645 Dá se motiv sdílet?
+646 Ano. Motiv je soubor .od3t: PrintForge ho umí importovat.
+647 MMU3 na Prusa CORE One: cívky a zaseknutí
+648 Sledujte a uvolněte MMU3 z obrazovky CORE One: barva a gramy každé cívky, štafeta cívek, test tření. Svobodný firmware.
+649 Lepší přehled o MMU3 na Prusa CORE One
+650 PrintForge OS přidává na obrazovku tiskárny to, co je pro MMU3 potřeba: pět cívek, kolik na nich zbývá a pomoc, když se něco zasekne.
+651 Dílna: pět cívek s materiálem a zbývající hmotností
+652 Na obrazovce tiskárny
+653 Karta cívky: bílé PLA, asi 640 g, s tlačítky pro vysunutí nebo výměnu
+654 Karta pro každou cívku
+655 Zavedení, předzavedení, vysunutí, uříznutí, materiál, barva a zbývající filament na jednom místě.
+656 Před tiskem: cívky ze souboru a cívky v MMU
+657 Chyba MMU: filament nedorazil, se dvěma šipkami pro posun selektoru
+658 Motory MMU: kladka, selektor a přítlačný váleček, ovládané po jednom
+659 Motory po jednom
+660 Kladku, selektor a váleček lze ovládat ručně a zjistit, co se zasekává.
+661 Nastavení MMU: řezačka filamentu, štafeta cívek, tichý režim
+662 Štafeta cívek
+663 Když se cívka vyprázdní, převezme ji jiná se stejným materiálem a barvou.
+664 Cívka 3: zbývá 523 g, upozornění při 25 g
+665 Zbývající gramy
+666 Tiskárna počítá, kolik spotřebuje, a upozorní dřív, než cívka dojde.
+667 Tyto obrazovky pocházejí z nejnovější bety. Většina těchto funkcí se ještě testuje.
+668 Dá se MMU3 aktualizovat?
+669 Ano, přes přední USB port tiskárny pomocí PrintForge.
+670 Co je test tření?
+671 MMU3 několikrát posune filament tam a zpět a řekne, kde prokluzuje.
+672 <a>Nainstalovat firmware</a> · <a>Motivy obrazovky</a> · <a>MMU3</a>

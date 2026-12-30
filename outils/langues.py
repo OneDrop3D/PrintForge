@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Fait les pages par sujet (firmware/, stylo/, essuie-buse/, comparatif/), toutes les traductions, les liens entre elles et sitemap.xml.
+"""Fait les pages par sujet (firmware/, stylo/, essuie-buse/, comparatif/, installer/, themes/, mmu3/), toutes les traductions, les liens entre elles et sitemap.xml.
 
     python3 outils/langues.py [--verifier]
 
@@ -14,6 +14,7 @@ import posixpath
 import re
 import sys
 from pathlib import Path
+from urllib.parse import urljoin
 
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).parent))
@@ -22,7 +23,7 @@ from unites import unites
 SITE = Path(__file__).parent.parent
 BASE = 'https://onedrop3d.github.io/PrintForge/'
 LANGUES = {'fr': ('Français', 'fr_FR'), 'en': ('English', 'en_GB'), 'de': ('Deutsch', 'de_DE'), 'es': ('Español', 'es_ES'), 'it': ('Italiano', 'it_IT'), 'pl': ('Polski', 'pl_PL'), 'cs': ('Čeština', 'cs_CZ')}
-SUJETS = {'firmware': 'firmware', 'stylo': 'pen', 'essuie-buse': 'nozzle-wiper', 'comparatif': 'comparison'}  # adresse en français : la même dans les autres langues
+SUJETS = {'firmware': 'firmware', 'stylo': 'pen', 'essuie-buse': 'nozzle-wiper', 'comparatif': 'comparison', 'installer': 'install', 'themes': 'themes', 'mmu3': 'mmu3'}  # adresse en français : la même dans les autres langues
 ARTICLE = 'help.prusa3d.com/article/'
 APPLE = {'en': '', 'de': 'de-de/', 'es': 'es-es/', 'it': 'it-it/', 'pl': 'pl-pl/', 'cs': 'cs-cz/'}
 ABONNEMENT = {'de': 'de/', 'es': 'es/', 'it': 'it/'}  # les langues que cette page d'Apple propose
@@ -146,7 +147,8 @@ def main():
         sys.exit('Phrases absentes de langues/fr.txt :\n' + '\n'.join(sorted(set(manque))))
     jour = datetime.date.today().isoformat()
     lien = lambda l, a: f'<xhtml:link rel="alternate" hreflang="{l}" href="{a}"/>'
-    plan = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n' + ''.join(f'  <url><loc>{adresse(l, p)}</loc><lastmod>{jour}</lastmod>' + ''.join(lien(x, adresse(x, p)) for x in LANGUES) + lien('x-default', adresse('en', p)) + '</url>\n' for p in sources for l in LANGUES) + '</urlset>\n'
+    images = lambda f: ''.join(f'<image:image><image:loc>{i}</image:loc></image:image>' for i in dict.fromkeys(urljoin(BASE + f, x) for x in re.findall(r'<img [^>]*?\bsrc="([^"]+)"', sorties.get(f + 'index.html', source))))
+    plan = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">\n' + ''.join(f'  <url><loc>{adresse(l, p)}</loc><lastmod>{jour}</lastmod>' + ''.join(lien(x, adresse(x, p)) for x in LANGUES) + lien('x-default', adresse('en', p)) + images(dossier(l, p)) + '</url>\n' for p in sources for l in LANGUES) + '</urlset>\n'
     if not verifier:
         sorties['sitemap.xml'] = plan
     for nom, contenu in sorties.items():

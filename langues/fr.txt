@@ -456,3 +456,93 @@
 580 Réglages du système : exporter les réglages, importer des réglages
 581 Volets du haut : automatiques, avec la place du levier
 582 Imprimante
+583 Installer le firmware
+584 Thèmes de l’écran
+585 Comparatif
+586 Que peut-on dessiner ?
+587 Un texte, une image, une forme ou le contour d’un modèle 3D. PrintForge en fait le tracé.
+588 Plusieurs couleurs ?
+589 Oui. Vous changez de stylo à la main, quand l’écran le demande.
+590 Le mode stylo est-il fini ?
+591 Non, il est encore expérimental. Restez près de l’imprimante pendant le dessin.
+592 Faut-il changer de trancheur ?
+593 Non. Vous découpez comme avant avec PrusaSlicer.
+594 Perd-on les fonctions de Prusa ?
+595 PrintForge OS part du firmware de Prusa et ajoute ses écrans. Certaines commandes sont rangées autrement.
+596 Peut-on essayer sans rien installer ?
+597 Oui, l’écran de PrintForge OS se manipule sur ce site. <a>Essayer son écran ici</a>
+598 Installer un firmware personnalisé sur Prusa CORE One
+599 Comment installer un custom firmware sur Prusa CORE One : le sceau à casser, la clé USB, la mise à jour et le retour au firmware officiel. Pas à pas.
+600 Installer un firmware personnalisé sur une Prusa CORE One
+601 Le guide pour mettre PrintForge OS dans votre imprimante, avec une clé USB. Et pour revenir au firmware de Prusa quand vous voulez.
+602 Le guide en images de PrintForge : reconnaître le sceau de la carte, puis le casser avec un tournevis
+603 Avant de commencer
+604 La première fois, il faut casser l’appendice, un petit sceau de la carte électronique. Ce geste est irréversible, et vous installez le firmware à vos risques. <a>Lisez d’abord l’article de Prusa</a>.
+605 Une Prusa CORE One, One+, One+ Gen2 ou CORE One L.
+606 Une clé USB en FAT32.
+607 PrintForge sur votre ordinateur, ou le fichier .bbf téléchargé à la main.
+608 Avec PrintForge, le plus simple
+609 Imprimante éteinte et débranchée. PrintForge montre où se trouve le sceau, en images.
+610 Rien n’est proposé ? Appuyez sur reset, puis une fois sur la molette dès que le logo apparaît.
+611 Sans l’application
+612 Téléchargez le fichier de votre imprimante
+613 Chaque modèle a son fichier. Prenez la version stable pour commencer.
+614 Copiez-le sur la clé USB
+615 Il doit être le seul fichier .bbf, et pas dans un dossier.
+616 Imprimante éteinte et débranchée, en suivant l’article de Prusa.
+617 Revenir au firmware de Prusa
+618 Mettez le fichier de Prusa seul sur la clé USB, appuyez sur reset, puis une fois sur la molette dès que le logo apparaît, et choisissez FLASH. L’appendice, lui, reste cassé.
+619 Faut-il casser le sceau à chaque mise à jour ?
+620 Non, une seule fois. Ensuite, une nouvelle version s’installe par clé USB, ou par le réseau avec PrintForge.
+621 Quel fichier pour quelle imprimante ?
+622 Un fichier pour les CORE One, One+ et Gen2, un pour la CORE One L, et un pour chacune de leurs versions INDX. PrintForge choisit le bon.
+623 La version ne change pas ?
+624 Pour la même version ou une plus ancienne, l’imprimante ne propose rien toute seule : appuyez sur reset, puis une fois sur la molette dès que le logo apparaît.
+625 Thèmes pour l’écran de la Prusa CORE One
+626 Changez l’écran de votre Prusa CORE One : thèmes tout prêts, vos couleurs, votre image de fond, votre image de démarrage et vos sons. Gratuit.
+627 Des thèmes pour l’écran de la Prusa CORE One
+628 Avec le firmware PrintForge OS, l’écran de votre imprimante change de couleurs, d’image et de sons. Prenez un thème tout prêt, ou faites le vôtre.
+629 Ce qu’un thème change
+630 L’éditeur de thème de PrintForge : aperçu de l’écran et choix des couleurs
+631 Les couleurs et l’image de fond
+632 Choisissez les couleurs et ajoutez votre image. L’aperçu montre l’écran en taille réelle avant l’envoi.
+633 Les sons, les lumières et le démarrage
+634 Un thème peut aussi changer les sons, la couleur des LED et l’image montrée au démarrage du firmware.
+635 Faire son thème en trois étapes
+636 Ouvrez Thèmes dans PrintForge
+637 Partez d’un thème tout prêt, ou d’un thème vide.
+638 Réglez les couleurs, l’image et les sons
+639 Les textes restent blancs et gris clair. Si une couleur les rend illisibles, le thème est refusé.
+640 Envoyez-le à l’imprimante
+641 Par le réseau, ou avec une clé USB : Réglages, Écran, Thème, puis Importer depuis la clé.
+642 Non. Ces thèmes n’existent que dans PrintForge OS.
+643 Le premier écran Prusa change-t-il ?
+644 Non. Le tout premier écran appartient au chargeur de Prusa et ne change jamais.
+645 Peut-on partager un thème ?
+646 Oui. Un thème est un fichier .od3t : PrintForge sait l’importer.
+647 MMU3 sur Prusa CORE One : bobines et blocages
+648 Suivre et débloquer un MMU3 depuis l’écran de la CORE One : couleur et grammes de chaque bobine, relais de bobine, test de frottement. Firmware libre.
+649 Mieux suivre le MMU3 sur une Prusa CORE One
+650 PrintForge OS ajoute à l’écran de l’imprimante ce qu’il faut pour le MMU3 : vos cinq bobines, ce qu’il leur reste, et de l’aide quand il se bloque.
+651 Atelier : cinq bobines avec leur matière et leur poids restant
+652 Sur l’écran de l’imprimante
+653 Fiche d’une bobine : PLA blanc, environ 640 g, avec les boutons pour la décharger ou la changer
+654 Une fiche par bobine
+655 Charger, précharger, éjecter, couper, matière, couleur et filament restant, au même endroit.
+656 Avant l’impression : les bobines du fichier et celles du MMU
+657 Erreur du MMU : filament pas arrivé, avec deux flèches pour déplacer le sélecteur
+658 Moteurs du MMU : poulie, sélecteur et galets, commandés un par un
+659 Les moteurs, un par un
+660 Poulie, sélecteur et galets se commandent à la main pour trouver ce qui coince.
+661 Réglages du MMU : coupe-filament, relais de bobine, mode furtif
+662 Le relais de bobine
+663 Quand une bobine est vide, une autre de même matière et de même couleur prend la suite.
+664 Bobine 3 : 523 g restants, alerte de fin à 25 g
+665 Les grammes qui restent
+666 L’imprimante compte ce qu’elle utilise et prévient avant la fin de la bobine.
+667 Ces écrans viennent de la dernière bêta. La plupart de ces fonctions sont encore en test.
+668 Peut-on mettre à jour le MMU3 ?
+669 Oui, par le port USB avant de l’imprimante, avec PrintForge.
+670 Le test de frottement, c’est quoi ?
+671 Le MMU3 pousse puis ramène le filament plusieurs fois, et dit où il glisse.
+672 <a>Installer le firmware</a> · <a>Thèmes de l’écran</a> · <a>MMU3</a>

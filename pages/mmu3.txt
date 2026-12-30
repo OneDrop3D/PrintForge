@@ -1,0 +1,20 @@
+<title>MMU3 sur Prusa CORE One : bobines et blocages</title>
+<meta name="description" content="Suivre et débloquer un MMU3 depuis l’écran de la CORE One : couleur et grammes de chaque bobine, relais de bobine, test de frottement. Firmware libre.">
+<section class="cadre tete sujet"><div><h1>Mieux suivre le MMU3 sur une Prusa CORE One</h1>
+  <p class="chapeau">PrintForge OS ajoute à l’écran de l’imprimante ce qu’il faut pour le MMU3 : vos cinq bobines, ce qu’il leur reste, et de l’aide quand il se bloque.</p>
+  <p class="actes"><a class="bouton" href="{p:installer}">Installer PrintForge OS</a><a class="bouton clair" href="{p:firmware}">Voir le firmware</a></p></div>
+  <img src="{i}atelier.webp" width="960" height="640" alt="Atelier : cinq bobines avec leur matière et leur poids restant" fetchpriority="high"></section>
+<div class="cadre large"><div class="titre-bloc"><h2>Sur l’écran de l’imprimante</h2></div>
+  <div class="planche relief">
+    <article><img src="{i}fiche-bobine.webp" width="960" height="640" alt="Fiche d’une bobine : PLA blanc, environ 640 g, avec les boutons pour la décharger ou la changer" loading="lazy"><h3>Une fiche par bobine</h3><p>Charger, précharger, éjecter, couper, matière, couleur et filament restant, au même endroit.</p></article>
+    <article><img src="{i}avant-impression-deux-bobines.webp" width="960" height="640" alt="Avant l’impression : les bobines du fichier et celles du MMU" loading="lazy"><h3>Les bobines se choisissent toutes seules</h3><p>Même matière et même couleur que dans le fichier. Vous pouvez encore changer avant de lancer.</p></article>
+    <article><img src="{i}ecran-erreur-selecteur.webp" width="960" height="640" alt="Erreur du MMU : filament pas arrivé, avec deux flèches pour déplacer le sélecteur" loading="lazy"><h3>Un MMU3 bloqué se débloque ici</h3><p>L’écran dit ce qui s’est passé et quoi faire. Deux flèches déplacent le sélecteur.</p></article>
+    <article><img src="{i}mmu-moteurs.webp" width="960" height="640" alt="Moteurs du MMU : poulie, sélecteur et galets, commandés un par un" loading="lazy"><h3>Les moteurs, un par un</h3><p>Poulie, sélecteur et galets se commandent à la main pour trouver ce qui coince.</p></article>
+    <article><img src="{i}mmu-reglages.webp" width="960" height="640" alt="Réglages du MMU : coupe-filament, relais de bobine, mode furtif" loading="lazy"><h3>Le relais de bobine</h3><p>Quand une bobine est vide, une autre de même matière et de même couleur prend la suite.</p></article>
+    <article><img src="{i}utilisation-bobine.webp" width="960" height="640" alt="Bobine 3 : 523 g restants, alerte de fin à 25 g" loading="lazy"><h3>Les grammes qui restent</h3><p>L’imprimante compte ce qu’elle utilise et prévient avant la fin de la bobine.</p></article>
+  </div>
+  <p class="note">Ces écrans viennent de la dernière bêta. La plupart de ces fonctions sont encore en test.</p></div>
+<section class="cadre questions bloc"><h2>Questions</h2>
+  <details><summary>Faut-il un MMU3 ?</summary><p>Non. Sans lui, ses pages ne servent simplement pas. L’INDX n’a pas de MMU3, ni les mesures à la cellule de charge.</p></details>
+  <details><summary>Peut-on mettre à jour le MMU3 ?</summary><p>Oui, par le port USB avant de l’imprimante, avec PrintForge.</p></details>
+  <details><summary>Le test de frottement, c’est quoi ?</summary><p>Le MMU3 pousse puis ramène le filament plusieurs fois, et dit où il glisse.</p></details></section>

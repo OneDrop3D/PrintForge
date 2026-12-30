@@ -1,0 +1,31 @@
+<title>Installer un firmware personnalisé sur Prusa CORE One</title>
+<meta name="description" content="Comment installer un custom firmware sur Prusa CORE One : le sceau à casser, la clé USB, la mise à jour et le retour au firmware officiel. Pas à pas.">
+<section class="cadre tete sujet"><div><h1>Installer un firmware personnalisé sur une Prusa CORE One</h1>
+  <p class="chapeau">Le guide pour mettre PrintForge OS dans votre imprimante, avec une clé USB. Et pour revenir au firmware de Prusa quand vous voulez.</p>
+  <p class="compatible"><b>Compatible :</b> Prusa CORE One, CORE One+, One+ Gen2 et CORE One L (à l’essai), avec ou sans MMU3.</p>
+  <p class="actes"><a class="bouton" href="{m}#fichier">Télécharger le firmware</a><a class="bouton clair" href="{m}#telecharger">Télécharger PrintForge</a></p></div>
+  <img src="{s}pf-firmware-fin.webp" width="1000" height="625" alt="Le guide en images de PrintForge : reconnaître le sceau de la carte, puis le casser avec un tournevis" fetchpriority="high"></section>
+<section class="cadre bloc"><h2>Avant de commencer</h2>
+  <p class="intro">La première fois, il faut casser l’appendice, un petit sceau de la carte électronique. Ce geste est irréversible, et vous installez le firmware à vos risques. <a href="https://help.prusa3d.com/article/flashing-custom-firmware-core-one-l-core-one-mk4-s-mk3-9-s-mk3-5-s_814967">Lisez d’abord l’article de Prusa</a>.</p>
+  <ul class="besoins"><li>Une Prusa CORE One, One+, One+ Gen2 ou CORE One L.</li><li>Une clé USB en FAT32.</li><li>PrintForge sur votre ordinateur, ou le fichier .bbf téléchargé à la main.</li></ul></section>
+<section class="cadre bloc"><h2>Avec PrintForge, le plus simple</h2>
+  <ol class="etapes">
+    <li><div><b>Branchez une clé USB sur l’ordinateur</b><p>Dans PrintForge, ouvrez Firmware et choisissez la version. Il vérifie le fichier, le copie, puis éjecte la clé.</p></div></li>
+    <li><div><b>La première fois, cassez l’appendice</b><p>Imprimante éteinte et débranchée. PrintForge montre où se trouve le sceau, en images.</p></div></li>
+    <li><div><b>Allumez avec la clé, puis choisissez FLASH</b><p>Rien n’est proposé ? Appuyez sur reset, puis une fois sur la molette dès que le logo apparaît.</p></div></li>
+    <li><div><b>Vérifiez la version</b><p>Réglages, puis Info. Restez près de la machine pour les premières impressions.</p></div></li>
+  </ol></section>
+<section class="cadre bloc"><h2>Sans l’application</h2>
+  <ol class="etapes">
+    <li><div><b>Téléchargez le fichier de votre imprimante</b><p>Chaque modèle a son fichier. Prenez la version stable pour commencer.</p></div></li>
+    <li><div><b>Copiez-le sur la clé USB</b><p>Il doit être le seul fichier .bbf, et pas dans un dossier.</p></div></li>
+    <li><div><b>La première fois, cassez l’appendice</b><p>Imprimante éteinte et débranchée, en suivant l’article de Prusa.</p></div></li>
+    <li><div><b>Allumez avec la clé, puis choisissez FLASH</b><p>Rien n’est proposé ? Appuyez sur reset, puis une fois sur la molette dès que le logo apparaît.</p></div></li>
+  </ol></section>
+<section class="cadre bloc"><h2>Revenir au firmware de Prusa</h2>
+  <p class="intro">Mettez le fichier de Prusa seul sur la clé USB, appuyez sur reset, puis une fois sur la molette dès que le logo apparaît, et choisissez FLASH. L’appendice, lui, reste cassé.</p></section>
+<section class="cadre questions bloc"><h2>Questions</h2>
+  <details><summary>Faut-il casser le sceau à chaque mise à jour ?</summary><p>Non, une seule fois. Ensuite, une nouvelle version s’installe par clé USB, ou par le réseau avec PrintForge.</p></details>
+  <details><summary>Et ma garantie ?</summary><p>Prusa écrit que casser le sceau n’annule pas la garantie, mais décline toute responsabilité pour les dommages causés par une imprimante dont le sceau est cassé.</p></details>
+  <details><summary>Quel fichier pour quelle imprimante ?</summary><p>Un fichier pour les CORE One, One+ et Gen2, un pour la CORE One L, et un pour chacune de leurs versions INDX. PrintForge choisit le bon.</p></details>
+  <details><summary>La version ne change pas ?</summary><p>Pour la même version ou une plus ancienne, l’imprimante ne propose rien toute seule : appuyez sur reset, puis une fois sur la molette dès que le logo apparaît.</p></details></section>

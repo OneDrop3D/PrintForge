@@ -16,6 +16,7 @@
     <article><img src="{i}systeme.webp" width="960" height="640" alt="Réglages du système : exporter les réglages, importer des réglages" loading="lazy"><h3>Une imprimante réglée, puis copiée</h3><p>Exportez vos réglages sur une clé USB et importez-les sur une autre CORE One du même modèle. Pratique pour une ferme d’impression, ou quand vous changez de machine (bêta).</p></article>
     <article><img src="{i}volets.webp" width="960" height="640" alt="Volets du haut : automatiques, avec la place du levier" loading="lazy"><h3>Les volets du haut, à votre façon</h3><p>Automatiques, à la main ou coupés, par exemple avec un MMU3. Si votre levier est ailleurs, vous donnez sa place (bêta).</p></article>
   </div>
+  <p class="intro"><a href="{p:installer}">Installer le firmware</a> · <a href="{p:themes}">Thèmes de l’écran</a> · <a href="{p:mmu3}">MMU3</a></p>
   <p class="note">Ces écrans viennent de la dernière bêta. La version stable est plus ancienne et n’a pas encore toutes ces fonctions.</p></div>
 <section class="cadre bloc"><h2>Sur quoi il est basé</h2>
   <ul class="besoins"><li>Le firmware officiel Prusa 9.2.1-alpha, une version d’essai publiée par Prusa.</li><li>Les protections de Prusa sont gardées : emballement thermique, températures limites et surveillance du ventilateur de la buse.</li><li>L’imprimante du projet est une CORE One avec MMU3. La CORE One L n’a pas encore été essayée sur une vraie machine.</li></ul>

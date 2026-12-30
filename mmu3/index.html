@@ -1,0 +1,67 @@
+<!doctype html>
+<!-- Fait par outils/langues.py : ne pas modifier ici. -->
+<html lang="fr" data-racine="../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MMU3 sur Prusa CORE One : bobines et blocages</title>
+<meta name="description" content="Suivre et débloquer un MMU3 depuis l’écran de la CORE One : couleur et grammes de chaque bobine, relais de bobine, test de frottement. Firmware libre.">
+<link rel="canonical" href="https://onedrop3d.github.io/PrintForge/mmu3/">
+<link rel="alternate" hreflang="fr" href="https://onedrop3d.github.io/PrintForge/mmu3/">
+<link rel="alternate" hreflang="en" href="https://onedrop3d.github.io/PrintForge/en/mmu3/">
+<link rel="alternate" hreflang="de" href="https://onedrop3d.github.io/PrintForge/de/mmu3/">
+<link rel="alternate" hreflang="es" href="https://onedrop3d.github.io/PrintForge/es/mmu3/">
+<link rel="alternate" hreflang="it" href="https://onedrop3d.github.io/PrintForge/it/mmu3/">
+<link rel="alternate" hreflang="pl" href="https://onedrop3d.github.io/PrintForge/pl/mmu3/">
+<link rel="alternate" hreflang="cs" href="https://onedrop3d.github.io/PrintForge/cs/mmu3/">
+<link rel="alternate" hreflang="x-default" href="https://onedrop3d.github.io/PrintForge/en/mmu3/">
+<link rel="icon" href="../icone-printforge.png">
+<link rel="apple-touch-icon" href="../icone-printforge.png">
+<link rel="preload" href="../atkinson-next.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../style.css">
+<meta name="theme-color" content="#16171a">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="OneDrop3D">
+<meta property="og:title" content="MMU3 sur Prusa CORE One : bobines et blocages">
+<meta property="og:description" content="Suivre et débloquer un MMU3 depuis l’écran de la CORE One : couleur et grammes de chaque bobine, relais de bobine, test de frottement. Firmware libre.">
+<meta property="og:url" content="https://onedrop3d.github.io/PrintForge/mmu3/">
+<meta property="og:image" content="https://onedrop3d.github.io/PrintForge/partage-printforge.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Une Prusa CORE One dessine au stylo sur une feuille">
+<meta property="og:locale" content="fr_FR">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://onedrop3d.github.io/#onedrop3d","name":"OneDrop3D","url":"https://onedrop3d.github.io/","logo":"https://onedrop3d.github.io/logo.png","sameAs":["https://github.com/OneDrop3D"]},{"@type":"SoftwareApplication","@id":"https://onedrop3d.github.io/PrintForge/#app","name":"PrintForge","alternateName":["OneDrop PrintForge","PrintForge OneDrop3D"],"url":"https://onedrop3d.github.io/PrintForge/","description":"Application gratuite et libre pour personnaliser une Prusa CORE One : thèmes, sons, dessin au stylo, envoi de fichiers et entretien.","applicationCategory":"UtilitiesApplication","operatingSystem":"macOS, Windows, Linux","inLanguage":["fr","en"],"isAccessibleForFree":true,"license":"https://opensource.org/license/mit","image":"https://onedrop3d.github.io/PrintForge/partage-printforge.jpg","offers":{"@type":"Offer","price":"0","priceCurrency":"EUR"},"author":{"@id":"https://onedrop3d.github.io/#onedrop3d"},"sameAs":"https://github.com/OneDrop3D/PrintForge"},{"@type":"SoftwareApplication","@id":"https://onedrop3d.github.io/PrintForge/#os","name":"PrintForge OS","alternateName":["PrintForge OS OneDrop3D","firmware OneDrop3D"],"url":"https://onedrop3d.github.io/PrintForge/firmware/","description":"Firmware libre et non officiel pour Prusa CORE One : écran tactile refait, thèmes, sons, suivi des bobines du MMU3 et calibrations.","applicationCategory":"UtilitiesApplication","operatingSystem":"Prusa CORE One, CORE One+, CORE One+ Gen2, CORE One L","isAccessibleForFree":true,"license":"https://www.gnu.org/licenses/gpl-3.0.html","image":"https://onedrop3d.github.io/PrintForge/partage-printforge.jpg","offers":{"@type":"Offer","price":"0","priceCurrency":"EUR"},"author":{"@id":"https://onedrop3d.github.io/#onedrop3d"},"sameAs":"https://github.com/OneDrop3D/Prusa-Firmware-Buddy"},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"OneDrop3D","item":"https://onedrop3d.github.io/"},{"@type":"ListItem","position":2,"name":"PrintForge","item":"https://onedrop3d.github.io/PrintForge/"},{"@type":"ListItem","position":3,"name":"MMU3 sur Prusa CORE One : bobines et blocages","item":"https://onedrop3d.github.io/PrintForge/mmu3/"}]},{"@type":"WebPage","@id":"https://onedrop3d.github.io/PrintForge/mmu3/","url":"https://onedrop3d.github.io/PrintForge/mmu3/","name":"MMU3 sur Prusa CORE One : bobines et blocages","description":"Suivre et débloquer un MMU3 depuis l’écran de la CORE One : couleur et grammes de chaque bobine, relais de bobine, test de frottement. Firmware libre.","inLanguage":"fr","about":[{"@id":"https://onedrop3d.github.io/PrintForge/#app"},{"@id":"https://onedrop3d.github.io/PrintForge/#os"}]}]}</script>
+</head>
+<body class="imprimante-page forge">
+<a class="saut" href="#contenu">Aller au contenu</a>
+<header class="barre"><div class="cadre">
+    <a class="marque" href="../"><img src="../icone-printforge.png" alt="" width="34" height="34">PrintForge</a>
+    <nav aria-label="Pages"><a class="garde" href="../firmware/">Firmware</a><a href="../stylo/">Stylo</a><a href="../essuie-buse/">Essuie-buse</a><a href="../#code">GitHub</a><a href="../#questions">Questions</a></nav>
+    <details class="langues"><summary><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c5 5.4 5 12.6 0 18M12 3c-5 5.4-5 12.6 0 18"/></svg><span>Français</span></summary><ul aria-label="Langue"><li><a href="./" hreflang="fr" lang="fr">Français</a></li><li><a href="../en/mmu3/" hreflang="en" lang="en">English</a></li><li><a href="../de/mmu3/" hreflang="de" lang="de">Deutsch</a></li><li><a href="../es/mmu3/" hreflang="es" lang="es">Español</a></li><li><a href="../it/mmu3/" hreflang="it" lang="it">Italiano</a></li><li><a href="../pl/mmu3/" hreflang="pl" lang="pl">Polski</a></li><li><a href="../cs/mmu3/" hreflang="cs" lang="cs">Čeština</a></li></ul></details>
+    <a class="bouton" href="../#telecharger">Télécharger</a>
+</div></header>
+<main id="contenu">
+<section class="cadre tete sujet"><div><h1>Mieux suivre le MMU3 sur une Prusa CORE One</h1>
+  <p class="chapeau">PrintForge OS ajoute à l’écran de l’imprimante ce qu’il faut pour le MMU3 : vos cinq bobines, ce qu’il leur reste, et de l’aide quand il se bloque.</p>
+  <p class="actes"><a class="bouton" href="../installer/">Installer PrintForge OS</a><a class="bouton clair" href="../firmware/">Voir le firmware</a></p></div>
+  <img src="../images/imprimante/atelier.webp" width="960" height="640" alt="Atelier : cinq bobines avec leur matière et leur poids restant" fetchpriority="high"></section>
+<div class="cadre large"><div class="titre-bloc"><h2>Sur l’écran de l’imprimante</h2></div>
+  <div class="planche relief">
+    <article><img src="../images/imprimante/fiche-bobine.webp" width="960" height="640" alt="Fiche d’une bobine : PLA blanc, environ 640 g, avec les boutons pour la décharger ou la changer" loading="lazy"><h3>Une fiche par bobine</h3><p>Charger, précharger, éjecter, couper, matière, couleur et filament restant, au même endroit.</p></article>
+    <article><img src="../images/imprimante/avant-impression-deux-bobines.webp" width="960" height="640" alt="Avant l’impression : les bobines du fichier et celles du MMU" loading="lazy"><h3>Les bobines se choisissent toutes seules</h3><p>Même matière et même couleur que dans le fichier. Vous pouvez encore changer avant de lancer.</p></article>
+    <article><img src="../images/imprimante/ecran-erreur-selecteur.webp" width="960" height="640" alt="Erreur du MMU : filament pas arrivé, avec deux flèches pour déplacer le sélecteur" loading="lazy"><h3>Un MMU3 bloqué se débloque ici</h3><p>L’écran dit ce qui s’est passé et quoi faire. Deux flèches déplacent le sélecteur.</p></article>
+    <article><img src="../images/imprimante/mmu-moteurs.webp" width="960" height="640" alt="Moteurs du MMU : poulie, sélecteur et galets, commandés un par un" loading="lazy"><h3>Les moteurs, un par un</h3><p>Poulie, sélecteur et galets se commandent à la main pour trouver ce qui coince.</p></article>
+    <article><img src="../images/imprimante/mmu-reglages.webp" width="960" height="640" alt="Réglages du MMU : coupe-filament, relais de bobine, mode furtif" loading="lazy"><h3>Le relais de bobine</h3><p>Quand une bobine est vide, une autre de même matière et de même couleur prend la suite.</p></article>
+    <article><img src="../images/imprimante/utilisation-bobine.webp" width="960" height="640" alt="Bobine 3 : 523 g restants, alerte de fin à 25 g" loading="lazy"><h3>Les grammes qui restent</h3><p>L’imprimante compte ce qu’elle utilise et prévient avant la fin de la bobine.</p></article>
+  </div>
+  <p class="note">Ces écrans viennent de la dernière bêta. La plupart de ces fonctions sont encore en test.</p></div>
+<section class="cadre questions bloc"><h2>Questions</h2>
+  <details><summary>Faut-il un MMU3 ?</summary><p>Non. Sans lui, ses pages ne servent simplement pas. L’INDX n’a pas de MMU3, ni les mesures à la cellule de charge.</p></details>
+  <details><summary>Peut-on mettre à jour le MMU3 ?</summary><p>Oui, par le port USB avant de l’imprimante, avec PrintForge.</p></details>
+  <details><summary>Le test de frottement, c’est quoi ?</summary><p>Le MMU3 pousse puis ramène le filament plusieurs fois, et dit où il glisse.</p></details></section>
+</main>
+<footer class="pied"><div class="cadre"><p>Projet libre de OneDrop3D, non officiel. Prusa et CORE One sont des marques de Prusa Research. L’imprimante en 3D est dérivée des fichiers CORE One de Prusa Research, sous <a href="../modele/LICENCE.txt">Open Community License (OCL)</a>.</p><a href="../installer/">Installer le firmware</a><a href="../themes/">Thèmes de l’écran</a><a href="./" aria-current="page">MMU3</a><a href="../comparatif/">Comparatif</a><a href="https://github.com/OneDrop3D/PrintForge">Code de PrintForge (MIT)</a><a href="https://github.com/OneDrop3D/Prusa-Firmware-Buddy">Code de PrintForge OS (GPLv3)</a><a href="https://onedrop3d.github.io/">OneDrop3D</a><a href="mailto:onedrop3d@gmail.com">onedrop3d@gmail.com</a></div></footer>
+<script src="../site.js" defer></script>
+</body>
+</html>

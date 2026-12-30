@@ -456,3 +456,93 @@
 580 Systemeinstellungen: Einstellungen exportieren, importieren
 581 Obere Klappen: automatisch, mit dem Platz des Hebels
 582 Drucker
+583 Firmware installieren
+584 Bildschirm-Designs
+585 Vergleich
+586 Was kann man zeichnen?
+587 Einen Text, ein Bild, eine Form oder den Umriss eines 3D-Modells. PrintForge macht daraus eine Zeichenbahn.
+588 Mehrere Farben?
+589 Ja. Sie wechseln den Stift von Hand, wenn der Bildschirm es verlangt.
+590 Ist der Stiftmodus fertig?
+591 Nein, er ist noch experimentell. Bleiben Sie beim Zeichnen in der Nähe des Druckers.
+592 Braucht man einen anderen Slicer?
+593 Nein. Sie slicen wie bisher mit PrusaSlicer.
+594 Gehen Funktionen von Prusa verloren?
+595 PrintForge OS baut auf der Prusa-Firmware auf und ergänzt eigene Bildschirme. Manche Bedienelemente sind anders angeordnet.
+596 Kann man es ohne Installation ausprobieren?
+597 Ja, den Bildschirm von PrintForge OS kann man direkt auf dieser Website bedienen. <a>Den Bildschirm hier testen</a>
+598 Eigene Firmware auf der Prusa CORE One installieren
+599 So installieren Sie eine Custom-Firmware auf der Prusa CORE One: das Siegel brechen, USB-Stick, Updates und zurück zur Prusa-Firmware. Schritt für Schritt.
+600 Eine Custom-Firmware auf der Prusa CORE One installieren
+601 Die Anleitung, um PrintForge OS mit einem USB-Stick auf Ihren Drucker zu bringen. Und um jederzeit zur Prusa-Firmware zurückzukehren.
+602 Die Bildanleitung von PrintForge: das Siegel auf der Platine finden und mit einem Schraubendreher brechen
+603 Bevor Sie beginnen
+604 Beim ersten Mal muss die Appendix gebrochen werden, ein kleines Siegel auf der Elektronikplatine. Das lässt sich nicht rückgängig machen, und die Installation erfolgt auf eigene Gefahr. <a>Lesen Sie zuerst den Artikel von Prusa</a>.
+605 Eine Prusa CORE One, One+, One+ Gen2 oder CORE One L.
+606 Ein USB-Stick in FAT32.
+607 PrintForge auf Ihrem Computer oder die von Hand heruntergeladene .bbf-Datei.
+608 Mit PrintForge, am einfachsten
+609 Drucker ausgeschaltet und ausgesteckt. PrintForge zeigt in Bildern, wo das Siegel sitzt.
+610 Wird nichts angeboten? Drücken Sie Reset und dann einmal auf den Drehknopf, sobald das Logo erscheint.
+611 Ohne die App
+612 Laden Sie die Datei für Ihren Drucker herunter
+613 Jedes Modell hat seine eigene Datei. Nehmen Sie zum Anfang die stabile Version.
+614 Kopieren Sie sie auf den USB-Stick
+615 Sie muss die einzige .bbf-Datei sein und darf nicht in einem Ordner liegen.
+616 Drucker ausgeschaltet und ausgesteckt, nach dem Artikel von Prusa.
+617 Zurück zur Prusa-Firmware
+618 Legen Sie nur die Prusa-Datei auf den USB-Stick, drücken Sie Reset und dann einmal auf den Drehknopf, sobald das Logo erscheint, und wählen Sie FLASH. Die Appendix bleibt gebrochen.
+619 Muss man das Siegel bei jedem Update brechen?
+620 Nein, nur einmal. Danach wird eine neue Version per USB-Stick oder mit PrintForge über das Netzwerk installiert.
+621 Welche Datei für welchen Drucker?
+622 Eine Datei für CORE One, One+ und Gen2, eine für CORE One L und je eine für deren INDX-Versionen. PrintForge wählt die richtige.
+623 Die Version ändert sich nicht?
+624 Bei derselben oder einer älteren Version bietet der Drucker von selbst nichts an: Drücken Sie Reset und dann einmal auf den Drehknopf, sobald das Logo erscheint.
+625 Designs für den Bildschirm der Prusa CORE One
+626 Ändern Sie den Bildschirm Ihrer Prusa CORE One: fertige Designs, Ihre Farben, Ihr Hintergrundbild, Ihr Startbild und Ihre Töne. Kostenlos.
+627 Designs für den Bildschirm der Prusa CORE One
+628 Mit der Firmware PrintForge OS ändert der Bildschirm Ihres Druckers Farben, Bild und Töne. Nehmen Sie ein fertiges Design oder gestalten Sie Ihr eigenes.
+629 Was ein Design verändert
+630 Der Design-Editor von PrintForge: Vorschau des Bildschirms und Farbauswahl
+631 Farben und Hintergrundbild
+632 Wählen Sie die Farben und fügen Sie Ihr Bild hinzu. Die Vorschau zeigt den Bildschirm vor dem Senden in Originalgröße.
+633 Töne, Licht und Start
+634 Ein Design kann auch die Töne, die LED-Farbe und das beim Start der Firmware gezeigte Bild ändern.
+635 Ihr Design in drei Schritten
+636 Öffnen Sie in PrintForge die Designs
+637 Beginnen Sie mit einem fertigen oder einem leeren Design.
+638 Stellen Sie Farben, Bild und Töne ein
+639 Die Texte bleiben weiß und hellgrau. Macht eine Farbe sie unlesbar, wird das Design abgelehnt.
+640 Senden Sie es an den Drucker
+641 Über das Netzwerk oder mit einem USB-Stick: Einstellungen, Bildschirm, Design, dann vom Stick importieren.
+642 Nein. Diese Designs gibt es nur in PrintForge OS.
+643 Ändert sich der erste Prusa-Bildschirm?
+644 Nein. Der allererste Bildschirm gehört zum Bootloader von Prusa und ändert sich nie.
+645 Kann man ein Design teilen?
+646 Ja. Ein Design ist eine .od3t-Datei: PrintForge kann sie importieren.
+647 MMU3 an der Prusa CORE One: Spulen und Blockaden
+648 Das MMU3 am Bildschirm der CORE One überwachen und entstören: Farbe und Gramm jeder Spule, Spulenwechsel, Reibungstest. Freie Firmware.
+649 Das MMU3 an der Prusa CORE One besser im Blick
+650 PrintForge OS bringt auf den Druckerbildschirm, was man für das MMU3 braucht: Ihre fünf Spulen, was darauf übrig ist, und Hilfe, wenn es klemmt.
+651 Werkstatt: fünf Spulen mit Material und Restgewicht
+652 Auf dem Bildschirm des Druckers
+653 Spulenseite: weißes PLA, etwa 640 g, mit Tasten zum Entladen oder Wechseln
+654 Eine Seite pro Spule
+655 Laden, Vorladen, Auswerfen, Schneiden, Material, Farbe und Restfilament an einem Ort.
+656 Vor dem Drucken: die Spulen der Datei und die im MMU
+657 MMU-Fehler: Filament nicht angekommen, mit zwei Pfeilen zum Bewegen des Selektors
+658 MMU-Motoren: Pulley, Selektor und Idler, einzeln angesteuert
+659 Die Motoren, einzeln
+660 Pulley, Selektor und Idler von Hand ansteuern, um zu finden, was klemmt.
+661 MMU-Einstellungen: Filamentschneider, Spulenwechsel, Stealth-Modus
+662 Der automatische Spulenwechsel
+663 Ist eine Spule leer, übernimmt eine andere mit gleichem Material und gleicher Farbe.
+664 Spule 3: 523 g übrig, Warnung bei 25 g
+665 Die verbleibenden Gramm
+666 Der Drucker zählt, was er verbraucht, und warnt, bevor die Spule leer ist.
+667 Diese Bildschirme stammen aus der neuesten Beta. Die meisten dieser Funktionen werden noch getestet.
+668 Kann man das MMU3 aktualisieren?
+669 Ja, über den vorderen USB-Anschluss des Druckers, mit PrintForge.
+670 Was ist der Reibungstest?
+671 Das MMU3 schiebt das Filament mehrmals vor und zurück und sagt, wo es durchrutscht.
+672 <a>Firmware installieren</a> · <a>Bildschirm-Designs</a> · <a>MMU3</a>

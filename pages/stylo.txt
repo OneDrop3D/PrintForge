@@ -16,5 +16,8 @@
 <section class="cadre questions bloc"><h2>Questions</h2>
   <details><summary>Quels stylos marchent ?</summary><p>Ceux de 3,1 à 20 mm de diamètre : feutre, feutre fin ou stylo à bille.</p></details>
   <details><summary>Peut-on encore imprimer en 3D ?</summary><p>Oui. Retirez le porte-stylo avant : l’imprimante vous demande de le confirmer.</p></details>
+  <details><summary>Que peut-on dessiner ?</summary><p>Un texte, une image, une forme ou le contour d’un modèle 3D. PrintForge en fait le tracé.</p></details>
+  <details><summary>Plusieurs couleurs ?</summary><p>Oui. Vous changez de stylo à la main, quand l’écran le demande.</p></details>
+  <details><summary>Le mode stylo est-il fini ?</summary><p>Non, il est encore expérimental. Restez près de l’imprimante pendant le dessin.</p></details>
   <details><summary>Et avec le firmware de Prusa ?</summary><p>Non. Le mode stylo n’existe que dans PrintForge OS.</p></details>
   <details><summary>Et sur la CORE One L ?</summary><p>Non, pas pour le moment : le porte-stylo et la base sont faits pour la CORE One.</p></details></section>

@@ -456,3 +456,93 @@
 580 Ustawienia systemu: eksport i import ustawień
 581 Górne kratki: automatyczne, z miejscem dźwigni
 582 Drukarka
+583 Zainstaluj firmware
+584 Motywy ekranu
+585 Porównanie
+586 Co można narysować?
+587 Tekst, obraz, kształt lub obrys modelu 3D. PrintForge zamienia to w ścieżkę rysowania.
+588 Kilka kolorów?
+589 Tak. Pisak zmienia się ręcznie, gdy ekran o to poprosi.
+590 Czy tryb pisaka jest gotowy?
+591 Nie, jest jeszcze eksperymentalny. Podczas rysowania zostań przy drukarce.
+592 Czy potrzeba innego slicera?
+593 Nie. Tniesz jak dawniej w PrusaSlicer.
+594 Czy traci się funkcje Prusy?
+595 PrintForge OS wychodzi od firmware Prusy i dodaje własne ekrany. Niektóre elementy są ułożone inaczej.
+596 Czy można wypróbować bez instalowania?
+597 Tak, ekran PrintForge OS działa na tej stronie. <a>Wypróbuj jego ekran tutaj</a>
+598 Instalacja własnego firmware na Prusa CORE One
+599 Jak zainstalować custom firmware na Prusa CORE One: plomba do złamania, pendrive, aktualizacje i powrót do oficjalnego firmware. Krok po kroku.
+600 Jak zainstalować własny firmware na Prusa CORE One
+601 Poradnik, jak wgrać PrintForge OS do drukarki z pendrive’a. I jak wrócić do firmware Prusy, kiedy chcesz.
+602 Obrazkowy poradnik PrintForge: rozpoznać plombę na płytce, a potem złamać ją śrubokrętem
+603 Zanim zaczniesz
+604 Za pierwszym razem trzeba złamać appendix, małą plombę na płytce elektroniki. Tego nie da się cofnąć, a firmware instalujesz na własne ryzyko. <a>Najpierw przeczytaj artykuł Prusy</a>.
+605 Prusa CORE One, One+, One+ Gen2 lub CORE One L.
+606 Pendrive w formacie FAT32.
+607 PrintForge na komputerze albo ręcznie pobrany plik .bbf.
+608 Z PrintForge, najprościej
+609 Drukarka wyłączona i odłączona od prądu. PrintForge pokazuje na obrazkach, gdzie jest plomba.
+610 Nic się nie pojawia? Naciśnij reset, a potem raz pokrętło, gdy tylko pojawi się logo.
+611 Bez aplikacji
+612 Pobierz plik dla swojej drukarki
+613 Każdy model ma swój plik. Na początek weź wersję stabilną.
+614 Skopiuj go na pendrive
+615 Musi to być jedyny plik .bbf i nie może leżeć w folderze.
+616 Drukarka wyłączona i odłączona od prądu, zgodnie z artykułem Prusy.
+617 Powrót do firmware Prusy
+618 Umieść na pendrivie sam plik Prusy, naciśnij reset, potem raz pokrętło, gdy tylko pojawi się logo, i wybierz FLASH. Appendix pozostaje złamany.
+619 Czy trzeba łamać plombę przy każdej aktualizacji?
+620 Nie, tylko raz. Potem nową wersję instaluje się z pendrive’a albo przez sieć za pomocą PrintForge.
+621 Który plik dla której drukarki?
+622 Jeden plik dla CORE One, One+ i Gen2, jeden dla CORE One L i po jednym dla ich wersji INDX. PrintForge wybiera właściwy.
+623 Wersja się nie zmienia?
+624 Przy tej samej lub starszej wersji drukarka sama nic nie proponuje: naciśnij reset, a potem raz pokrętło, gdy tylko pojawi się logo.
+625 Motywy ekranu dla Prusa CORE One
+626 Zmień ekran swojej Prusa CORE One: gotowe motywy, własne kolory, obraz tła, obraz startowy i dźwięki. Za darmo.
+627 Motywy ekranu dla Prusa CORE One
+628 Z firmware PrintForge OS ekran drukarki zmienia kolory, obraz i dźwięki. Weź gotowy motyw albo zrób własny.
+629 Co zmienia motyw
+630 Edytor motywów PrintForge: podgląd ekranu i wybór kolorów
+631 Kolory i obraz tła
+632 Wybierz kolory i dodaj swój obraz. Podgląd pokazuje ekran w rzeczywistym rozmiarze przed wysłaniem.
+633 Dźwięki, światła i start
+634 Motyw może też zmienić dźwięki, kolor LED i obraz wyświetlany przy starcie firmware.
+635 Własny motyw w trzech krokach
+636 Otwórz Motywy w PrintForge
+637 Zacznij od gotowego motywu albo od pustego.
+638 Ustaw kolory, obraz i dźwięki
+639 Teksty pozostają białe i jasnoszare. Jeśli kolor czyni je nieczytelnymi, motyw zostaje odrzucony.
+640 Wyślij go do drukarki
+641 Przez sieć albo pendrivem: Ustawienia, Ekran, Motyw, a potem import z USB.
+642 Nie. Te motywy istnieją tylko w PrintForge OS.
+643 Czy zmienia się pierwszy ekran Prusy?
+644 Nie. Pierwszy ekran należy do bootloadera Prusy i nigdy się nie zmienia.
+645 Czy można udostępnić motyw?
+646 Tak. Motyw to plik .od3t: PrintForge potrafi go zaimportować.
+647 MMU3 na Prusa CORE One: szpule i zacięcia
+648 Kontroluj i odblokuj MMU3 z ekranu CORE One: kolor i gramy każdej szpuli, sztafeta szpul, test tarcia. Otwarty firmware.
+649 Lepsza kontrola nad MMU3 na Prusa CORE One
+650 PrintForge OS dodaje na ekranie drukarki to, czego potrzeba do MMU3: pięć szpul, ile na nich zostało i pomoc, gdy coś się zatnie.
+651 Warsztat: pięć szpul z materiałem i pozostałą wagą
+652 Na ekranie drukarki
+653 Karta szpuli: biały PLA, około 640 g, z przyciskami do wyładowania lub zmiany
+654 Karta dla każdej szpuli
+655 Ładowanie, wstępne ładowanie, wysuwanie, cięcie, materiał, kolor i pozostały filament w jednym miejscu.
+656 Przed drukiem: szpule z pliku i te w MMU
+657 Błąd MMU: filament nie dotarł, z dwiema strzałkami do przesuwania selektora
+658 Silniki MMU: koło napędowe, selektor i rolka, sterowane pojedynczo
+659 Silniki po kolei
+660 Kołem napędowym, selektorem i rolką steruje się ręcznie, żeby znaleźć, co się zacina.
+661 Ustawienia MMU: obcinak filamentu, sztafeta szpul, tryb cichy
+662 Sztafeta szpul
+663 Gdy jedna szpula się skończy, przejmuje ją inna z tym samym materiałem i kolorem.
+664 Szpula 3: zostało 523 g, ostrzeżenie przy 25 g
+665 Pozostałe gramy
+666 Drukarka liczy, ile zużywa, i ostrzega, zanim szpula się skończy.
+667 Te ekrany pochodzą z najnowszej wersji beta. Większość tych funkcji jest jeszcze testowana.
+668 Czy można zaktualizować MMU3?
+669 Tak, przez przedni port USB drukarki, za pomocą PrintForge.
+670 Na czym polega test tarcia?
+671 MMU3 kilka razy wsuwa i cofa filament i mówi, gdzie się ślizga.
+672 <a>Zainstaluj firmware</a> · <a>Motywy ekranu</a> · <a>MMU3</a>
