@@ -27,7 +27,7 @@ ARTICLE = 'help.prusa3d.com/article/'
 APPLE = {'en': '', 'de': 'de-de/', 'es': 'es-es/', 'it': 'it-it/', 'pl': 'pl-pl/', 'cs': 'cs-cz/'}
 ABONNEMENT = {'de': 'de/', 'es': 'es/', 'it': 'it/'}  # les langues que cette page d'Apple propose
 VERSION = r'(?:<span data-version>)?\d+\.\d+\.\d+(?:\.\d+)?(?:</span>)?'
-IDENTIQUES = {'PrintForge', 'PrintForge OS', 'Mac', 'Windows', 'Linux, AppImage', 'CORE One, One+, Gen2', 'CORE One L', 'CORE One INDX', 'CORE One L INDX', 'OneDrop3D', 'onedrop3d@gmail.com', *(n for n, _ in LANGUES.values())}
+IDENTIQUES = {'GitHub', 'PrintForge', 'PrintForge OS', 'Mac', 'Windows', 'Linux, AppImage', 'CORE One, One+, Gen2', 'CORE One L', 'CORE One INDX', 'CORE One L INDX', 'OneDrop3D', 'onedrop3d@gmail.com', *(n for n, _ in LANGUES.values())}
 
 
 def lire(langue):

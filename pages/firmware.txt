@@ -24,6 +24,8 @@
     <tr><th scope="row">S’installe sans rien casser</th><td>Oui</td><td>Non, il faut casser l’appendice</td></tr></tbody></table></section>
 <section class="cadre bloc"><h2>Il va avec l’application PrintForge</h2>
   <p class="intro">PrintForge, sur votre ordinateur, prépare la clé USB pour installer le firmware. Ensuite, elle crée vos thèmes, prépare vos pages au stylo et envoie vos fichiers. <a href="{m}#telecharger">Télécharger PrintForge</a></p></section>
+<section class="cadre bloc"><h2>Son code est sur GitHub</h2>
+  <p class="intro">Vous pouvez y lire tout le code du firmware et télécharger chaque version, stable ou bêta. <a href="https://github.com/OneDrop3D/Prusa-Firmware-Buddy">Voir PrintForge OS sur GitHub</a></p></section>
 <section class="cadre questions bloc"><h2>Questions</h2>
   <details><summary>Peut-on installer un firmware non officiel sur une CORE One ?</summary><p>Oui. La première fois, il faut casser l’appendice, un petit sceau de la carte électronique. Ce geste est irréversible, et vous l’installez à vos risques. <a href="https://help.prusa3d.com/article/flashing-custom-firmware-core-one-l-core-one-mk4-s-mk3-9-s-mk3-5-s_814967">Lisez d’abord l’article de Prusa</a>.</p></details>
   <details><summary>Et ma garantie ?</summary><p>Prusa écrit que casser le sceau n’annule pas la garantie, mais décline toute responsabilité pour les dommages causés par une imprimante dont le sceau est cassé.</p></details>

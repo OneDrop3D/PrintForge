@@ -325,6 +325,7 @@ details p{padding-bottom:18px;color:var(--doux)}
 .sujet{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center}
 .sujet h1{font-size:clamp(2.1rem,3.9vw,3.5rem)}
 .sujet>img{width:100%;height:auto;border-radius:12px}
+.forge .planche.code{margin-bottom:0}.code h3{margin-top:0}.code+.note{margin-top:0;padding-block:20px clamp(28px,4vw,56px)}
 .actes{display:flex;flex-wrap:wrap;gap:12px;margin-top:28px}
 .bloc{padding-block:clamp(28px,4vw,56px)}
 .bloc h2{margin-bottom:18px}

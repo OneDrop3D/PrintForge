@@ -388,3 +388,15 @@
 512 One+ Gen2 má kartáček od Prusy, před podložkou. PrintForge OS ho umí používat.
 513 Je potřeba aplikace PrintForge?
 514 Ne, vše se nastavuje na obrazovce tiskárny. Aplikace slouží k instalaci firmwaru a odesílání souborů.
+515 Vše otevřené, na GitHubu
+516 GitHub je web, kde se ukládá kód svobodného softwaru. Náš je veřejný: každý ho může číst, kontrolovat a vylepšovat.
+517 Kód aplikace, pod licencí MIT.
+518 Zobrazit PrintForge na GitHubu
+519 Kód firmwaru, pod licencí GPLv3, se všemi verzemi, stabilními i beta.
+520 Zobrazit PrintForge OS na GitHubu
+521 Nápad, nebo problém?
+522 Napište to na GitHubu, s bezplatným účtem. Vaše zpráva je veřejná.
+523 Napsat na GitHubu
+524 Líbí se vám projekt? Dejte mu hvězdičku na GitHubu: pomůže to ostatním ho najít.
+525 Jeho kód je na GitHubu
+526 Můžete si tam přečíst celý kód firmwaru a stáhnout každou verzi, stabilní i beta. <a>Zobrazit PrintForge OS na GitHubu</a>

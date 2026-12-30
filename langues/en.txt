@@ -388,3 +388,15 @@
 512 The One+ Gen2 has the Prusa brush, in front of the bed. PrintForge OS can use it.
 513 Do you need the PrintForge app?
 514 No, everything is set on the printer’s screen. The app installs the firmware and sends your files.
+515 All open, on GitHub
+516 GitHub is the website where open-source code is kept. Ours is public: anyone can read it, check it and improve it.
+517 The app’s code, under the MIT license.
+518 See PrintForge on GitHub
+519 The firmware’s code, under the GPLv3 license, with all its versions, stable and beta.
+520 See PrintForge OS on GitHub
+521 An idea, a problem?
+522 Write it on GitHub, with a free account. Your message is public.
+523 Write on GitHub
+524 Do you like the project? Give it a star on GitHub: it helps others find it.
+525 Its code is on GitHub
+526 You can read all the firmware’s code there and download every version, stable or beta. <a>See PrintForge OS on GitHub</a>

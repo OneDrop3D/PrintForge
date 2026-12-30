@@ -388,3 +388,15 @@
 512 One+ Gen2 ma szczotkę Prusa, przed stołem. PrintForge OS potrafi jej używać.
 513 Czy potrzebna jest aplikacja PrintForge?
 514 Nie, wszystko ustawia się na ekranie drukarki. Aplikacja służy do instalacji firmware i wysyłania plików.
+515 Wszystko otwarte, na GitHubie
+516 GitHub to strona, na której przechowuje się kod wolnego oprogramowania. Nasz jest publiczny: każdy może go czytać, sprawdzać i ulepszać.
+517 Kod aplikacji, na licencji MIT.
+518 Zobacz PrintForge na GitHubie
+519 Kod firmware, na licencji GPLv3, ze wszystkimi wersjami, stabilnymi i beta.
+520 Zobacz PrintForge OS na GitHubie
+521 Pomysł albo problem?
+522 Napisz o tym na GitHubie, z darmowym kontem. Twoja wiadomość jest publiczna.
+523 Napisz na GitHubie
+524 Podoba Ci się projekt? Daj mu gwiazdkę na GitHubie: pomoże to innym go znaleźć.
+525 Jego kod jest na GitHubie
+526 Możesz tam przeczytać cały kod firmware i pobrać każdą wersję, stabilną lub beta. <a>Zobacz PrintForge OS na GitHubie</a>
