@@ -9,7 +9,7 @@ Deux logiciels gratuits et libres, faits pour aller ensemble :
 | **PrintForge** (ce dépôt) | Sur l'ordinateur : Mac, Windows, Linux | Suit l'imprimante, envoie les fichiers, crée les thèmes, prépare les pages au stylo, installe le firmware |
 | **PrintForge OS** ([son code](https://github.com/OneDrop3D/Prusa-Firmware-Buddy)) | Dans l'imprimante, à la place du firmware de Prusa | Refait l'écran tactile, suit les bobines du MMU3, nettoie la buse (bêta) et guide le stylo |
 
-**[Télécharger PrintForge](https://onedrop3d.github.io/PrintForge/#telecharger)** · [Le firmware personnalisé](https://onedrop3d.github.io/PrintForge/firmware/) · [Écrire et dessiner au stylo](https://onedrop3d.github.io/PrintForge/stylo/) · [L'essuie-buse](https://onedrop3d.github.io/PrintForge/essuie-buse/)
+**[Télécharger PrintForge](https://onedrop3d.github.io/PrintForge/#telecharger)** · [Le firmware personnalisé](https://onedrop3d.github.io/PrintForge/firmware/) · [Écrire et dessiner au stylo](https://onedrop3d.github.io/PrintForge/stylo/) · [L'essuie-buse](https://onedrop3d.github.io/PrintForge/essuie-buse/) · [Installer le firmware](https://onedrop3d.github.io/PrintForge/installer/) · [Thèmes de l'écran](https://onedrop3d.github.io/PrintForge/themes/) · [MMU3](https://onedrop3d.github.io/PrintForge/mmu3/)
 
 **Compatible :** Prusa CORE One, CORE One+, One+ Gen2 et CORE One L (à l'essai), avec ou sans MMU3.
 
@@ -17,7 +17,7 @@ Deux logiciels gratuits et libres, faits pour aller ensemble :
 
 PrintForge OS s'appelait « firmware OneDrop3D » : c'est le même. Projet non officiel, sans lien avec Prusa Research.
 
-**In English:** PrintForge is a free app for Mac, Windows and Linux, and PrintForge OS is custom, unofficial firmware for the Prusa CORE One, CORE One+ and CORE One L (in testing), based on Prusa 9.2.1-alpha. Together: screen themes, pen writing and drawing, a custom nozzle wiper (beta) and MMU3 spools. [Website in English](https://onedrop3d.github.io/PrintForge/en/) · [PrintForge OS vs official Prusa firmware](https://onedrop3d.github.io/PrintForge/en/comparison/).
+**In English:** PrintForge is a free app for Mac, Windows and Linux, and PrintForge OS is custom, unofficial firmware for the Prusa CORE One, CORE One+ and CORE One L (in testing), based on Prusa 9.2.1-alpha. Together: screen themes, pen writing and drawing, a custom nozzle wiper (beta) and MMU3 spools. [Website in English](https://onedrop3d.github.io/PrintForge/en/) · [PrintForge OS vs official Prusa firmware](https://onedrop3d.github.io/PrintForge/en/comparison/) · [How to install it](https://onedrop3d.github.io/PrintForge/en/install/) · [Screen themes](https://onedrop3d.github.io/PrintForge/en/themes/) · [MMU3](https://onedrop3d.github.io/PrintForge/en/mmu3/).
 
 ## En détail
 - **Accueil** : votre imprimante en 3D (on la tourne en glissant), son état, ce qui s'imprime, le prochain entretien et les guides.
