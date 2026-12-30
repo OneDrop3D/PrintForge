@@ -85,7 +85,7 @@ html:lang(fr) .langues a[lang=fr],html:lang(en) .langues a[lang=en],html:lang(de
 .v3d .matin .tete,.forge-tete .tete{position:relative;z-index:2;grid-template-columns:minmax(0,34%);gap:32px;width:100%;padding-block:40px;pointer-events:none}
 .matin .tete>*{pointer-events:auto}
 .barre .cadre,.v3d .matin .tete,.forge-tete .tete{max-width:1720px}
-.v3d .matin h1,.forge-tete h1{font-size:clamp(2.4rem,4.3vw,4.3rem)}
+.v3d .matin h1,.forge-tete h1{font-size:clamp(2.2rem,3.3vw,3.7rem)}
 .reperes button{--teinte:var(--accent)}
 .reperes button[data-pose]{position:absolute;left:var(--x);top:var(--y);width:var(--w);height:var(--h);z-index:2;border:0;padding:0;background:none;color:transparent;border-radius:10px}
 .legende3d{position:absolute;z-index:2;left:calc(41% + 140px);bottom:22px;margin:0;max-width:17em;color:#2c3a38;font-size:1.05rem}
@@ -326,6 +326,9 @@ details p{padding-bottom:18px;color:var(--doux)}
 .sujet h1{font-size:clamp(2.1rem,3.9vw,3.5rem)}
 .sujet>img{width:100%;height:auto;border-radius:12px}
 .forge .planche.code{margin-bottom:0}.code h3{margin-top:0}.code+.note{margin-top:0;padding-block:20px clamp(28px,4vw,56px)}
+.compatible{color:var(--encre);margin-top:18px;max-width:36em}
+.bloc .compatible{margin-bottom:26px}
+.forge-tete .compatible{color:#fff}
 .actes{display:flex;flex-wrap:wrap;gap:12px;margin-top:28px}
 .bloc{padding-block:clamp(28px,4vw,56px)}
 .bloc h2{margin-bottom:18px}
@@ -444,7 +447,7 @@ h3.grand{font-size:clamp(1.35rem,2vw,1.7rem)}
 .texte a{overflow-wrap:anywhere}
 
 @media (max-width:1240px){.legende3d{max-width:12.5em}}
-@media (min-width:1000px) and (max-height:740px){.forge-tete .legende3d{display:none}}
+@media (min-width:1000px) and (max-height:1000px){.forge-tete .legende3d{display:none}}
 @media (max-width:1080px){
   .page .tenue{position:relative;top:0}
   .page{grid-template-columns:1fr}

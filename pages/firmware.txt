@@ -1,7 +1,8 @@
 <title>Firmware personnalisé pour Prusa CORE One : PrintForge OS</title>
-<meta name="description" content="Un firmware libre et gratuit pour Prusa CORE One : écran tactile refait, thèmes, bobines du MMU3, essuie-buse et stylo. Basé sur celui de Prusa, non officiel.">
+<meta name="description" content="Un custom firmware pour Prusa CORE One, alternatif au firmware officiel : écran tactile refait, thèmes, MMU3, essuie-buse et stylo. Libre et gratuit.">
 <section class="cadre tete sujet"><div><h1>Un firmware personnalisé pour Prusa CORE One</h1>
-  <p class="chapeau">PrintForge OS prend la place du firmware d’origine. Il part de celui de Prusa, garde ses protections, et refait l’écran tactile. Il est libre, gratuit et non officiel.</p>
+  <p class="chapeau">PrintForge OS prend la place du firmware d’origine. Il part de celui de Prusa, garde ses protections, et refait l’écran tactile. C’est ce qu’on appelle un custom firmware, ou firmware alternatif. Il est libre, gratuit et non officiel.</p>
+  <p class="compatible"><b>Compatible :</b> Prusa CORE One, CORE One+, One+ Gen2 et CORE One L (à l’essai), avec ou sans MMU3.</p>
   <p class="actes"><a class="bouton" href="{m}#firmware">Télécharger le firmware</a><a class="bouton clair" href="{m}#ecran">Essayer son écran ici</a></p></div>
   <img src="{i}accueil-image.webp" width="960" height="640" alt="L’accueil de PrintForge OS sur une CORE One : bobines, dernier fichier et températures" fetchpriority="high"></section>
 <div class="cadre large"><div class="titre-bloc"><h2>Ce qu’il ajoute à votre CORE One</h2></div>
@@ -14,14 +15,9 @@
     <article><img src="{i}ecran-erreur-selecteur.webp" width="960" height="640" alt="Erreur du MMU : filament pas arrivé, avec deux flèches pour déplacer le sélecteur" loading="lazy"><h3>Un MMU3 bloqué se débloque ici</h3><p>L’écran dit ce qui s’est passé et quoi faire. Deux flèches déplacent le sélecteur.</p></article>
   </div>
   <p class="note">Ces écrans viennent de la dernière bêta. La version stable est plus ancienne et n’a pas encore toutes ces fonctions.</p></div>
-<section class="cadre bloc"><h2>Firmware de Prusa ou PrintForge OS ?</h2>
-  <table class="accord"><thead><tr><th scope="col">Fonction</th><th scope="col">Firmware Prusa</th><th scope="col">PrintForge OS</th></tr></thead><tbody>
-    <tr><th scope="row">Thèmes, sons et lumières</th><td>Non</td><td>Oui</td></tr>
-    <tr><th scope="row">Écrire et dessiner au stylo</th><td>Non</td><td>Oui, sur CORE One</td></tr>
-    <tr><th scope="row">Essuie-buse</th><td>Celui de Prusa</td><td>Celui de Prusa, ou le vôtre (bêta)</td></tr>
-    <tr><th scope="row">Protections contre la surchauffe</th><td>Oui</td><td>Oui, les mêmes</td></tr>
-    <tr><th scope="row">Assistance de Prusa</th><td>Oui</td><td>Non</td></tr>
-    <tr><th scope="row">S’installe sans rien casser</th><td>Oui</td><td>Non, il faut casser l’appendice</td></tr></tbody></table></section>
+<section class="cadre bloc"><h2>Sur quoi il est basé</h2>
+  <ul class="besoins"><li>Le firmware officiel Prusa 9.2.1-alpha, une version d’essai publiée par Prusa.</li><li>Les protections de Prusa sont gardées : emballement thermique, températures limites et surveillance du ventilateur de la buse.</li><li>L’imprimante du projet est une CORE One avec MMU3. La CORE One L n’a pas encore été essayée sur une vraie machine.</li></ul>
+  <p class="intro"><a href="{p:comparatif}">Le comparer à celui de Prusa</a></p></section>
 <section class="cadre bloc"><h2>Il va avec l’application PrintForge</h2>
   <p class="intro">PrintForge, sur votre ordinateur, prépare la clé USB pour installer le firmware. Ensuite, elle crée vos thèmes, prépare vos pages au stylo et envoie vos fichiers. <a href="{m}#telecharger">Télécharger PrintForge</a></p></section>
 <section class="cadre bloc"><h2>Son code est sur GitHub</h2>

@@ -400,3 +400,37 @@
 524 Líbí se vám projekt? Dejte mu hvězdičku na GitHubu: pomůže to ostatním ho najít.
 525 Jeho kód je na GitHubu
 526 Můžete si tam přečíst celý kód firmwaru a stáhnout každou verzi, stabilní i beta. <a>Zobrazit PrintForge OS na GitHubu</a>
+527 <a>Zobrazit firmware</a> · <a>Porovnat s firmwarem od Prusy</a>
+528 Porovnat s firmwarem od Prusy
+529 <b>Kompatibilní s:</b> Prusa CORE One, CORE One+, One+ Gen2 a CORE One L (zkouší se), s MMU3 i bez něj.
+530 <b>Zůstaňte u firmwaru od Prusy</b>, pokud chcete podporu od Prusy a co nejmenší riziko.
+531 <b>Zvolte PrintForge OS</b>, pokud chcete vlastní motivy, pero nebo lepší přehled o MMU3 a nevadí vám neoficiální projekt.
+532 Veřejný a bezplatný kód
+533 Custom firmware PrintForge OS, nebo oficiální firmware Prusa pro CORE One: obrazovka, motivy, pero, MMU3, bezpečnost a podpora v jedné tabulce.
+534 Zcela přepracovaná
+535 Zkoušky před vydáním
+536 Oficiální firmware Prusa
+537 Vlastní firmware a aplikace pro Prusa CORE One
+538 Vychází z oficiálního firmwaru Prusa {v}-alpha a zachovává jeho teplotní ochrany.
+539 Tiskárny
+540 Jen řada CORE One
+541 Oficiální firmware Prusa {v}-alpha, zkušební verze vydaná Prusou.
+542 Který zvolit?
+543 Ochrany od Prusy zůstávají: thermal runaway, teplotní limity a hlídání ventilátoru trysky.
+544 Tiskárna projektu je CORE One s MMU3. CORE One L zatím nebyla vyzkoušena na skutečném stroji.
+545 Ano, s barvou a gramy každé cívky
+546 Od Prusy
+547 PrintForge OS je alternativní firmware pro CORE One, postavený na firmwaru od Prusy. Tady je, co se mění a co ne.
+548 PrintForge OS, nebo oficiální firmware Prusa: srovnání
+549 PrintForge OS, nebo oficiální firmware Prusa?
+550 PrintForge OS nahrazuje původní firmware. Vychází z firmwaru od Prusy, zachovává jeho ochrany a mění dotykovou obrazovku. Říká se tomu custom firmware neboli alternativní firmware. Má otevřený kód, je zdarma a neoficiální.
+551 PrintForge: vlastní firmware a aplikace pro Prusa CORE One
+552 Z čeho vychází
+553 Zčásti, na CORE One s MMU3
+554 Všechny od Prusy
+555 Custom firmware pro Prusa CORE One, alternativa k oficiálnímu: nová dotyková obrazovka, motivy, MMU3, stírač trysky a pero. Zdarma, otevřený kód.
+556 Verze
+557 Stabilní, nebo zkušební
+558 Založená na {v}-alpha
+559 K firmwaru od Prusy se můžete kdykoli vrátit. „Appendix“ zůstane zlomený.
+560 Dotyková obrazovka

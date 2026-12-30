@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Fait les pages par sujet (firmware/, stylo/, essuie-buse/), toutes les traductions, les liens entre elles et sitemap.xml.
+"""Fait les pages par sujet (firmware/, stylo/, essuie-buse/, comparatif/), toutes les traductions, les liens entre elles et sitemap.xml.
 
     python3 outils/langues.py [--verifier]
 
@@ -22,12 +22,12 @@ from unites import unites
 SITE = Path(__file__).parent.parent
 BASE = 'https://onedrop3d.github.io/PrintForge/'
 LANGUES = {'fr': ('Français', 'fr_FR'), 'en': ('English', 'en_GB'), 'de': ('Deutsch', 'de_DE'), 'es': ('Español', 'es_ES'), 'it': ('Italiano', 'it_IT'), 'pl': ('Polski', 'pl_PL'), 'cs': ('Čeština', 'cs_CZ')}
-SUJETS = {'firmware': 'firmware', 'stylo': 'pen', 'essuie-buse': 'nozzle-wiper'}  # adresse en français : la même dans les autres langues
+SUJETS = {'firmware': 'firmware', 'stylo': 'pen', 'essuie-buse': 'nozzle-wiper', 'comparatif': 'comparison'}  # adresse en français : la même dans les autres langues
 ARTICLE = 'help.prusa3d.com/article/'
 APPLE = {'en': '', 'de': 'de-de/', 'es': 'es-es/', 'it': 'it-it/', 'pl': 'pl-pl/', 'cs': 'cs-cz/'}
 ABONNEMENT = {'de': 'de/', 'es': 'es/', 'it': 'it/'}  # les langues que cette page d'Apple propose
 VERSION = r'(?:<span data-version>)?\d+\.\d+\.\d+(?:\.\d+)?(?:</span>)?'
-IDENTIQUES = {'GitHub', 'PrintForge', 'PrintForge OS', 'Mac', 'Windows', 'Linux, AppImage', 'CORE One, One+, Gen2', 'CORE One L', 'CORE One INDX', 'CORE One L INDX', 'OneDrop3D', 'onedrop3d@gmail.com', *(n for n, _ in LANGUES.values())}
+IDENTIQUES = {'GitHub', 'MMU3', 'PrintForge', 'PrintForge OS', 'Mac', 'Windows', 'Linux, AppImage', 'CORE One, One+, Gen2', 'CORE One L', 'CORE One INDX', 'CORE One L INDX', 'OneDrop3D', 'onedrop3d@gmail.com', *(n for n, _ in LANGUES.values())}
 
 
 def lire(langue):

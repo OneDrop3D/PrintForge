@@ -1,0 +1,22 @@
+<title>PrintForge OS ou firmware officiel Prusa : le comparatif</title>
+<meta name="description" content="Custom firmware PrintForge OS ou firmware officiel Prusa pour CORE One : écran, thèmes, stylo, MMU3, essuie-buse, sécurité et assistance, en un tableau.">
+<section class="cadre bloc"><h1>PrintForge OS ou firmware officiel Prusa ?</h1>
+  <p class="intro">PrintForge OS est un firmware alternatif pour CORE One, construit à partir de celui de Prusa. Voici ce qui change, et ce qui ne change pas.</p>
+  <p class="compatible"><b>Compatible :</b> Prusa CORE One, CORE One+, One+ Gen2 et CORE One L (à l’essai), avec ou sans MMU3.</p>
+  <table class="accord"><thead><tr><th scope="col">Fonction</th><th scope="col">Firmware officiel Prusa</th><th scope="col">PrintForge OS</th></tr></thead><tbody>
+    <tr><th scope="row">Version</th><td>Stables, ou d’essai</td><td>Basé sur la 9.2.1-alpha</td></tr>
+    <tr><th scope="row">Imprimantes</th><td>Toutes celles de Prusa</td><td>La famille CORE One seulement</td></tr>
+    <tr><th scope="row">Écran tactile</th><td>Celui de Prusa</td><td>Entièrement refait</td></tr>
+    <tr><th scope="row">Thèmes, sons et lumières</th><td>Non</td><td>Oui</td></tr>
+    <tr><th scope="row">Écrire et dessiner au stylo</th><td>Non</td><td>Oui, sur CORE One</td></tr>
+    <tr><th scope="row">MMU3</th><td>Oui</td><td>Oui, avec la couleur et les grammes de chaque bobine</td></tr>
+    <tr><th scope="row">Essuie-buse</th><td>Celui de Prusa</td><td>Celui de Prusa, ou le vôtre (bêta)</td></tr>
+    <tr><th scope="row">Protections contre la surchauffe</th><td>Oui</td><td>Oui, les mêmes</td></tr>
+    <tr><th scope="row">Essais avant publication</th><td>Par Prusa</td><td>En partie, sur une CORE One avec MMU3</td></tr>
+    <tr><th scope="row">Assistance de Prusa</th><td>Oui</td><td>Non</td></tr>
+    <tr><th scope="row">S’installe sans rien casser</th><td>Oui</td><td>Non, il faut casser l’appendice</td></tr>
+    <tr><th scope="row">Code public et gratuit</th><td>Oui</td><td>Oui</td></tr></tbody></table></section>
+<section class="cadre bloc"><h2>Lequel choisir ?</h2>
+  <ul class="besoins"><li><b>Gardez celui de Prusa</b> si vous voulez l’assistance de Prusa et le moins de risques.</li><li><b>Prenez PrintForge OS</b> si vous voulez vos thèmes, le stylo ou un meilleur suivi du MMU3, et si un projet non officiel ne vous gêne pas.</li></ul>
+  <p class="intro">Vous pouvez revenir au firmware de Prusa à tout moment. L’appendice, lui, reste cassé.</p>
+  <p class="actes"><a class="bouton" href="{p:firmware}">Voir le firmware</a></p></section>

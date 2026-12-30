@@ -400,3 +400,37 @@
 524 Podoba Ci się projekt? Daj mu gwiazdkę na GitHubie: pomoże to innym go znaleźć.
 525 Jego kod jest na GitHubie
 526 Możesz tam przeczytać cały kod firmware i pobrać każdą wersję, stabilną lub beta. <a>Zobacz PrintForge OS na GitHubie</a>
+527 <a>Zobacz firmware</a> · <a>Porównaj z firmware Prusa</a>
+528 Porównaj z firmware Prusa
+529 <b>Zgodność:</b> Prusa CORE One, CORE One+, One+ Gen2 i CORE One L (w testach), z MMU3 lub bez.
+530 <b>Zostań przy firmware Prusa</b>, jeśli chcesz wsparcia Prusa i jak najmniejszego ryzyka.
+531 <b>Wybierz PrintForge OS</b>, jeśli chcesz własnych motywów, pisaka lub lepszej obsługi MMU3 i nie przeszkadza Ci nieoficjalny projekt.
+532 Publiczny, darmowy kod
+533 Custom firmware PrintForge OS czy oficjalny firmware Prusa dla CORE One: ekran, motywy, pisak, MMU3, bezpieczeństwo i wsparcie w jednej tabeli.
+534 Całkiem nowy
+535 Testy przed wydaniem
+536 Oficjalny firmware Prusa
+537 Niestandardowy firmware i aplikacja dla Prusa CORE One
+538 Opiera się na oficjalnym firmware Prusa {v}-alpha i zachowuje jego zabezpieczenia temperatury.
+539 Drukarki
+540 Tylko rodzina CORE One
+541 Oficjalny firmware Prusa {v}-alpha, wersja testowa wydana przez Prusa.
+542 Który wybrać?
+543 Zabezpieczenia Prusa są zachowane: thermal runaway, limity temperatury i kontrola wentylatora dyszy.
+544 Drukarka projektu to CORE One z MMU3. CORE One L nie sprawdzono jeszcze na prawdziwej maszynie.
+545 Tak, z kolorem i gramami każdej szpuli
+546 Przez Prusa
+547 PrintForge OS to alternatywny firmware dla CORE One, zbudowany na firmware Prusa. Oto co się zmienia, a co nie.
+548 PrintForge OS czy oficjalny firmware Prusa: porównanie
+549 PrintForge OS czy oficjalny firmware Prusa?
+550 PrintForge OS zastępuje oryginalny firmware. Opiera się na firmware Prusa, zachowuje jego zabezpieczenia i zmienia ekran dotykowy. To tak zwany custom firmware, czyli alternatywny firmware. Jest otwarty, darmowy i nieoficjalny.
+551 PrintForge: custom firmware i aplikacja dla Prusa CORE One
+552 Na czym się opiera
+553 Częściowo, na CORE One z MMU3
+554 Wszystkie Prusa
+555 Custom firmware dla Prusa CORE One, alternatywa dla oficjalnego: nowy ekran dotykowy, motywy, MMU3, wycieraczka dyszy i pisak. Darmowy i otwarty.
+556 Wersja
+557 Stabilne lub testowe
+558 Oparta na {v}-alpha
+559 W każdej chwili możesz wrócić do firmware Prusa. „Appendix” pozostaje przełamany.
+560 Ekran dotykowy
