@@ -434,3 +434,25 @@
 558 Basado en la {v}-alpha
 559 Puedes volver al firmware de Prusa en cualquier momento. El apéndice sigue roto.
 560 Pantalla táctil
+561 Una impresora ajustada y luego copiada
+562 Exporte sus ajustes a una memoria USB e impórtelos en otra CORE One del mismo modelo. Práctico para una granja de impresión o al cambiar de máquina (beta).
+563 Las rejillas de arriba, a su manera
+564 Automáticas, a mano o apagadas, por ejemplo con un MMU3. Si su palanca está en otro sitio, usted indica dónde (beta).
+565 ¿Qué contiene el archivo de ajustes?
+566 El hardware montado, el limpiador, las rejillas, sus filamentos y la pantalla. Nunca las contraseñas, la red ni las calibraciones: cada máquina conserva las suyas.
+567 La célula de carga encuentra el valor correcto para cada bobina, y la pantalla muestra la curva.
+568 Cepillo de Prusa, un modelo conocido, silicona u otro cepillo, en los ajustes del hardware.
+569 Modelos que ya conoce
+570 ¿Ha impreso uno de estos limpiadores? Elíjalo en la lista: su sitio ya está puesto. Si va fijado a la base, solo falta mostrar su altura.
+571 Modelo
+572 Lo que falta mostrar
+573 Una esquina y la altura
+574 La altura
+575 Nada, va en el chasis
+576 Los sitios vienen del G-code publicado por cada autor. No se han probado aquí: haga la primera limpieza con la base vacía y la mano cerca del interruptor.
+577 Copiar los ajustes a otra impresora
+578 Sí, con memoria USB (beta)
+579 Avance de presión de una bobina: 0,0468, fiable al 91 %, con su curva
+580 Ajustes del sistema: exportar los ajustes, importar ajustes
+581 Rejillas de arriba: automáticas, con el sitio de la palanca
+582 Impresora

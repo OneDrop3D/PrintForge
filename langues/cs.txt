@@ -434,3 +434,25 @@
 558 Založená na {v}-alpha
 559 K firmwaru od Prusy se můžete kdykoli vrátit. „Appendix“ zůstane zlomený.
 560 Dotyková obrazovka
+561 Jednu tiskárnu nastavit, pak zkopírovat
+562 Exportujte nastavení na USB disk a importujte ho na jinou CORE One stejného modelu. Hodí se pro tiskovou farmu nebo při výměně tiskárny (beta).
+563 Horní průduchy podle vás
+564 Automatické, ruční nebo vypnuté, třeba s MMU3. Pokud je páčka jinde, zadáte její místo (beta).
+565 Co obsahuje soubor nastavení?
+566 Osazený hardware, stěrku trysky, průduchy, vaše filamenty a displej. Nikdy hesla, síť ani kalibrace: každá tiskárna si nechá vlastní.
+567 Tenzometr najde správnou hodnotu pro každou cívku a displej ukáže křivku.
+568 Kartáč Prusa, známý model, silikon nebo jiný kartáč, v nastavení hardwaru.
+569 Modely, které už zná
+570 Vytiskli jste některou z těchto stěrek? Vyberte ji v seznamu: její místo je už vyplněné. U modelu na podložce ještě ukážete výšku.
+571 Model
+572 Co ještě ukážete
+573 Jeden roh a výšku
+574 Výšku
+575 Nic, je na rámu
+576 Místa pocházejí z G-kódu, který zveřejnil každý autor. Zde nebyla vyzkoušena: první čištění proveďte s prázdnou podložkou a rukou u vypínače.
+577 Zkopírovat nastavení na jinou tiskárnu
+578 Ano, přes USB disk (beta)
+579 Pressure advance cívky: 0,0468, spolehlivost 91 %, s křivkou
+580 Nastavení systému: export a import nastavení
+581 Horní průduchy: automatické, s místem páčky
+582 Tiskárna

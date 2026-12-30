@@ -434,3 +434,25 @@
 558 Basato sulla {v}-alpha
 559 Puoi tornare al firmware di Prusa in qualsiasi momento. L’appendice resta rotta.
 560 Touchscreen
+561 Una stampante regolata, poi copiata
+562 Esportate le impostazioni su una chiavetta USB e importatele su un’altra CORE One dello stesso modello. Comodo per una print farm o quando cambiate macchina (beta).
+563 Le griglie in alto, a modo vostro
+564 Automatiche, a mano o spente, per esempio con un MMU3. Se la vostra leva è altrove, ne indicate il posto (beta).
+565 Che cosa contiene il file delle impostazioni?
+566 L’hardware montato, il pulitore, le griglie, i vostri filamenti e lo schermo. Mai le password, la rete o le calibrazioni: ogni macchina tiene le sue.
+567 La cella di carico trova il valore giusto per ogni bobina, e lo schermo mostra la curva.
+568 Spazzola di Prusa, un modello noto, silicone o altra spazzola, nelle impostazioni dell’hardware.
+569 Modelli già noti
+570 Avete stampato uno di questi pulitori? Sceglietelo nell’elenco: il suo posto è già inserito. Per un modello fissato al piano resta da mostrare l’altezza.
+571 Modello
+572 Che cosa resta da mostrare
+573 Un angolo e l’altezza
+574 L’altezza
+575 Niente, è sul telaio
+576 I posti vengono dal G-code pubblicato da ogni autore. Non sono stati provati qui: fate la prima pulizia a piano vuoto, con la mano vicino all’interruttore.
+577 Copiare le impostazioni su un’altra stampante
+578 Sì, con chiavetta USB (beta)
+579 Pressure advance di una bobina: 0,0468, affidabile al 91%, con la curva
+580 Impostazioni di sistema: esporta e importa le impostazioni
+581 Griglie in alto: automatiche, con il posto della leva
+582 Stampante

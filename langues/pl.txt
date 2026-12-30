@@ -434,3 +434,25 @@
 558 Oparta na {v}-alpha
 559 W każdej chwili możesz wrócić do firmware Prusa. „Appendix” pozostaje przełamany.
 560 Ekran dotykowy
+561 Ustaw jedną drukarkę, potem skopiuj
+562 Wyeksportuj ustawienia na pamięć USB i zaimportuj je na innej CORE One tego samego modelu. Przydatne w farmie druku lub przy zmianie drukarki (beta).
+563 Górne kratki po swojemu
+564 Automatyczne, ręczne lub wyłączone, na przykład z MMU3. Jeśli dźwignia jest gdzie indziej, podajesz jej miejsce (beta).
+565 Co zawiera plik ustawień?
+566 Zamontowany sprzęt, czyścik dyszy, kratki, filamenty i ekran. Nigdy hasła, sieć ani kalibracje: każda drukarka zachowuje własne.
+567 Czujnik nacisku znajduje właściwą wartość dla każdej szpuli, a ekran pokazuje krzywą.
+568 Szczotka Prusa, znany model, silikon lub inna szczotka, w ustawieniach sprzętu.
+569 Modele, które już zna
+570 Masz wydrukowany jeden z tych czyścików? Wybierz go z listy: jego miejsce jest już wpisane. Dla modelu na stole pokazujesz jeszcze wysokość.
+571 Model
+572 Co jeszcze pokazujesz
+573 Jeden róg i wysokość
+574 Wysokość
+575 Nic, jest na ramie
+576 Miejsca pochodzą z G-code opublikowanego przez każdego autora. Nie były tu sprawdzone: pierwsze czyszczenie zrób przy pustym stole, z ręką przy wyłączniku.
+577 Kopiowanie ustawień na inną drukarkę
+578 Tak, przez pamięć USB (beta)
+579 Pressure advance szpuli: 0,0468, pewność 91%, z krzywą
+580 Ustawienia systemu: eksport i import ustawień
+581 Górne kratki: automatyczne, z miejscem dźwigni
+582 Drukarka

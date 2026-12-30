@@ -434,3 +434,25 @@
 558 Basiert auf {v}-alpha
 559 Sie können jederzeit zur Firmware von Prusa zurückkehren. Der „Appendix“ bleibt gebrochen.
 560 Touchscreen
+561 Einmal einstellen, dann kopieren
+562 Exportieren Sie Ihre Einstellungen auf einen USB-Stick und importieren Sie sie auf einem anderen CORE One desselben Modells. Praktisch für eine Druckfarm oder beim Wechsel des Druckers (Beta).
+563 Die oberen Klappen, wie Sie wollen
+564 Automatisch, von Hand oder aus, zum Beispiel mit einem MMU3. Sitzt Ihr Hebel woanders, geben Sie seinen Platz an (Beta).
+565 Was steht in der Einstellungsdatei?
+566 Die verbaute Hardware, der Düsenwischer, die Klappen, Ihre Filamente und die Anzeige. Nie Passwörter, Netzwerk oder Kalibrierungen: Jeder Drucker behält seine eigenen.
+567 Die Wägezelle findet für jede Spule den richtigen Wert, und die Anzeige zeigt die Kurve.
+568 Prusa-Bürste, ein bekanntes Modell, Silikon oder andere Bürste, in den Hardware-Einstellungen.
+569 Bereits bekannte Modelle
+570 Haben Sie einen dieser Wischer gedruckt? Wählen Sie ihn in der Liste: Sein Platz ist schon eingetragen. Bei einem Modell am Druckbett zeigen Sie noch seine Höhe.
+571 Modell
+572 Was Sie noch zeigen
+573 Eine Ecke und die Höhe
+574 Die Höhe
+575 Nichts, er sitzt am Rahmen
+576 Die Plätze stammen aus dem G-Code, den jeder Autor veröffentlicht hat. Sie wurden hier nicht erprobt: Machen Sie die erste Reinigung mit leerem Bett, die Hand am Netzschalter.
+577 Einstellungen auf einen anderen Drucker kopieren
+578 Ja, per USB-Stick (Beta)
+579 Pressure Advance einer Spule: 0,0468, zu 91 % zuverlässig, mit Kurve
+580 Systemeinstellungen: Einstellungen exportieren, importieren
+581 Obere Klappen: automatisch, mit dem Platz des Hebels
+582 Drucker

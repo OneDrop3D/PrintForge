@@ -13,9 +13,19 @@
     <tr><th scope="row">Quand la pièce est haute</th><td>Le nettoyage est sauté si la pièce risque de toucher la tête</td><td>La buse l’atteint à toute hauteur</td></tr>
     <tr><th scope="row">À régler</th><td>Les coins et la hauteur</td><td>Les coins seulement</td></tr></tbody></table></section>
 <section class="cadre bloc"><h2>Comment le régler</h2>
-  <ol class="etapes"><li><div><b>Choisissez le type</b><p>Brosse de Prusa, silicone ou autre brosse, dans les réglages du matériel.</p></div></li>
+  <ol class="etapes"><li><div><b>Choisissez le type</b><p>Brosse de Prusa, un modèle connu, silicone ou autre brosse, dans les réglages du matériel.</p></div></li>
     <li><div><b>Montrez sa place</b><p>Amenez la buse aux coins avec les flèches de l’écran, ou poussez la tête à la main. L’imprimante retient la place.</p></div></li>
     <li><div><b>Choisissez quand nettoyer</b><p>Toutes les 20 couches par exemple, ou seulement quand vous le demandez.</p></div></li></ol></section>
+<section class="cadre bloc"><h2>Des modèles déjà connus</h2>
+  <p class="intro">Vous avez imprimé un de ces essuie-buse ? Choisissez-le dans la liste : sa place est déjà remplie. Pour un modèle fixé au plateau, il reste à montrer sa hauteur.</p>
+  <table class="accord"><thead><tr><th scope="col">Modèle</th><th scope="col">Imprimante</th><th scope="col">Ce qu’il reste à montrer</th></tr></thead><tbody>
+    <tr><th scope="row"><a href="https://www.printables.com/model/1499858">Wiper V2 (6d6178)</a></th><td>CORE One</td><td>Un coin et la hauteur</td></tr>
+    <tr><th scope="row"><a href="https://www.printables.com/model/1262695">Wiper Remix (Ed)</a></th><td>CORE One</td><td>La hauteur</td></tr>
+    <tr><th scope="row"><a href="https://www.printables.com/model/1659836">Gantry Wiper (TheDarkHood)</a></th><td>CORE One</td><td>Rien, il est sur le châssis</td></tr>
+    <tr><th scope="row"><a href="https://www.printables.com/model/1483306">Wiper corrected (p2xxx)</a></th><td>CORE One</td><td>La hauteur</td></tr>
+    <tr><th scope="row"><a href="https://www.printables.com/model/1314943">K2 Plus silicone (MarkG)</a></th><td>CORE One</td><td>La hauteur</td></tr>
+    <tr><th scope="row"><a href="https://www.printables.com/model/1483284">C1L Wiper (bkerler)</a></th><td>CORE One L</td><td>La hauteur</td></tr></tbody></table>
+  <p class="note">Les places viennent du G-code publié par chaque auteur. Elles n’ont pas été essayées ici : faites le premier nettoyage plateau vide, la main près de l’interrupteur.</p></section>
 <section class="cadre questions bloc"><h2>Questions</h2>
   <details><summary>Pourquoi nettoyer la buse ?</summary><p>Du plastique reste parfois collé à la buse. Il peut ensuite tomber sur la pièce ou l’accrocher. Un essuie-buse l’enlève pendant l’impression.</p></details>
   <details><summary>La CORE One a-t-elle déjà un essuie-buse ?</summary><p>La One+ Gen2 a la brosse de Prusa, devant le plateau. PrintForge OS sait s’en servir.</p></details>

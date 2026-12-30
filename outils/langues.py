@@ -27,7 +27,7 @@ ARTICLE = 'help.prusa3d.com/article/'
 APPLE = {'en': '', 'de': 'de-de/', 'es': 'es-es/', 'it': 'it-it/', 'pl': 'pl-pl/', 'cs': 'cs-cz/'}
 ABONNEMENT = {'de': 'de/', 'es': 'es/', 'it': 'it/'}  # les langues que cette page d'Apple propose
 VERSION = r'(?:<span data-version>)?\d+\.\d+\.\d+(?:\.\d+)?(?:</span>)?'
-IDENTIQUES = {'GitHub', 'MMU3', 'PrintForge', 'PrintForge OS', 'Mac', 'Windows', 'Linux, AppImage', 'CORE One, One+, Gen2', 'CORE One L', 'CORE One INDX', 'CORE One L INDX', 'OneDrop3D', 'onedrop3d@gmail.com', *(n for n, _ in LANGUES.values())}
+IDENTIQUES = {'GitHub', 'MMU3', 'PrintForge', 'PrintForge OS', 'Mac', 'Windows', 'Linux, AppImage', 'CORE One, One+, Gen2', 'CORE One L', 'CORE One INDX', 'CORE One L INDX', 'OneDrop3D', 'onedrop3d@gmail.com', 'CORE One', 'Wiper V2 (6d6178)', 'Wiper Remix (Ed)', 'Gantry Wiper (TheDarkHood)', 'Wiper corrected (p2xxx)', 'K2 Plus silicone (MarkG)', 'C1L Wiper (bkerler)', *(n for n, _ in LANGUES.values())}
 
 
 def lire(langue):

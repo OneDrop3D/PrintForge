@@ -434,3 +434,25 @@
 558 Based on {v}-alpha
 559 You can go back to Prusa’s firmware at any time. The appendix stays broken.
 560 Touchscreen
+561 One printer set up, then copied
+562 Export your settings to a USB drive and import them on another CORE One of the same model. Handy for a print farm, or when you change printers (beta).
+563 The top vents, your way
+564 Automatic, by hand or off, for example with an MMU3. If your lever is somewhere else, you enter its place (beta).
+565 What is in the settings file?
+566 The fitted hardware, the nozzle wiper, the vents, your filaments and the screen. Never the passwords, the network or the calibrations: each printer keeps its own.
+567 The load cell finds the right value for each spool, and the screen shows the curve.
+568 Prusa’s brush, a known model, silicone or another brush, in the hardware settings.
+569 Models it already knows
+570 Have you printed one of these wipers? Choose it in the list: its place is already filled in. For a model fixed to the bed, you still show its height.
+571 Model
+572 What you still show
+573 One corner and the height
+574 The height
+575 Nothing, it is on the frame
+576 The places come from the G-code each author published. They have not been tried here: run the first cleaning with an empty bed, your hand near the power switch.
+577 Copy the settings to another printer
+578 Yes, by USB drive (beta)
+579 Pressure advance of a spool: 0.0468, 91% reliable, with its curve
+580 System settings: export the settings, import settings
+581 Top vents: automatic, with the place of the lever
+582 Printer

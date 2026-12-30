@@ -434,3 +434,25 @@
 558 Basé sur la {v}-alpha
 559 Vous pouvez revenir au firmware de Prusa à tout moment. L’appendice, lui, reste cassé.
 560 Écran tactile
+561 Une imprimante réglée, puis copiée
+562 Exportez vos réglages sur une clé USB et importez-les sur une autre CORE One du même modèle. Pratique pour une ferme d’impression, ou quand vous changez de machine (bêta).
+563 Les volets du haut, à votre façon
+564 Automatiques, à la main ou coupés, par exemple avec un MMU3. Si votre levier est ailleurs, vous donnez sa place (bêta).
+565 Que contient le fichier de réglages ?
+566 Le matériel monté, l’essuie-buse, les volets, vos filaments et l’écran. Jamais les mots de passe, le réseau ni les calibrations : chaque machine garde les siens.
+567 La cellule de charge trouve la bonne valeur pour chaque bobine, et l’écran montre la courbe.
+568 Brosse de Prusa, un modèle connu, silicone ou autre brosse, dans les réglages du matériel.
+569 Des modèles déjà connus
+570 Vous avez imprimé un de ces essuie-buse ? Choisissez-le dans la liste : sa place est déjà remplie. Pour un modèle fixé au plateau, il reste à montrer sa hauteur.
+571 Modèle
+572 Ce qu’il reste à montrer
+573 Un coin et la hauteur
+574 La hauteur
+575 Rien, il est sur le châssis
+576 Les places viennent du G-code publié par chaque auteur. Elles n’ont pas été essayées ici : faites le premier nettoyage plateau vide, la main près de l’interrupteur.
+577 Copier les réglages sur une autre imprimante
+578 Oui, par clé USB (bêta)
+579 Avance de pression d’une bobine : 0,0468, fiable à 91 %, avec sa courbe
+580 Réglages du système : exporter les réglages, importer des réglages
+581 Volets du haut : automatiques, avec la place du levier
+582 Imprimante
