@@ -97,6 +97,12 @@ impl Imprimante {
         }
     }
 
+    /// Ce qui désigne cette imprimante et son réseau : jamais dans un rapport d’erreur (erreurs.rs).
+    pub fn secrets(&self, app: &AppHandle) -> Vec<String> {
+        let c = parc::chemin_config(app, &self.id).map(|c| lire_config(&c)).unwrap_or_default();
+        [Some(self.adresse.as_str()), Some(self.cle.as_str()), c["mac"].as_str(), c["serie"].as_str()].into_iter().flatten().map(str::to_string).collect()
+    }
+
     pub fn lire(&self, chemin: &str) -> Result<Value, String> {
         match self.requete("GET", chemin, &[], (), COURT)? {
             (200, corps) => serde_json::from_str(&corps).map_err(|_| {
@@ -543,12 +549,16 @@ fn table_arp(_ip: &str) -> Option<String> {
 fn mac_dans(table: &str, ip: &str) -> Option<String> {
     table.lines().filter(|l| l.split_whitespace().any(|t| t.trim_matches(|c| c == '(' || c == ')') == ip)).find_map(|l| {
         l.split_whitespace().find_map(|t| {
-            let parties: Vec<&str> = t.split([':', '-']).collect();
-            let bonne = parties.len() == 6 && parties.iter().all(|p| (1..=2).contains(&p.len()) && p.chars().all(|c| c.is_ascii_hexdigit()));
-            let mac = parties.iter().map(|p| format!("{:0>2}", p.to_ascii_lowercase())).collect::<Vec<_>>().join(":");
-            (bonne && mac != "00:00:00:00:00:00" && mac != "ff:ff:ff:ff:ff:ff").then_some(mac)
+            let mac = t.split([':', '-']).map(|p| format!("{:0>2}", p.to_ascii_lowercase())).collect::<Vec<_>>().join(":");
+            (est_mac(t) && mac != "00:00:00:00:00:00" && mac != "ff:ff:ff:ff:ff:ff").then_some(mac)
         })
     })
+}
+
+/// Six nombres hexadécimaux de un ou deux chiffres, séparés par « : » ou « - ».
+pub fn est_mac(t: &str) -> bool {
+    let parties: Vec<&str> = t.split([':', '-']).collect();
+    parties.len() == 6 && parties.iter().all(|p| (1..=2).contains(&p.len()) && p.chars().all(|c| c.is_ascii_hexdigit()))
 }
 
 /// Les imprimantes Prusa du réseau local, et les adresses IPv4 de cet ordinateur (la page s'en sert pour montrer, quand
@@ -891,6 +901,50 @@ mod tests {
             http("200 OK", r#"{"hostname":"coreone","firmware":"9.1.0","printer":"7.1.0"}"#)
         } else {
             "HTTP/1.1 401 Unauthorized\r\nWWW-Authenticate: Digest realm=\"Printer API\", nonce=\"1\"\r\nContent-Length: 0\r\nConnection: close\r\n\r\n".into()
+        }
+    }
+
+    #[test]
+    fn derniere_erreur_lue_et_envoyee() {
+        use crate::erreurs::{envoyer, lire};
+        use serde_json::{json, Value};
+        let _seul = SEUL.lock().unwrap_or_else(|p| p.into_inner());
+        fn erreur(tete: &str) -> String {
+            if tete.starts_with("GET /api/v1/od3d/error ") {
+                http("200 OK", r#"{"id":42,"time":1797516180,"type":"BSOD","code":60902,"title":"planner.cpp:1234","message":"coreone: assert failed","version":"9.1.0+18000.OD3D.53","model":"CORE One"}"#)
+            } else {
+                prusalink(tete)
+            }
+        }
+        let a = |adresse: String| super::Imprimante { id: "t".into(), adresse, cle: "cle42".into() };
+        // une erreur : le rapport ; son message nommait l'imprimante (« coreone », lu dans /api/version), il est masqué
+        let (adresse, fil) = faux_appareil(erreur, 2);
+        let r = lire(&a(adresse), vec![], "41").unwrap();
+        assert_eq!((r["id"].as_str(), r["rapport"]["code"].as_str(), r["rapport"]["titre"].as_str()), (Some("42"), Some("60902"), Some("planner.cpp:1234")));
+        assert!(r["rapport"]["message"].as_str().unwrap().contains("masqué") && !r.to_string().contains("coreone"), "{r}");
+        assert!(fil.join().unwrap()[0].starts_with("GET /api/v1/od3d/error HTTP/1.1"));
+        // la même erreur, déjà vue : rien, et une seule requête
+        let (adresse, fil) = faux_appareil(erreur, 1);
+        assert_eq!(lire(&a(adresse), vec![], "42").unwrap(), Value::Null);
+        assert_eq!(fil.join().unwrap().len(), 1);
+        // pas d'erreur gardée, ou une réponse d'une autre forme : rien ; un ancien firmware (404) : dit, sans erreur
+        for (reponse, attendu) in [
+            ("HTTP/1.1 204 No Content\r\nConnection: close\r\n\r\n", Value::Null),
+            ("HTTP/1.1 200 OK\r\nContent-Length: 2\r\nConnection: close\r\n\r\n{}", Value::Null),
+            ("HTTP/1.1 200 OK\r\nContent-Length: 4\r\nConnection: close\r\n\r\nnope", Value::Null),
+            ("HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\nConnection: close\r\n\r\n", json!({ "inconnu": true })),
+        ] {
+            assert_eq!(lire(&a(fausse_imprimante(reponse).0), vec![], "").unwrap(), attendu, "{reponse}");
+        }
+        // l'envoi : le relais répond, refuse, ou n'est pas prêt (sans jeton)
+        let (relais, fil) = fausse_imprimante("HTTP/1.1 201 Created\r\nContent-Length: 0\r\nConnection: close\r\n\r\n");
+        envoyer(&format!("http://{relais}/v1/rapport"), &r["rapport"]).unwrap();
+        assert_eq!(fil.join().unwrap(), "POST /v1/rapport HTTP/1.1");
+        for (reponse, dit) in [
+            ("HTTP/1.1 429 Too Many Requests\r\nContent-Length: 0\r\nConnection: close\r\n\r\n", "trop de rapports"),
+            ("HTTP/1.1 503 Service Unavailable\r\nContent-Length: 0\r\nConnection: close\r\n\r\n", "code 503"),
+        ] {
+            assert!(envoyer(&format!("http://{}/", fausse_imprimante(reponse).0), &json!({})).unwrap_err().contains(dit), "{reponse}");
         }
     }
 

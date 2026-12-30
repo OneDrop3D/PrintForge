@@ -6,5 +6,5 @@
   Mets aussi à jour le README / la documentation si une fonction change.
   Ne mets pas de numéro de version : le Publieur le gère. Il vide ce fichier après la publication.
 -->
-- **Grandes fenêtres** : les pages prennent toute la largeur, sans vide à droite. Sur un très grand écran, le texte et les images grandissent aussi.
-- **PrintForge OS** : c’est le nouveau nom du firmware OneDrop3D pour l’imprimante. L’écran de l’imprimante l’affichera avec une prochaine version du firmware.
+- **Erreurs de l'imprimante** : quand le firmware a planté, PrintForge le dit dans un bandeau, avec le code, ce que c'est et quoi faire. « Copier » copie le rapport, « Envoyer le rapport » le montre en entier avant de l'envoyer.
+- **Rapports d'erreur** : rien ne part sans votre accord. Les rapports acceptés sont publics (GitHub, OneDrop3D/erreurs-firmware) ; les suivants partent alors seuls, et cela s'arrête dans Réglages.

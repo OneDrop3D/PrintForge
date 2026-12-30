@@ -1,5 +1,12 @@
 # Journal des versions
 
+## Version 0.1.38
+
+- **Erreurs de l'imprimante** : quand le firmware a planté, PrintForge le dit dans un bandeau, avec le code, ce que c'est et quoi faire. « Copier » copie le rapport, « Envoyer le rapport » le montre en entier avant de l'envoyer.
+- **Rapports d'erreur** : rien ne part sans votre accord. Les rapports acceptés sont publics (GitHub, OneDrop3D/erreurs-firmware) ; les suivants partent alors seuls, et cela s'arrête dans Réglages.
+
+---
+
 ## Version 0.1.37
 
 - **Grandes fenêtres** : les pages prennent toute la largeur, sans vide à droite. Sur un très grand écran, le texte et les images grandissent aussi.

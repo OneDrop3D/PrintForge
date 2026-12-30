@@ -57,6 +57,11 @@
   .pied-barre option { color: #1b1c1e; background: #fff; }
 
   .bandeau { display: flex; gap: 12px 24px; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; padding: 16px 20px; background: var(--carte); border-bottom: 1px solid var(--ligne); grid-column: 2; }
+  .bandeau p { margin: 2px 0 0; }
+  #rapportTexte { white-space: pre-line; overflow: auto; max-height: 40vh; padding: 8px 12px; background: var(--bg); border: 1px solid var(--ligne); border-radius: 10px;
+    overflow-wrap: anywhere; user-select: text; -webkit-user-select: text; }
+  #rapportTexte:focus-visible { outline: 2px solid var(--bleu); outline-offset: 1px; }
+  .bandeaux { grid-column: 2; grid-row: 1; min-width: 0; }
   #majNotes { white-space: pre-line; max-height: 150px; overflow: auto; max-width: 65ch; margin-top: 6px; }
   #majBetaAide { margin: 4px 0 0; }
   #majProgression { display: block; }
@@ -507,7 +512,7 @@
   .favori-stylo > b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .favori-stylo .reglages { grid-column: 1 / -1; }
   .message .annuler, .message .message-action { min-height: 32px; margin-left: 8px; padding: 3px 11px 4px; font-size: 15px; }
-  #styloQuestionTexte, #msgGcode { white-space: pre-line; } /* des étapes, une par ligne */
+  #styloQuestionTexte, #msgGcode, #erreurMessage { white-space: pre-line; } /* des étapes, une par ligne */
   /* A4 : les modes de tracé d'une image (grille de petites images), ses couleurs, les palettes */
   .modes { display: grid; grid-template-columns: repeat(auto-fill, minmax(88px, 1fr)); gap: 8px; margin: 6px 0 10px; }
   .modes .mode, .palette-item { display: grid; justify-items: center; align-content: start; gap: 4px; padding: 8px 4px; font: inherit; font-size: 14px; line-height: 1.2; text-align: center; color: var(--encre);
@@ -895,6 +900,7 @@
   </nav>
 </header>
 
+<div class="bandeaux">
 <div class="bandeau" id="bandeau" role="region" aria-label="Mise à jour de l’application" hidden data-en-aria-label="App update">
   <div>
     <b id="majTitre"></b>
@@ -908,6 +914,22 @@
     <button class="bouton principal" id="majInstaller" data-en="Update">Mettre à jour</button>
     <button class="bouton" id="majFermer" data-en="Later">Plus tard</button>
   </div>
+</div>
+
+<!-- une erreur de l'imprimante (app.js, erreurs.rs) : ce que c'est, quoi faire ; le rapport ne part que de la fenêtre #rapport -->
+<div class="bandeau" id="erreur" role="region" aria-labelledby="erreurTitre" hidden>
+  <div role="alert">
+    <b id="erreurTitre"></b>
+    <p id="erreurQuoi"></p>
+    <p id="erreurFaire"></p>
+    <p class="message" id="erreurMessage"></p>
+  </div>
+  <div class="ligne">
+    <button class="bouton principal" id="erreurEnvoyer" data-en="Send the report">Envoyer le rapport</button>
+    <button class="bouton" id="erreurCopier" data-en="Copy">Copier</button>
+    <button class="bouton" id="erreurFermer" data-en="Close">Fermer</button>
+  </div>
+</div>
 </div>
 
 <main class="vue" id="accueil" hidden><div class="page-simple">
@@ -988,6 +1010,13 @@
       <label class="champ"><span data-en="6-digit code (or PrusaLink password)">Code à 6 chiffres (ou mot de passe PrusaLink)</span><input type="text" id="motDePasse" autocomplete="off" spellcheck="false" placeholder="123456"></label>
       <div class="ligne espace"><button class="bouton principal" id="enregistrer" data-en="Save and test">Enregistrer et tester</button></div>
       <p class="message" id="msgRelier" role="status"></p>
+  </section>
+  <section class="carte bloc-large">
+    <h2 data-en="Error reports">Rapports d’erreur</h2>
+    <p class="muet" data-en="When the printer’s firmware crashes, PrintForge says so and offers to send a report. It becomes a public GitHub issue, so that others can fix the error. It contains the error, the firmware version, the printer model, the date, the PrintForge version and your system. Never your key, network, printer name or files.">Quand le firmware de l’imprimante plante, PrintForge le dit et propose d’envoyer un rapport. Il devient un ticket public sur GitHub, pour que d’autres puissent corriger l’erreur. Il contient l’erreur, la version du firmware, le modèle de l’imprimante, la date, la version de PrintForge et votre système. Jamais votre clé, votre réseau, le nom de l’imprimante ni vos fichiers.</p>
+    <label class="case"><input type="checkbox" id="rapportsAuto" aria-describedby="rapportsAutoAide"><span data-en="Send reports automatically">Envoyer les rapports automatiquement</span></label>
+    <p class="muet" id="rapportsAutoAide" data-en="Unchecked, PrintForge shows you each report and asks first.">Case décochée, PrintForge vous montre chaque rapport et demande d’abord.</p>
+    <div class="ligne"><button class="bouton" data-lien="https://github.com/OneDrop3D/mises-a-jour/blob/main/CONFIDENTIALITE.md" data-en="Privacy policy">Règles de confidentialité</button><button class="bouton" data-lien="https://github.com/OneDrop3D/erreurs-firmware/issues" data-en="Reports already published">Rapports déjà publiés</button></div>
   </section>
 </div>  <p class="muet petit" data-en="Printer pictures and 3D models derived from Prusa Research’s CORE One files (Open Community License), lightened and recoloured. PrintForge is not a Prusa Research product.">Images et modèles 3D de l’imprimante tirés des fichiers CORE One de Prusa Research (Open Community License), allégés et recolorés. PrintForge n’est pas un produit Prusa Research.</p>
 </main>
@@ -1550,6 +1579,17 @@
   </div>
 </dialog>
 
+<!-- le rapport d'erreur en entier, avant son envoi (app.js) -->
+<dialog class="fenetre" id="rapport" aria-labelledby="rapportTitre">
+  <h2 id="rapportTitre" data-en="Publish this error report?">Publier ce rapport d’erreur ?</h2>
+  <p data-en="It helps fix the firmware. It becomes a public GitHub issue, which anyone can read. This is all that is sent:">Il aide à corriger le firmware. Il devient un ticket public sur GitHub, que tout le monde peut lire. Voici tout ce qui part :</p>
+  <div id="rapportTexte" tabindex="0" role="group" aria-label="Contenu du rapport" data-en-aria-label="Report contents"></div>
+  <p data-en="If you accept, the next ones are sent by themselves, with the same fields. You can stop this in Settings.">Si vous acceptez, les suivants partiront seuls, avec les mêmes champs. Vous pouvez l’arrêter dans Réglages.</p>
+  <div class="ligne fenetre-boutons">
+    <button class="bouton principal" id="rapportEnvoyer" data-en="Accept and send">Accepter et envoyer</button>
+    <button class="bouton" id="rapportNon" data-en="Don’t send">Ne pas envoyer</button>
+  </div>
+</dialog>
 <p class="avis-retour" id="avisRetour" role="status" hidden></p>
 <script src="textes.js"></script>
 <script src="app.js"></script>

@@ -102,6 +102,7 @@ const fiche = (id, nom, categorie, empreinte) => ({ id, nom, categorie, couleurs
 const BASE = {
   imprimantes_liste: { active: '1', liste: [{ id: '1', nom: 'coreone-atelier', modele: 'gen2', adresse: '192.168.1.50' }] }, imprimante_modifier: null,
   imprimante_config: { adresse: '192.168.1.50', motDePasse: true },
+  erreur_lire: null,
   imprimante_etat: { version: { hostname: 'coreone-atelier', firmware: '8.0.2-OD3D+11843', printer: '7.1.0' },
     statut: { printer: { state: 'PRINTING', temp_nozzle: 215.04, target_nozzle: 215, temp_bed: 59.9, target_bed: 60 },
       job: { id: 3, progress: 42.4, time_remaining: 3900, time_printing: 1200 } } },
@@ -225,6 +226,94 @@ try {
     await p.context().close();
   });
 
+  await essai('Erreur de l’imprimante : bandeau, rapport montré avant l’envoi, refus, copie, envoi automatique', async () => {
+    const rapport = { code: '60902', type: 'BSOD', titre: 'planner.cpp:1234', message: 'assert failed', version: '9.1.0+18000.OD3D.53', modele: 'CORE One', date: '1797516180', printforge: '0.1.31', systeme: 'macos aarch64' };
+    const memoire = (p, k) => p.evaluate((c) => localStorage.getItem(c), k);
+    const erreurLue = (id, r = rapport) => ({ erreur_lire: { id, rapport: r } });
+    // la toute première : lue au lancement même sur un autre onglet, et le rapport entier se montre, rien n'est parti
+    let p = await ouvrir({});
+    await p.evaluate(() => localStorage.setItem('pf-vue', 'envoyer'));
+    await p.addInitScript((s) => Object.assign(window.__s, s), { ...erreurLue('a1'), erreur_envoyer: null });
+    await p.reload();
+    await p.waitForFunction(() => document.querySelector('#rapport').open);
+    assert.ok(await p.locator('#envoyer').isVisible());
+    assert.equal(await texte(p, '#erreurTitre'), 'L’imprimante a eu une erreur : 60902');
+    assert.match(await texte(p, '#erreurQuoi'), /partie écrite par Prusa/);
+    assert.match(await texte(p, '#erreurFaire'), /Redémarrez l’imprimante/);
+    assert.equal(await texte(p, '#rapportTexte'), ['Code : 60902', 'Type : BSOD', 'Endroit ou titre : planner.cpp:1234', 'Message : assert failed', 'Firmware : 9.1.0+18000.OD3D.53',
+      'Imprimante : CORE One', 'Date : 2026-12-17 14:03 UTC', 'PrintForge : 0.1.31', 'Système : macos aarch64'].join('\n'));
+    assert.match(await texte(p, '#rapport'), /ticket public sur GitHub[^]*les suivants partiront seuls/, 'ce qui est accepté est dit');
+    assert.equal(await p.isChecked('#rapportsAuto'), false, 'rien d’automatique avant l’accord');
+    await p.waitForTimeout(250); // la fenêtre finit de s'ouvrir
+    await capture(p, 'erreur-rapport');
+    // « Ne pas envoyer » : rien ne part, le bandeau reste avec « quoi faire », et elle ne reviendra plus
+    await p.click('#rapportNon');
+    assert.ok(await p.locator('#erreur').isVisible() && !(await p.locator('#rapport').isVisible()));
+    assert.deepEqual([await memoire(p, 'pf-rapports'), await memoire(p, 'pf-erreur')], ['non', 'a1']);
+    assert.equal((await appels(p, 'erreur_envoyer')).length, 0);
+    await capture(p, 'erreur-bandeau');
+    // « Copier » : le même texte, ou affiché à sélectionner si le presse-papiers est refusé
+    await p.evaluate(() => Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async (t) => { window.__copie = t; } } }));
+    await p.click('#erreurCopier');
+    await p.waitForFunction(() => document.querySelector('#erreurMessage').textContent === 'Le rapport est copié.');
+    assert.equal(await p.evaluate(() => window.__copie), await p.evaluate(() => document.querySelector('#rapportTexte').textContent));
+    await p.evaluate(() => Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async () => { throw 'refusé'; } } }));
+    await p.click('#erreurCopier');
+    await p.waitForFunction(() => document.querySelector('#erreurMessage').textContent.includes('planner.cpp:1234'));
+    // l'erreur suivante, lue avec l'état : le bandeau seul ; la page dit laquelle elle connaît déjà
+    await changer(p, erreurLue('a2', { code: '31210', titre: 'PREHEAT ERROR' }));
+    await p.click('#onglet-accueil');
+    await p.waitForFunction(() => document.querySelector('#erreurTitre').textContent.includes('31210'));
+    assert.equal((await appels(p, 'erreur_lire')).at(-1).vue, 'a1');
+    assert.deepEqual([await texte(p, '#erreurQuoi'), await texte(p, '#erreurFaire')], ['PREHEAT ERROR', 'Suivez l’aide de Prusa : prusa.io/31210']);
+    assert.ok(!(await p.locator('#rapport').isVisible()), 'pas de fenêtre d’elle-même la deuxième fois');
+    // accepté : les suivants seront automatiques ; l'envoi échoue : la raison, et le bouton reste
+    await changer(p, { erreur_envoyer: { erreur: 'Rapport pas envoyé : trop de rapports en ce moment.' } });
+    await p.click('#erreurEnvoyer');
+    await p.click('#rapportEnvoyer');
+    await p.waitForFunction(() => document.querySelector('#erreurMessage').className.includes('ko'));
+    assert.ok(await p.locator('#erreurEnvoyer').isEnabled());
+    assert.equal(await memoire(p, 'pf-erreur'), 'a1', 'pas envoyée : refaite au prochain lancement');
+    assert.deepEqual((await appels(p, 'erreur_envoyer'))[0], { rapport: { code: '31210', titre: 'PREHEAT ERROR' } }, 'envoyé : ce qui a été montré');
+    // automatique ensuite : la suivante part seule, une seule fois ; le réglage le montre et l'arrête
+    assert.ok(await p.isChecked('#rapportsAuto'));
+    await changer(p, { erreur_envoyer: null, ...erreurLue('a3') });
+    await p.waitForFunction(() => document.querySelector('#erreurMessage').textContent === 'Le rapport est envoyé. Merci !', null, { timeout: 6000 });
+    assert.ok(!(await p.locator('#rapport').isVisible()) && await p.locator('#erreurEnvoyer').isHidden());
+    assert.equal(await memoire(p, 'pf-erreur'), 'a3');
+    await changer(p, { erreur_lire: null });
+    await p.waitForTimeout(4200);
+    assert.equal((await appels(p, 'erreur_envoyer')).length, 2);
+    await p.click('#erreurFermer');
+    assert.ok(await p.locator('#erreur').isHidden());
+    await p.click('#onglet-reglages');
+    await p.uncheck('#rapportsAuto');
+    assert.equal(await memoire(p, 'pf-rapports'), 'non');
+    await p.locator('#rapportsAuto').scrollIntoViewIfNeeded();
+    await capture(p, 'erreur-reglage');
+    await p.context().close();
+    // ancien firmware (404) : silence, et la question n'est plus posée toutes les 4 s
+    p = await ouvrir({ erreur_lire: { inconnu: true } });
+    await p.waitForTimeout(9000);
+    assert.ok((await appels(p, 'imprimante_etat')).length >= 3);
+    assert.ok((await appels(p, 'erreur_lire')).length <= 2, 'redemandé à un firmware qui ne sait pas répondre');
+    assert.ok(await p.locator('#erreur').isHidden());
+    assert.equal(await texte(p, '#msgEtat'), '');
+    await p.context().close();
+    // en anglais, sombre
+    p = await ouvrir({}, true);
+    await p.evaluate(() => localStorage.setItem('pf-langue', 'en'));
+    await p.addInitScript((s) => Object.assign(window.__s, s), erreurLue('b1', { ...rapport, code: '60907', titre: 'Tool is not mapped' }));
+    await p.reload();
+    await p.waitForFunction(() => document.querySelector('#rapport').open);
+    assert.equal(await texte(p, '#rapportTitre'), 'Publish this error report?');
+    assert.match(await texte(p, '#rapportTexte'), /^Code: 60907\nType: BSOD\nPlace or title: Tool is not mapped/);
+    assert.equal(await texte(p, '#erreurQuoi'), 'The firmware stopped the printer for safety.');
+    await p.waitForTimeout(250);
+    await capture(p, 'erreur-en-sombre');
+    await p.context().close();
+  });
+
   await essai('Firmware : versions, clé déjà là, clé branchée, clé refusée', async () => {
     const p = await ouvrir({});
     await p.click('#onglet-firmware');
@@ -305,8 +394,8 @@ try {
     await p.click('#reseau');
     await p.waitForFunction(() => document.querySelector('#msgReseau').className.includes('ok'));
     assert.equal(await texte(p, '#msgReseau'), 'Installé : l’imprimante a maintenant le firmware 8.0.3-OD3D+11900.');
-    await p.locator('details.aide', { has: p.locator('[data-lien]') }).locator('summary').click(); // « Les étapes »
-    await p.click('[data-lien]');
+    await p.locator('#firmware details.aide', { has: p.locator('[data-lien]') }).locator('summary').click(); // « Les étapes »
+    await p.click('#firmware [data-lien]');
     assert.match((await appels(p, 'openUrl'))[0], /^https:\/\/help\.prusa3d\.com\//);
     await p.context().close();
   });

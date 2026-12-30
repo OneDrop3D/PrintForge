@@ -196,6 +196,7 @@ async function lireEtat() {
     $('#etat').hidden = false;
     $('#chercherEncore').hidden = true;
     dire($('#msgEtat'), annonce, annonce ? 'ok' : '');
+    lireErreur(v.firmware);
   } catch (e) {
     dire($('#msgEtat'), String(e), 'ko');
     etatPerdu(); // accueil.js
@@ -251,6 +252,81 @@ $('#enregistrer').onclick = async (ev) => {
   } catch (e) { dire(m, String(e), 'ko'); }
   finally { ev.target.disabled = false; await lireConfig(false); lireEtat(); }
 };
+
+/* ---------- Erreurs de l'imprimante ---------- */
+// La dernière erreur gardée par le firmware OneDrop3D (erreurs.rs) : lue avec l'état. Le rapport
+// est montré en entier avant de partir, sauf si l'envoi automatique a été choisi.
+const REDEMARRER = L('Redémarrez l’imprimante. Si l’erreur revient, envoyez le rapport et installez la dernière version (page Firmware).',
+  'Restart the printer. If the error comes back, send the report and install the latest version (Firmware page).');
+// les codes du firmware OneDrop3D (doc/od3d/ERREURS.md) ; les autres sont ceux de Prusa
+const ERREURS = {
+  60901: L('Le firmware a planté, dans une fonction OneDrop3D.', 'The firmware crashed, in a OneDrop3D feature.'),
+  60902: L('Le firmware a planté, dans une partie écrite par Prusa.', 'The firmware crashed, in a part written by Prusa.'),
+  60903: L('Le firmware a planté : le processeur a reçu un ordre impossible.', 'The firmware crashed: the processor was given an impossible instruction.'),
+  60904: L('Le firmware s’est bloqué, et l’imprimante s’est arrêtée par sécurité.', 'The firmware froze, and the printer stopped for safety.'),
+  60905: L('Le firmware a planté : une de ses tâches a manqué de place.', 'The firmware crashed: one of its tasks ran out of space.'),
+  60906: L('Le firmware a planté : il n’avait plus de mémoire libre.', 'The firmware crashed: it had no free memory left.'),
+  60907: L('Le firmware a arrêté l’imprimante par sécurité.', 'The firmware stopped the printer for safety.')
+};
+const CHAMPS_RAPPORT = { code: 'Code', type: 'Type', titre: L('Endroit ou titre', 'Place or title'), message: 'Message', version: 'Firmware',
+  modele: L('Imprimante', 'Printer'), date: 'Date', printforge: 'PrintForge', systeme: L('Système', 'System') };
+const texteRapport = (r) => Object.entries(CHAMPS_RAPPORT).filter(([c]) => r[c]).map(([c, nom]) => `${nom}${L(' :', ':')} ${r[c]}`).join('\n');
+// pf-rapports : '' jamais demandé, 'non' demander à chaque fois, 'oui' envoyer sans demander ; pf-erreur : la dernière réglée, par imprimante
+const envoiAuto = () => memoire.lire('pf-rapports') === 'oui';
+function choisirEnvoi(auto) { memoire.ecrire('pf-rapports', auto ? 'oui' : 'non'); $('#rapportsAuto').checked = auto; }
+$('#rapportsAuto').checked = envoiAuto();
+$('#rapportsAuto').onchange = (ev) => choisirEnvoi(ev.target.checked);
+
+let erreur = null, erreurEnvoyee = false, lectureErreur = false, sansErreurs = null;
+async function lireErreur(firmware) {
+  if (!reliee || lectureErreur || (firmware && firmware === sansErreurs)) return;
+  lectureErreur = true;
+  try {
+    const e = await invoke('erreur_lire', { vue: erreur?.id || memoire.lire(deImprimante('pf-erreur')) || '' });
+    if (e?.inconnu) sansErreurs = firmware; // un firmware qui ne les donne pas : plus demandé, jusqu'à sa mise à jour
+    else if (e) montrerErreur(e);
+  } catch { /* l'imprimante ne répond pas : l'état le dit déjà */ }
+  finally { lectureErreur = false; }
+}
+function montrerErreur(e) {
+  erreur = e; erreurEnvoyee = false;
+  if (e.rapport.date) e.rapport.date = new Date(e.rapport.date * 1000).toISOString().slice(0, 16).replace('T', ' ') + ' UTC';
+  const { code = '', titre = '' } = e.rapport;
+  $('#erreurTitre').textContent = L(`L’imprimante a eu une erreur${code && ` : ${code}`}`, `The printer had an error${code && `: ${code}`}`);
+  $('#erreurQuoi').textContent = ERREURS[code] || titre;
+  $('#erreurFaire').textContent = ERREURS[code] || !code ? REDEMARRER : L(`Suivez l’aide de Prusa : prusa.io/${code}`, `Follow Prusa’s help: prusa.io/${code}`);
+  $('#erreurEnvoyer').hidden = false;
+  dire($('#erreurMessage'), '');
+  $('#erreur').hidden = false;
+  if (envoiAuto()) envoyerRapport();
+  // la toute première fois, le rapport se montre de lui-même ; ensuite, par « Envoyer le rapport »
+  else if (!memoire.lire('pf-rapports') && !operations && !document.querySelector('dialog[open]')) demanderEnvoi();
+}
+function demanderEnvoi() {
+  $('#rapportTexte').textContent = texteRapport(erreur.rapport);
+  $('#rapport').showModal();
+}
+async function envoyerRapport() {
+  const { id, rapport } = erreur, m = $('#erreurMessage');
+  $('#erreurEnvoyer').disabled = true; dire(m, L('Envoi du rapport…', 'Sending the report…'));
+  try {
+    await invoke('erreur_envoyer', { rapport });
+    memoire.ecrire(deImprimante('pf-erreur'), id);
+    erreurEnvoyee = true; $('#erreurEnvoyer').hidden = true;
+    dire(m, L('Le rapport est envoyé. Merci !', 'The report is sent. Thank you!'), 'ok');
+  } catch (e) { dire(m, String(e), 'ko'); }
+  finally { $('#erreurEnvoyer').disabled = false; }
+}
+$('#erreurEnvoyer').onclick = demanderEnvoi;
+// accepté une fois : les suivants partent seuls, ce que la fenêtre dit ; la case de Réglages l'arrête
+$('#rapportEnvoyer').onclick = () => { choisirEnvoi(true); $('#rapport').close(); envoyerRapport(); };
+$('#rapportNon').onclick = () => { choisirEnvoi(envoiAuto()); memoire.ecrire(deImprimante('pf-erreur'), erreur.id); $('#rapport').close(); };
+$('#erreurCopier').onclick = async () => {
+  try { await navigator.clipboard.writeText(texteRapport(erreur.rapport)); dire($('#erreurMessage'), L('Le rapport est copié.', 'The report is copied.'), 'ok'); }
+  catch { dire($('#erreurMessage'), texteRapport(erreur.rapport)); } // pas de presse-papiers : le texte, à sélectionner
+};
+// Fermée, elle ne revient plus ; mais un envoi automatique qui a échoué sera refait au prochain lancement
+$('#erreurFermer').onclick = () => { $('#erreur').hidden = true; if (erreurEnvoyee || !envoiAuto()) memoire.ecrire(deImprimante('pf-erreur'), erreur.id); };
 
 /* ---------- Firmware ---------- */
 // Les versions de l'imprimante ou du MMU dans leur liste : les nôtres, puis les officielles.

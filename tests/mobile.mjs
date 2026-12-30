@@ -55,6 +55,7 @@ function pont(scenario) {
 const BASE = {
   imprimantes_liste: { active: '1', liste: [{ id: '1', nom: '', modele: 'plus', adresse: '192.168.1.50' }] }, imprimante_modifier: null,
   imprimante_config: { adresse: '192.168.1.50', motDePasse: true },
+  erreur_lire: null,
   imprimante_etat: { version: { hostname: 'coreone-atelier', firmware: '9.1.0+18000.OD3D.48', printer: '7.1.0', modele: 'coreone' },
     statut: { printer: { state: 'IDLE', temp_nozzle: 24, target_nozzle: 0, temp_bed: 23, target_bed: 0 } } },
   maj_verifier: null, maj_echec_precedent: null, firmware_versions: [], mmu_versions: [], firmware_cles: [], mmu_detecter: 'absent',

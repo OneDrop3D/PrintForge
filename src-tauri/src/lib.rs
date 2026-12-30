@@ -1,5 +1,5 @@
 /* OneDrop PrintForge : le compagnon des CORE One qui ont le firmware OneDrop3D. Un module par partie : les imprimantes
- * (parc.rs), l’imprimante et l’envoi de fichiers (PrusaLink), la musique, le tracé au stylo, le firmware (clé USB ou réseau), celui du MMU3
+ * (parc.rs), l’imprimante et l’envoi de fichiers (PrusaLink), ses erreurs, la musique, le tracé au stylo, le firmware (clé USB ou réseau), celui du MMU3
  * (port USB du MMU), les mises à jour de l’application. Le même code fait le programme du bureau (main.rs) et
  * l’application Android (cette bibliothèque, chargée par Java : point d’entrée `run`). */
 use std::sync::atomic::AtomicBool;
@@ -14,6 +14,7 @@ macro_rules! tr {
     };
 }
 
+mod erreurs;
 mod firmware;
 mod imprimante;
 mod maj;
@@ -195,6 +196,8 @@ pub fn run() {
             parc::imprimante_modifier,
             parc::imprimante_choisir,
             parc::imprimante_supprimer,
+            erreurs::erreur_lire,
+            erreurs::erreur_envoyer,
             musique::musique_envoyer,
             musique::musique_cle,
             stylo::stylo_envoyer,
