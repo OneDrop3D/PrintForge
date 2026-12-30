@@ -365,7 +365,7 @@
 489 En el marco
 490 Ejemplo
 491 El cepillo de Prusa
-492 Un limpiaboquillas fijado a la altura de la boquilla
+492 Uno fijado a la altura de la boquilla
 493 Durante la impresión
 494 Baja con la pieza
 495 No se mueve
