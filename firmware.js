@@ -13,8 +13,10 @@ const MODELES = {
   coreone_indx: ['CORE One INDX', 'Sans les fonctions du MMU3. Pas encore essayé sur une vraie machine.'],
   coreonel_indx: ['CORE One L INDX', 'Sans les fonctions du MMU3. Pas encore essayé sur une vraie machine.'],
 };
-const CANAUX = { stable: 'Pour commencer. Son écran est plus ancien que celui de cette page.', beta: 'Seulement pour tester : restez à côté de l’imprimante et lisez ses nouveautés.' };
+const CANAUX = { stable: 'Pour commencer.', beta: 'Seulement pour tester : restez à côté de l’imprimante et lisez ses nouveautés.' };
+const rang = (v) => v.split('.').reduce((t, n) => t * 1000 + +n, 0);
 function peindre() {
+  $('[data-choix="canal"]').closest('.champ').hidden = rang(V.beta.version) <= rang(V.stable.version); // pas de bêta plus récente : rien à choisir
   const v = V[choix.canal], [nom, note] = MODELES[choix.modele], url = v.fichiers[choix.modele];
   $('#prendre-bbf').href = url || DEPOT + 'releases/tag/od3d-' + v.version;
   $('#prendre-bbf span').textContent = dit(choix.canal === 'beta' ? 'Télécharger la bêta' : 'Télécharger le firmware');
@@ -25,7 +27,6 @@ function peindre() {
 for (const g of $$('[data-choix]')) for (const b of $$('button', g)) b.onclick = () => {
   choix[g.dataset.choix] = b.dataset.v; for (const x of $$('button', g)) x.setAttribute('aria-pressed', x === b); peindre();
 };
-const rang = (v) => v.split('.').reduce((t, n) => t * 1000 + +n, 0);
 fetch('https://api.github.com/repos/OneDrop3D/Prusa-Firmware-Buddy/releases?per_page=15').then((r) => r.ok ? r.json() : Promise.reject(r.status)).then((L) => {
   for (const r of L) {
     const version = (/^od3d-(\d+\.\d+\.\d+\.\d+)$/.exec(r.tag_name) || [])[1], canal = r.prerelease ? 'beta' : 'stable';

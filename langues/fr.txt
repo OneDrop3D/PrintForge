@@ -103,12 +103,12 @@
 115 La version
 116 Stable
 117 Bêta
-118 Pour commencer. Son écran est plus ancien que celui de cette page.
+118 Pour commencer.
 119 Télécharger le firmware
 120 Version {v}, fichier .bbf pour CORE One, One+ et One+ Gen2.
 121 Lire les nouveautés de cette version
 122 Ce qui change à l’écran de la CORE One
-123 Ces écrans sont dessinés par le code du firmware, avec des données d’exemple. Ils viennent de la dernière bêta.
+123 Ces écrans sont dessinés par le code du firmware, avec des données d’exemple. Ils viennent de la version stable.
 124 Atelier : cinq bobines avec leur matière et leur poids restant
 125 Vos cinq bobines d’un coup d’œil
 126 La matière, la couleur et les grammes qui restent. Un triangle prévient avant la fin.
@@ -299,7 +299,7 @@
 419 Une carte, une lettre ou un dessin sur une feuille A5. <a>Voir le stylo</a>
 420 Essuyeur de buse : type, nombre de couches entre deux nettoyages, dernier nettoyage
 421 Un essuie-buse à vous
-422 Brosse, silicone, sur le plateau ou sur le châssis (bêta). <a>Voir l’essuie-buse</a>
+422 Brosse, silicone, sur le plateau ou sur le châssis. <a>Voir l’essuie-buse</a>
 423 Un écran à votre goût
 424 Des thèmes tout prêts, ou les vôtres : couleurs, image de fond, sons et lumières.
 425 Firmware personnalisé pour Prusa CORE One : PrintForge OS
@@ -311,11 +311,11 @@
 432 Un dessin au stylo en cours : stylo 2 sur 3, 4 minutes restantes
 433 L’écriture au stylo
 434 L’imprimante guide la pose du stylo, puis écrit et dessine. <a>Voir le stylo</a>
-437 Ces écrans viennent de la dernière bêta. La version stable est plus ancienne et n’a pas encore toutes ces fonctions.
+437 Ces écrans viennent de la version stable.
 438 Firmware de Prusa ou PrintForge OS ?
 439 Fonction
 440 Celui de Prusa
-441 Celui de Prusa, ou le vôtre (bêta)
+441 Celui de Prusa, ou le vôtre
 442 Protections contre la surchauffe
 443 Oui, les mêmes
 444 Assistance de Prusa
@@ -357,7 +357,7 @@
 481 Une buse propre pendant toute l’impression : PrintForge OS gère la brosse de Prusa ou votre propre essuie-buse, sur le plateau ou sur le châssis de la CORE One.
 482 Votre essuie-buse sur Prusa CORE One
 483 PrintForge OS nettoie la buse pendant l’impression, toutes les quelques couches. Avec la brosse de Prusa, une languette en silicone ou une autre brosse.
-484 <b>Encore en bêta.</b> Cette fonction n’a pas encore été vraiment essayée sur une imprimante. Pour le premier essai, videz le plateau et restez près de l’interrupteur.
+484 <b>Fonction récente.</b> Cette fonction n’a pas encore été vraiment essayée sur une imprimante. Pour le premier essai, videz le plateau et restez près de l’interrupteur.
 485 Sur le plateau ou sur le châssis ?
 486 Sur la CORE One, la buse reste à la même hauteur et le plateau descend. La place de l’essuie-buse change donc tout. Vous choisissez dans les réglages.
 487 Différence
@@ -435,9 +435,9 @@
 559 Vous pouvez revenir au firmware de Prusa à tout moment. L’appendice, lui, reste cassé.
 560 Écran tactile
 561 Une imprimante réglée, puis copiée
-562 Exportez vos réglages sur une clé USB et importez-les sur une autre CORE One du même modèle. Pratique pour une ferme d’impression, ou quand vous changez de machine (bêta).
+562 Exportez vos réglages sur une clé USB et importez-les sur une autre CORE One du même modèle. Pratique pour une ferme d’impression, ou quand vous changez de machine.
 563 Les volets du haut, à votre façon
-564 Automatiques, à la main ou coupés, par exemple avec un MMU3. Si votre levier est ailleurs, vous donnez sa place (bêta).
+564 Automatiques, à la main ou coupés, par exemple avec un MMU3. Si votre levier est ailleurs, vous donnez sa place.
 565 Que contient le fichier de réglages ?
 566 Le matériel monté, l’essuie-buse, les volets, vos filaments et l’écran. Jamais les mots de passe, le réseau ni les calibrations : chaque machine garde les siens.
 567 La cellule de charge trouve la bonne valeur pour chaque bobine, et l’écran montre la courbe.
@@ -451,7 +451,7 @@
 575 Rien, il est sur le châssis
 576 Les places viennent du G-code publié par chaque auteur. Elles n’ont pas été essayées ici : faites le premier nettoyage plateau vide, la main près de l’interrupteur.
 577 Copier les réglages sur une autre imprimante
-578 Oui, par clé USB (bêta)
+578 Oui, par clé USB
 579 Avance de pression d’une bobine : 0,0468, fiable à 91 %, avec sa courbe
 580 Réglages du système : exporter les réglages, importer des réglages
 581 Volets du haut : automatiques, avec la place du levier
@@ -540,7 +540,7 @@
 664 Bobine 3 : 523 g restants, alerte de fin à 25 g
 665 Les grammes qui restent
 666 L’imprimante compte ce qu’elle utilise et prévient avant la fin de la bobine.
-667 Ces écrans viennent de la dernière bêta. La plupart de ces fonctions sont encore en test.
+667 Ces écrans viennent de la version stable. La plupart de ces fonctions sont encore en test.
 668 Peut-on mettre à jour le MMU3 ?
 669 Oui, par le port USB avant de l’imprimante, avec PrintForge.
 670 Le test de frottement, c’est quoi ?

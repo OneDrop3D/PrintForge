@@ -10,8 +10,8 @@
     <tr><th scope="row">Thèmes, sons et lumières</th><td>Non</td><td>Oui</td></tr>
     <tr><th scope="row">Écrire et dessiner au stylo</th><td>Non</td><td>Oui, sur CORE One</td></tr>
     <tr><th scope="row">MMU3</th><td>Oui</td><td>Oui, avec la couleur et les grammes de chaque bobine</td></tr>
-    <tr><th scope="row">Essuie-buse</th><td>Celui de Prusa</td><td>Celui de Prusa, ou le vôtre (bêta)</td></tr>
-    <tr><th scope="row">Copier les réglages sur une autre imprimante</th><td>Non</td><td>Oui, par clé USB (bêta)</td></tr>
+    <tr><th scope="row">Essuie-buse</th><td>Celui de Prusa</td><td>Celui de Prusa, ou le vôtre</td></tr>
+    <tr><th scope="row">Copier les réglages sur une autre imprimante</th><td>Non</td><td>Oui, par clé USB</td></tr>
     <tr><th scope="row">Protections contre la surchauffe</th><td>Oui</td><td>Oui, les mêmes</td></tr>
     <tr><th scope="row">Essais avant publication</th><td>Par Prusa</td><td>En partie, sur une CORE One avec MMU3</td></tr>
     <tr><th scope="row">Assistance de Prusa</th><td>Oui</td><td>Non</td></tr>

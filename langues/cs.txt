@@ -103,12 +103,12 @@
 115 Verze
 116 Stabilní
 117 Beta
-118 Pro začátek. Její obrazovka je starší než ta na této stránce.
+118 Pro začátek.
 119 Stáhnout firmware
 120 Verze {v}, soubor .bbf pro CORE One, One+ a One+ Gen2.
 121 Přečíst si novinky této verze
 122 Co se mění na obrazovce CORE One
-123 Tyto obrazovky kreslí kód firmwaru s ukázkovými daty. Pocházejí z poslední bety.
+123 Tyto obrazovky kreslí kód firmwaru s ukázkovými daty. Pocházejí ze stabilní verze.
 124 Dílna: pět cívek s materiálem a zbývající hmotností
 125 Vašich pět cívek na první pohled
 126 Materiál, barva a zbývající gramy. Trojúhelník upozorní, než dojdou.
@@ -299,7 +299,7 @@
 419 Přání, dopis nebo kresba na listu A5. <a>Zobrazit pero</a>
 420 Stírač trysky: typ, počet vrstev mezi čištěními, poslední čištění
 421 Váš vlastní stírač trysky
-422 Kartáček nebo silikon, na podložce nebo na rámu (beta). <a>Zobrazit stírač</a>
+422 Kartáček nebo silikon, na podložce nebo na rámu. <a>Zobrazit stírač</a>
 423 Obrazovka podle vašeho vkusu
 424 Hotové motivy, nebo vaše vlastní: barvy, obrázek na pozadí, zvuky a světla.
 425 Vlastní firmware pro Prusa CORE One: PrintForge OS
@@ -311,11 +311,11 @@
 432 Probíhající kreslení perem: pero 2 ze 3, zbývají 4 minuty
 433 Psaní perem
 434 Tiskárna vás provede nasazením pera, pak píše a kreslí. <a>Zobrazit pero</a>
-437 Tyto obrazovky jsou z nejnovější bety. Stabilní verze je starší a nemá ještě všechny tyto funkce.
+437 Tyto obrazovky pocházejí ze stabilní verze.
 438 Firmware od Prusy, nebo PrintForge OS?
 439 Funkce
 440 Od Prusy
-441 Od Prusy, nebo váš vlastní (beta)
+441 Od Prusy, nebo váš vlastní
 442 Ochrana proti přehřátí
 443 Ano, stejná
 444 Podpora od Prusy
@@ -357,7 +357,7 @@
 481 Čistá tryska po celou dobu tisku: PrintForge OS umí kartáček od Prusy i váš vlastní stírač, na podložce nebo na rámu CORE One.
 482 Váš stírač trysky na Prusa CORE One
 483 PrintForge OS čistí trysku během tisku, každých pár vrstev. Kartáčkem od Prusy, silikonovou destičkou nebo jiným kartáčkem.
-484 <b>Stále beta.</b> Tato funkce ještě nebyla pořádně vyzkoušena na tiskárně. Při prvním pokusu vyprázdněte podložku a zůstaňte u vypínače.
+484 <b>Nová funkce.</b> Tato funkce ještě nebyla pořádně vyzkoušena na tiskárně. Při prvním pokusu vyprázdněte podložku a zůstaňte u vypínače.
 485 Na podložce, nebo na rámu?
 486 U CORE One zůstává tryska ve stejné výšce a podložka klesá. Umístění stírače proto mění všechno. Vyberete ho v nastavení.
 487 Rozdíl
@@ -435,9 +435,9 @@
 559 K firmwaru od Prusy se můžete kdykoli vrátit. „Appendix“ zůstane zlomený.
 560 Dotyková obrazovka
 561 Jednu tiskárnu nastavit, pak zkopírovat
-562 Exportujte nastavení na USB disk a importujte ho na jinou CORE One stejného modelu. Hodí se pro tiskovou farmu nebo při výměně tiskárny (beta).
+562 Exportujte nastavení na USB disk a importujte ho na jinou CORE One stejného modelu. Hodí se pro tiskovou farmu nebo při výměně tiskárny.
 563 Horní průduchy podle vás
-564 Automatické, ruční nebo vypnuté, třeba s MMU3. Pokud je páčka jinde, zadáte její místo (beta).
+564 Automatické, ruční nebo vypnuté, třeba s MMU3. Pokud je páčka jinde, zadáte její místo.
 565 Co obsahuje soubor nastavení?
 566 Osazený hardware, stěrku trysky, průduchy, vaše filamenty a displej. Nikdy hesla, síť ani kalibrace: každá tiskárna si nechá vlastní.
 567 Tenzometr najde správnou hodnotu pro každou cívku a displej ukáže křivku.
@@ -451,7 +451,7 @@
 575 Nic, je na rámu
 576 Místa pocházejí z G-kódu, který zveřejnil každý autor. Zde nebyla vyzkoušena: první čištění proveďte s prázdnou podložkou a rukou u vypínače.
 577 Zkopírovat nastavení na jinou tiskárnu
-578 Ano, přes USB disk (beta)
+578 Ano, přes USB disk
 579 Pressure advance cívky: 0,0468, spolehlivost 91 %, s křivkou
 580 Nastavení systému: export a import nastavení
 581 Horní průduchy: automatické, s místem páčky
@@ -540,7 +540,7 @@
 664 Cívka 3: zbývá 523 g, upozornění při 25 g
 665 Zbývající gramy
 666 Tiskárna počítá, kolik spotřebuje, a upozorní dřív, než cívka dojde.
-667 Tyto obrazovky pocházejí z nejnovější bety. Většina těchto funkcí se ještě testuje.
+667 Tyto obrazovky pocházejí ze stabilní verze. Většina těchto funkcí se ještě testuje.
 668 Dá se MMU3 aktualizovat?
 669 Ano, přes přední USB port tiskárny pomocí PrintForge.
 670 Co je test tření?

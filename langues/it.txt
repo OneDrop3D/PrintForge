@@ -103,12 +103,12 @@
 115 La versione
 116 Stabile
 117 Beta
-118 Per iniziare. Il suo schermo è più vecchio di quello di questa pagina.
+118 Per iniziare.
 119 Scarica il firmware
 120 Versione {v}, file .bbf per CORE One, One+ e One+ Gen2.
 121 Leggi le novità di questa versione
 122 Cosa cambia sullo schermo della CORE One
-123 Queste schermate sono disegnate dal codice del firmware, con dati di esempio. Vengono dall’ultima beta.
+123 Queste schermate sono disegnate dal codice del firmware, con dati di esempio. Vengono dalla versione stabile.
 124 Officina: cinque bobine con il materiale e il peso rimasto
 125 Le tue cinque bobine a colpo d’occhio
 126 Il materiale, il colore e i grammi rimasti. Un triangolo avvisa prima della fine.
@@ -299,7 +299,7 @@
 419 Un biglietto, una lettera o un disegno su un foglio A5. <a>Vedi la penna</a>
 420 Pulisci ugello: tipo, numero di strati tra due pulizie, ultima pulizia
 421 Un pulisci ugello tutto tuo
-422 Spazzola o silicone, sul piano o sul telaio (beta). <a>Vedi il pulisci ugello</a>
+422 Spazzola o silicone, sul piano o sul telaio. <a>Vedi il pulisci ugello</a>
 423 Uno schermo a tuo gusto
 424 Temi già pronti, o i tuoi: colori, immagine di sfondo, suoni e luci.
 425 Firmware personalizzato per Prusa CORE One: PrintForge OS
@@ -311,11 +311,11 @@
 432 Un disegno a penna in corso: penna 2 di 3, 4 minuti rimanenti
 433 Scrittura a penna
 434 La stampante ti guida nel montaggio della penna, poi scrive e disegna. <a>Vedi la penna</a>
-437 Queste schermate vengono dall’ultima beta. La versione stabile è più vecchia e non ha ancora tutte queste funzioni.
+437 Queste schermate vengono dalla versione stabile.
 438 Firmware di Prusa o PrintForge OS?
 439 Funzione
 440 Quello di Prusa
-441 Quello di Prusa, o il tuo (beta)
+441 Quello di Prusa, o il tuo
 442 Protezioni contro il surriscaldamento
 443 Sì, le stesse
 444 Assistenza di Prusa
@@ -357,7 +357,7 @@
 481 Un ugello pulito per tutta la stampa: PrintForge OS gestisce la spazzola di Prusa o il tuo pulisci ugello, sul piano o sul telaio della CORE One.
 482 Il tuo pulisci ugello su Prusa CORE One
 483 PrintForge OS pulisce l’ugello durante la stampa, ogni pochi strati. Con la spazzola di Prusa, una linguetta in silicone o un’altra spazzola.
-484 <b>Ancora in beta.</b> Questa funzione non è ancora stata provata davvero su una stampante. Per la prima prova, svuota il piano e resta vicino all’interruttore.
+484 <b>Funzione nuova.</b> Questa funzione non è ancora stata provata davvero su una stampante. Per la prima prova, svuota il piano e resta vicino all’interruttore.
 485 Sul piano o sul telaio?
 486 Sulla CORE One l’ugello resta alla stessa altezza e il piano scende. La posizione del pulisci ugello cambia quindi tutto. La scegli nelle impostazioni.
 487 Differenza
@@ -435,9 +435,9 @@
 559 Puoi tornare al firmware di Prusa in qualsiasi momento. L’appendice resta rotta.
 560 Touchscreen
 561 Una stampante regolata, poi copiata
-562 Esportate le impostazioni su una chiavetta USB e importatele su un’altra CORE One dello stesso modello. Comodo per una print farm o quando cambiate macchina (beta).
+562 Esportate le impostazioni su una chiavetta USB e importatele su un’altra CORE One dello stesso modello. Comodo per una print farm o quando cambiate macchina.
 563 Le griglie in alto, a modo vostro
-564 Automatiche, a mano o spente, per esempio con un MMU3. Se la vostra leva è altrove, ne indicate il posto (beta).
+564 Automatiche, a mano o spente, per esempio con un MMU3. Se la vostra leva è altrove, ne indicate il posto.
 565 Che cosa contiene il file delle impostazioni?
 566 L’hardware montato, il pulitore, le griglie, i vostri filamenti e lo schermo. Mai le password, la rete o le calibrazioni: ogni macchina tiene le sue.
 567 La cella di carico trova il valore giusto per ogni bobina, e lo schermo mostra la curva.
@@ -451,7 +451,7 @@
 575 Niente, è sul telaio
 576 I posti vengono dal G-code pubblicato da ogni autore. Non sono stati provati qui: fate la prima pulizia a piano vuoto, con la mano vicino all’interruttore.
 577 Copiare le impostazioni su un’altra stampante
-578 Sì, con chiavetta USB (beta)
+578 Sì, con chiavetta USB
 579 Pressure advance di una bobina: 0,0468, affidabile al 91%, con la curva
 580 Impostazioni di sistema: esporta e importa le impostazioni
 581 Griglie in alto: automatiche, con il posto della leva
@@ -540,7 +540,7 @@
 664 Bobina 3: restano 523 g, avviso di fine a 25 g
 665 I grammi rimasti
 666 La stampante conta quello che usa e avvisa prima che la bobina finisca.
-667 Queste schermate vengono dall’ultima beta. La maggior parte di queste funzioni è ancora in prova.
+667 Queste schermate vengono dalla versione stabile. La maggior parte di queste funzioni è ancora in prova.
 668 Si può aggiornare l’MMU3?
 669 Sì, dalla porta USB anteriore della stampante, con PrintForge.
 670 Che cos’è il test di attrito?

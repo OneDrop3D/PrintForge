@@ -103,12 +103,12 @@
 115 The version
 116 Stable
 117 Beta
-118 To start with. Its screen is older than the one on this page.
+118 To start with.
 119 Download the firmware
 120 Version {v}, .bbf file for CORE One, One+ and One+ Gen2.
 121 Read what is new in this version
 122 What changes on the CORE One screen
-123 These screens are drawn by the firmware code, with sample data. They come from the latest beta.
+123 These screens are drawn by the firmware code, with sample data. They come from the stable version.
 124 Workshop: five spools with their material and remaining weight
 125 Your five spools at a glance
 126 Material, color and grams left. A triangle warns you before the end.
@@ -299,7 +299,7 @@
 419 A card, a letter or a drawing on an A5 sheet. <a>See the pen</a>
 420 Nozzle wiper: type, number of layers between two cleanings, last cleaning
 421 A nozzle wiper of your own
-422 Brush or silicone, on the bed or on the frame (beta). <a>See the nozzle wiper</a>
+422 Brush or silicone, on the bed or on the frame. <a>See the nozzle wiper</a>
 423 A screen to your taste
 424 Ready-made themes, or your own: colors, background picture, sounds and lights.
 425 Custom firmware for Prusa CORE One: PrintForge OS
@@ -311,11 +311,11 @@
 432 A pen drawing in progress: pen 2 of 3, 4 minutes left
 433 Pen writing
 434 The printer guides you to fit the pen, then writes and draws. <a>See the pen</a>
-437 These screens come from the latest beta. The stable version is older and does not have all these functions yet.
+437 These screens come from the stable version.
 438 Prusa firmware or PrintForge OS?
 439 Function
 440 Prusa’s own
-441 Prusa’s, or your own (beta)
+441 Prusa’s, or your own
 442 Overheating protections
 443 Yes, the same
 444 Support from Prusa
@@ -357,7 +357,7 @@
 481 A clean nozzle during the whole print: PrintForge OS handles the Prusa brush or your own nozzle wiper, on the bed or on the frame of the CORE One.
 482 Your own nozzle wiper on a Prusa CORE One
 483 PrintForge OS cleans the nozzle while printing, every few layers. With the Prusa brush, a silicone pad or another brush.
-484 <b>Still in beta.</b> This function has not really been tested on a printer yet. For the first try, clear the bed and stay near the power switch.
+484 <b>New function.</b> This function has not really been tested on a printer yet. For the first try, clear the bed and stay near the power switch.
 485 On the bed or on the frame?
 486 On the CORE One, the nozzle stays at the same height and the bed goes down. So the place of the wiper changes everything. You choose it in the settings.
 487 Difference
@@ -435,9 +435,9 @@
 559 You can go back to Prusa’s firmware at any time. The appendix stays broken.
 560 Touchscreen
 561 One printer set up, then copied
-562 Export your settings to a USB drive and import them on another CORE One of the same model. Handy for a print farm, or when you change printers (beta).
+562 Export your settings to a USB drive and import them on another CORE One of the same model. Handy for a print farm, or when you change printers.
 563 The top vents, your way
-564 Automatic, by hand or off, for example with an MMU3. If your lever is somewhere else, you enter its place (beta).
+564 Automatic, by hand or off, for example with an MMU3. If your lever is somewhere else, you enter its place.
 565 What is in the settings file?
 566 The fitted hardware, the nozzle wiper, the vents, your filaments and the screen. Never the passwords, the network or the calibrations: each printer keeps its own.
 567 The load cell finds the right value for each spool, and the screen shows the curve.
@@ -451,7 +451,7 @@
 575 Nothing, it is on the frame
 576 The places come from the G-code each author published. They have not been tried here: run the first cleaning with an empty bed, your hand near the power switch.
 577 Copy the settings to another printer
-578 Yes, by USB drive (beta)
+578 Yes, by USB drive
 579 Pressure advance of a spool: 0.0468, 91% reliable, with its curve
 580 System settings: export the settings, import settings
 581 Top vents: automatic, with the place of the lever
@@ -540,7 +540,7 @@
 664 Spool 3: 523 g left, end warning at 25 g
 665 The grams left
 666 The printer counts what it uses and warns before the spool runs out.
-667 These screens come from the latest beta. Most of these features are still being tested.
+667 These screens come from the stable version. Most of these features are still being tested.
 668 Can you update the MMU3?
 669 Yes, through the printer’s front USB port, with PrintForge.
 670 What is the rub test?

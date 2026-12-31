@@ -103,12 +103,12 @@
 115 Die Version
 116 Stabil
 117 Beta
-118 Für den Anfang. Ihr Bildschirm ist älter als der auf dieser Seite.
+118 Für den Anfang.
 119 Firmware herunterladen
 120 Version {v}, .bbf-Datei für CORE One, One+ und One+ Gen2.
 121 Neuheiten dieser Version lesen
 122 Was sich auf dem Bildschirm des CORE One ändert
-123 Diese Bildschirme zeichnet der Code der Firmware, mit Beispieldaten. Sie stammen aus der neuesten Beta.
+123 Diese Bildschirme zeichnet der Code der Firmware, mit Beispieldaten. Sie stammen aus der stabilen Version.
 124 Werkstatt: fünf Spulen mit Material und Restgewicht
 125 Ihre fünf Spulen auf einen Blick
 126 Material, Farbe und verbleibende Gramm. Ein Dreieck warnt vor dem Ende.
@@ -299,7 +299,7 @@
 419 Eine Karte, ein Brief oder eine Zeichnung auf einem A5-Blatt. <a>Stift ansehen</a>
 420 Düsenwischer: Typ, Anzahl der Schichten zwischen zwei Reinigungen, letzte Reinigung
 421 Ihr eigener Düsenwischer
-422 Bürste oder Silikon, am Bett oder am Rahmen (Beta). <a>Düsenwischer ansehen</a>
+422 Bürste oder Silikon, am Bett oder am Rahmen. <a>Düsenwischer ansehen</a>
 423 Ein Bildschirm nach Ihrem Geschmack
 424 Fertige Themes oder Ihre eigenen: Farben, Hintergrundbild, Töne und Lichter.
 425 Custom Firmware für Prusa CORE One: PrintForge OS
@@ -311,11 +311,11 @@
 432 Eine laufende Stiftzeichnung: Stift 2 von 3, noch 4 Minuten
 433 Schreiben mit dem Stift
 434 Der Drucker führt Sie beim Einsetzen des Stifts, dann schreibt und zeichnet er. <a>Stift ansehen</a>
-437 Diese Bildschirme stammen aus der neuesten Beta. Die stabile Version ist älter und hat noch nicht alle diese Funktionen.
+437 Diese Bildschirme stammen aus der stabilen Version.
 438 Prusa-Firmware oder PrintForge OS?
 439 Funktion
 440 Der von Prusa
-441 Der von Prusa oder Ihr eigener (Beta)
+441 Der von Prusa oder Ihr eigener
 442 Schutz vor Überhitzung
 443 Ja, dieselben
 444 Support durch Prusa
@@ -357,7 +357,7 @@
 481 Eine saubere Düse während des ganzen Drucks: PrintForge OS nutzt die Prusa-Bürste oder Ihren eigenen Düsenwischer, am Bett oder am Rahmen des CORE One.
 482 Ihr Düsenwischer am Prusa CORE One
 483 PrintForge OS reinigt die Düse beim Drucken, alle paar Schichten. Mit der Prusa-Bürste, einem Silikonstück oder einer anderen Bürste.
-484 <b>Noch Beta.</b> Diese Funktion wurde noch nicht richtig an einem Drucker getestet. Räumen Sie beim ersten Versuch das Bett frei und bleiben Sie am Netzschalter.
+484 <b>Neue Funktion.</b> Diese Funktion wurde noch nicht richtig an einem Drucker getestet. Räumen Sie beim ersten Versuch das Bett frei und bleiben Sie am Netzschalter.
 485 Am Bett oder am Rahmen?
 486 Beim CORE One bleibt die Düse auf gleicher Höhe und das Bett fährt nach unten. Der Platz des Wischers ändert also alles. Sie wählen ihn in den Einstellungen.
 487 Unterschied
@@ -435,9 +435,9 @@
 559 Sie können jederzeit zur Firmware von Prusa zurückkehren. Der „Appendix“ bleibt gebrochen.
 560 Touchscreen
 561 Einmal einstellen, dann kopieren
-562 Exportieren Sie Ihre Einstellungen auf einen USB-Stick und importieren Sie sie auf einem anderen CORE One desselben Modells. Praktisch für eine Druckfarm oder beim Wechsel des Druckers (Beta).
+562 Exportieren Sie Ihre Einstellungen auf einen USB-Stick und importieren Sie sie auf einem anderen CORE One desselben Modells. Praktisch für eine Druckfarm oder beim Wechsel des Druckers.
 563 Die oberen Klappen, wie Sie wollen
-564 Automatisch, von Hand oder aus, zum Beispiel mit einem MMU3. Sitzt Ihr Hebel woanders, geben Sie seinen Platz an (Beta).
+564 Automatisch, von Hand oder aus, zum Beispiel mit einem MMU3. Sitzt Ihr Hebel woanders, geben Sie seinen Platz an.
 565 Was steht in der Einstellungsdatei?
 566 Die verbaute Hardware, der Düsenwischer, die Klappen, Ihre Filamente und die Anzeige. Nie Passwörter, Netzwerk oder Kalibrierungen: Jeder Drucker behält seine eigenen.
 567 Die Wägezelle findet für jede Spule den richtigen Wert, und die Anzeige zeigt die Kurve.
@@ -451,7 +451,7 @@
 575 Nichts, er sitzt am Rahmen
 576 Die Plätze stammen aus dem G-Code, den jeder Autor veröffentlicht hat. Sie wurden hier nicht erprobt: Machen Sie die erste Reinigung mit leerem Bett, die Hand am Netzschalter.
 577 Einstellungen auf einen anderen Drucker kopieren
-578 Ja, per USB-Stick (Beta)
+578 Ja, per USB-Stick
 579 Pressure Advance einer Spule: 0,0468, zu 91 % zuverlässig, mit Kurve
 580 Systemeinstellungen: Einstellungen exportieren, importieren
 581 Obere Klappen: automatisch, mit dem Platz des Hebels
@@ -540,7 +540,7 @@
 664 Spule 3: 523 g übrig, Warnung bei 25 g
 665 Die verbleibenden Gramm
 666 Der Drucker zählt, was er verbraucht, und warnt, bevor die Spule leer ist.
-667 Diese Bildschirme stammen aus der neuesten Beta. Die meisten dieser Funktionen werden noch getestet.
+667 Diese Bildschirme stammen aus der stabilen Version. Die meisten dieser Funktionen werden noch getestet.
 668 Kann man das MMU3 aktualisieren?
 669 Ja, über den vorderen USB-Anschluss des Druckers, mit PrintForge.
 670 Was ist der Reibungstest?

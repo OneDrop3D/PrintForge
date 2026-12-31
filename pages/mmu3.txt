@@ -13,7 +13,7 @@
     <article><img src="{i}mmu-reglages.webp" width="960" height="640" alt="Réglages du MMU : coupe-filament, relais de bobine, mode furtif" loading="lazy"><h3>Le relais de bobine</h3><p>Quand une bobine est vide, une autre de même matière et de même couleur prend la suite.</p></article>
     <article><img src="{i}utilisation-bobine.webp" width="960" height="640" alt="Bobine 3 : 523 g restants, alerte de fin à 25 g" loading="lazy"><h3>Les grammes qui restent</h3><p>L’imprimante compte ce qu’elle utilise et prévient avant la fin de la bobine.</p></article>
   </div>
-  <p class="note">Ces écrans viennent de la dernière bêta. La plupart de ces fonctions sont encore en test.</p></div>
+  <p class="note">Ces écrans viennent de la version stable. La plupart de ces fonctions sont encore en test.</p></div>
 <section class="cadre questions bloc"><h2>Questions</h2>
   <details><summary>Faut-il un MMU3 ?</summary><p>Non. Sans lui, ses pages ne servent simplement pas. L’INDX n’a pas de MMU3, ni les mesures à la cellule de charge.</p></details>
   <details><summary>Peut-on mettre à jour le MMU3 ?</summary><p>Oui, par le port USB avant de l’imprimante, avec PrintForge.</p></details>

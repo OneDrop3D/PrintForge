@@ -103,12 +103,12 @@
 115 Wersja
 116 Stabilna
 117 Beta
-118 Na początek. Jej ekran jest starszy niż ten na tej stronie.
+118 Na początek.
 119 Pobierz firmware
 120 Wersja {v}, plik .bbf dla CORE One, One+ i One+ Gen2.
 121 Przeczytaj nowości w tej wersji
 122 Co się zmienia na ekranie CORE One
-123 Te ekrany rysuje kod firmware, z przykładowymi danymi. Pochodzą z najnowszej bety.
+123 Te ekrany rysuje kod firmware, z przykładowymi danymi. Pochodzą z wersji stabilnej.
 124 Warsztat: pięć szpul z materiałem i pozostałą wagą
 125 Twoje pięć szpul na jeden rzut oka
 126 Materiał, kolor i pozostałe gramy. Trójkąt ostrzega przed końcem.
@@ -299,7 +299,7 @@
 419 Kartka z życzeniami, list albo rysunek na papierze A5. <a>Zobacz pisak</a>
 420 Wycieraczka dyszy: typ, liczba warstw między czyszczeniami, ostatnie czyszczenie
 421 Twoja własna wycieraczka dyszy
-422 Szczotka lub silikon, na stole albo na ramie (beta). <a>Zobacz wycieraczkę</a>
+422 Szczotka lub silikon, na stole albo na ramie. <a>Zobacz wycieraczkę</a>
 423 Ekran w Twoim stylu
 424 Gotowe motywy albo własne: kolory, obraz tła, dźwięki i światła.
 425 Niestandardowy firmware dla Prusa CORE One: PrintForge OS
@@ -311,11 +311,11 @@
 432 Trwa rysowanie pisakiem: pisak 2 z 3, zostały 4 minuty
 433 Pisanie pisakiem
 434 Drukarka pomaga założyć pisak, a potem pisze i rysuje. <a>Zobacz pisak</a>
-437 Te ekrany pochodzą z najnowszej bety. Wersja stabilna jest starsza i nie ma jeszcze wszystkich tych funkcji.
+437 Te ekrany pochodzą z wersji stabilnej.
 438 Firmware Prusa czy PrintForge OS?
 439 Funkcja
 440 Od Prusa
-441 Od Prusa albo Twoja własna (beta)
+441 Od Prusa albo Twoja własna
 442 Ochrona przed przegrzaniem
 443 Tak, taka sama
 444 Wsparcie Prusa
@@ -357,7 +357,7 @@
 481 Czysta dysza przez cały wydruk: PrintForge OS obsługuje szczotkę Prusa albo Twoją wycieraczkę, na stole lub na ramie CORE One.
 482 Twoja wycieraczka dyszy na Prusa CORE One
 483 PrintForge OS czyści dyszę podczas druku, co kilka warstw. Szczotką Prusa, silikonową nakładką albo inną szczotką.
-484 <b>Nadal beta.</b> Ta funkcja nie została jeszcze naprawdę sprawdzona na drukarce. Przy pierwszej próbie opróżnij stół i stój przy wyłączniku.
+484 <b>Nowa funkcja.</b> Ta funkcja nie została jeszcze naprawdę sprawdzona na drukarce. Przy pierwszej próbie opróżnij stół i stój przy wyłączniku.
 485 Na stole czy na ramie?
 486 W CORE One dysza pozostaje na tej samej wysokości, a stół się obniża. Miejsce wycieraczki zmienia więc wszystko. Wybierasz je w ustawieniach.
 487 Różnica
@@ -435,9 +435,9 @@
 559 W każdej chwili możesz wrócić do firmware Prusa. „Appendix” pozostaje przełamany.
 560 Ekran dotykowy
 561 Ustaw jedną drukarkę, potem skopiuj
-562 Wyeksportuj ustawienia na pamięć USB i zaimportuj je na innej CORE One tego samego modelu. Przydatne w farmie druku lub przy zmianie drukarki (beta).
+562 Wyeksportuj ustawienia na pamięć USB i zaimportuj je na innej CORE One tego samego modelu. Przydatne w farmie druku lub przy zmianie drukarki.
 563 Górne kratki po swojemu
-564 Automatyczne, ręczne lub wyłączone, na przykład z MMU3. Jeśli dźwignia jest gdzie indziej, podajesz jej miejsce (beta).
+564 Automatyczne, ręczne lub wyłączone, na przykład z MMU3. Jeśli dźwignia jest gdzie indziej, podajesz jej miejsce.
 565 Co zawiera plik ustawień?
 566 Zamontowany sprzęt, czyścik dyszy, kratki, filamenty i ekran. Nigdy hasła, sieć ani kalibracje: każda drukarka zachowuje własne.
 567 Czujnik nacisku znajduje właściwą wartość dla każdej szpuli, a ekran pokazuje krzywą.
@@ -451,7 +451,7 @@
 575 Nic, jest na ramie
 576 Miejsca pochodzą z G-code opublikowanego przez każdego autora. Nie były tu sprawdzone: pierwsze czyszczenie zrób przy pustym stole, z ręką przy wyłączniku.
 577 Kopiowanie ustawień na inną drukarkę
-578 Tak, przez pamięć USB (beta)
+578 Tak, przez pamięć USB
 579 Pressure advance szpuli: 0,0468, pewność 91%, z krzywą
 580 Ustawienia systemu: eksport i import ustawień
 581 Górne kratki: automatyczne, z miejscem dźwigni
@@ -540,7 +540,7 @@
 664 Szpula 3: zostało 523 g, ostrzeżenie przy 25 g
 665 Pozostałe gramy
 666 Drukarka liczy, ile zużywa, i ostrzega, zanim szpula się skończy.
-667 Te ekrany pochodzą z najnowszej wersji beta. Większość tych funkcji jest jeszcze testowana.
+667 Te ekrany pochodzą z wersji stabilnej. Większość tych funkcji jest jeszcze testowana.
 668 Czy można zaktualizować MMU3?
 669 Tak, przez przedni port USB drukarki, za pomocą PrintForge.
 670 Na czym polega test tarcia?
